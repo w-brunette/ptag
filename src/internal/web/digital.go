@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -28,10 +29,10 @@ type Digital struct {
 	Local  bool
 }
 type accountView struct {
-	Screen, Code, URL, Message string
-	Local                      bool
-	Items                      []tags.Item
-	Tag                        tags.Details
+	Screen, Code, URL, Message, RequestID string
+	Local                                 bool
+	Items                                 []tags.Item
+	Tag                                   tags.Details
 }
 
 func photoURL(data []byte) template.URL {
@@ -112,7 +113,17 @@ func (d Digital) Register(e *echo.Echo) {
 		if err != nil {
 			return err
 		}
-		return account(c, accountView{Screen: "list", Items: items})
+		return account(c, accountView{Screen: "list", Items: items, RequestID: rand.Text()})
+	})
+	private.POST("/nova", func(c echo.Context) error {
+		id, err := d.Tags.Manager.IssueQR(c.Request().Context(), owner(c), c.FormValue("modelo"), c.FormValue("pedido"))
+		if errors.Is(err, tags.ErrInvalid) {
+			return echo.ErrBadRequest
+		}
+		if err != nil {
+			return err
+		}
+		return c.Redirect(http.StatusSeeOther, "/minhas/"+id+"/editar")
 	})
 	private.GET("/:id", d.details)
 	private.GET("/:id/editar", d.details)

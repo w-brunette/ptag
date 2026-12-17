@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -118,9 +119,36 @@ func TestDigitalPostgres(t *testing.T) {
 	post(base+"/pausa", "pausa=sim", 303)
 	get(public, 404)
 	post(base+"/pausa", "pausa=nao", 303)
+	list := get("/minhas", 200)
+	match := regexp.MustCompile(`name="pedido" value="([^"]+)"`).FindStringSubmatch(list)
+	if len(match) != 2 {
+		t.Fatal("formulário de emissão ausente")
+	}
+	form := "modelo=produto&pedido=" + match[1]
+	secondPath := post("/minhas/nova", form, 303).Header().Get("Location")
+	second := strings.TrimSuffix(secondPath, "/editar")
+	if second == base || secondPath != post("/minhas/nova", form, 303).Header().Get("Location") {
+		t.Fatal("emissão duplicada")
+	}
+	if !strings.Contains(get(secondPath, 200), `data-model="produto"`) {
+		t.Fatal("modelo incorreto")
+	}
+	if get(second+"/qr.png", 200) == qr {
+		t.Fatal("QR repetido")
+	}
+	if strings.Contains(get(second, 200), "Ver revisão") {
+		t.Fatal("histórico compartilhado")
+	}
+	path = secondPath
+	save("0", "Furadeira", 204)
+	path = base + "/editar"
+	post(second+"/pausa", "pausa=sim", 303)
+	get(public, 200)
 	post("/sair", "", 303)
+	post("/minhas/nova", form, 303)
 	get(base, 303)
 	login("outro@example.org", "produto")
+	get(second, 404)
 	get(base, 404)
 	get(path, 404)
 	get(base+"/qr.png", 404)
@@ -128,7 +156,7 @@ func TestDigitalPostgres(t *testing.T) {
 	if login("teste@example.org", "") != "/minhas" {
 		t.Fatal("recuperação")
 	}
-	if s := get("/minhas", 200); strings.Count(s, base) != 1 || strings.Contains(s, "Perfil em branco") {
+	if s := get("/minhas", 200); strings.Count(s, base) != 1 || strings.Count(s, second) != 1 || !strings.Contains(s, "Furadeira") || !strings.Contains(s, "Segunda") || strings.Count(s, `class="choice"`) != 2 {
 		t.Fatal(s)
 	}
 	get(base, 200)

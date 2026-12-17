@@ -108,3 +108,20 @@ func (r Repository) Pause(ctx context.Context, owner, id string, paused bool) er
 	}
 	return nil
 }
+
+func (r Repository) CreateQR(ctx context.Context, owner, model, key string) (string, error) {
+	db := r.DB.WithContext(ctx)
+	err := db.Exec("INSERT INTO tags(id,customer_id,model) VALUES (?,?,?) ON CONFLICT(id) DO NOTHING", key, owner, model).Error
+	if err != nil {
+		return "", err
+	}
+	var id string
+	result := db.Raw("SELECT public_id FROM tags WHERE id=? AND customer_id=? AND model=?", key, owner, model).Scan(&id)
+	if result.Error != nil {
+		return "", result.Error
+	}
+	if id == "" {
+		return "", application.ErrUnavailable
+	}
+	return id, nil
+}

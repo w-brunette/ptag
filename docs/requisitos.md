@@ -58,7 +58,9 @@ A emissão é gratuita. A PTAG gera o QR Code automaticamente, marca a tag como 
 
 O cadastro, a edição, a prévia e a consulta pública devem funcionar em celulares a partir de 320 pixels de largura, sem rolagem horizontal. Em telas estreitas, organizar os campos em uma coluna, usar controles com pelo menos 44 pixels de altura para toque e abrir o teclado adequado para telefone ou URL.
 
-O link recebido por e-mail abre a área privada sem senha. O cliente só pode acessar suas próprias tags. Se perder o link, seleciona **Recuperar acesso** na página inicial e informa o e-mail cadastrado. A página sempre apresenta a mesma confirmação. A PTAG só envia um novo link se houver uma tag liberada para o endereço informado.
+Cada e-mail confirmado identifica uma conta. Em **Minhas tags**, o cliente pode selecionar **Criar outro QR Code**, escolher um modelo e iniciar o cadastro sem confirmar novamente o e-mail enquanto a sessão estiver ativa. Cada tag tem seu próprio link público, endereço de gerenciamento autenticado, revisões, leituras e serviços. Pausar ou editar uma tag não altera as outras.
+
+O link recebido por e-mail abre a área privada sem senha. A recuperação abre a lista de todas as tags do cliente. Somente o titular autenticado pode acessar os endereços de gerenciamento. Se perder o link, seleciona **Recuperar acesso** na página inicial e informa o e-mail cadastrado. A página sempre apresenta a mesma confirmação. A PTAG só envia um novo link se houver uma tag liberada para o endereço informado.
 
 O cliente escolhe o modelo de pet, o de produto ou o perfil em branco, preenche os dados, confere uma prévia da página pública e salva. A área privada mostra o preço antes de confirmar uma edição paga, o saldo de edições, a validade do acesso e o histórico de cada tag. Alterar o perfil mantém o mesmo link público.
 

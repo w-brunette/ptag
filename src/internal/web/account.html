@@ -2,7 +2,7 @@
 <section class="tag-editor">
 {{if eq .Screen "request"}}
   <h1>Recuperar acesso</h1>
-  <p>{{if .Message}}{{.Message}}{{else}}Use o e-mail que você confirmou ao emitir sua tag.{{end}}</p>
+  <p>{{if .Message}}{{.Message}}{{else}}Informe seu e-mail para acessar todas as tags vinculadas a ele.{{end}}</p>
   <form method="post" action="/acesso">{{template "email"}}</form>
 {{else if eq .Screen "sent"}}
   <h1>Confirme seu acesso</h1>
@@ -18,11 +18,26 @@
   <nav class="private-nav"><a href="/minhas">Minhas tags</a><form method="post" action="/sair"><button class="btn btn-outline-primary">Sair</button></form></nav>
   {{if eq .Screen "list"}}
     <h1>Minhas tags</h1>
-    {{range .Items}}<a class="choice" href="/minhas/{{.PublicID}}"><span><strong>{{or .Description "Perfil em branco"}}</strong>{{if .Paused}}Em pausa{{else if .Revision}}Revisão {{.Revision}}{{else}}Aguardando cadastro{{end}}</span></a>{{end}}
-    <a class="btn btn-primary" href="/">Criar outra tag</a>
+    {{range .Items}}<a class="choice" href="/minhas/{{.PublicID}}"><span><small>{{template "model" .}} · #{{slice .PublicID 0 8}}</small><strong>{{or .Description "Perfil em branco"}}</strong>{{if .Paused}}Em pausa{{else if .Revision}}Revisão {{.Revision}}{{else}}Aguardando cadastro{{end}}</span></a>{{end}}
+    <details class="panel">
+      <summary>+ Criar outro QR Code</summary>
+      <p>A nova tag ficará nesta conta, com perfil e histórico próprios. Emissão gratuita.</p>
+      <form method="post" action="/minhas/nova">
+        <input type="hidden" name="pedido" value="{{.RequestID}}">
+        <label>O que você quer identificar?
+          <select name="modelo" required>
+            <option value="pet">Meu pet</option>
+            <option value="produto">Um produto</option>
+            <option value="outro">Outra coisa</option>
+          </select>
+        </label>
+        <button class="btn btn-primary">Criar e cadastrar</button>
+      </form>
+    </details>
   {{else if eq .Screen "detail"}}
     {{with .Tag}}
       <h1>Seu QR Code</h1>
+      <small>{{template "model" .}} · #{{slice .PublicID 0 8}}</small>
       <section class="panel">
         <strong>{{or .Current.Description "Perfil em branco"}}</strong>
         {{if .Paused}}Em pausa{{else if .Revision}}Publicado · Revisão {{.Revision}}{{else}}Publique para ativar as consultas.{{end}}

@@ -2,6 +2,8 @@ package application
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"github.com/w-brunette/ptag/src/internal/tags/internal/domain"
 	"time"
@@ -30,6 +32,7 @@ type Edit struct {
 	KeepPhoto bool
 }
 type OwnerRepository interface {
+	CreateQR(context.Context, string, string, string) (string, error)
 	List(context.Context, string) ([]Item, error)
 	Details(context.Context, string, string) (Details, error)
 	Save(context.Context, string, string, Edit) error
@@ -43,4 +46,13 @@ func (m Manager) Publish(ctx context.Context, owner, id string, edit Edit) error
 		return err
 	}
 	return m.Save(ctx, owner, id, edit)
+}
+
+// IssueQR scopes retries of the same form to one tag in the authenticated account.
+func (m Manager) IssueQR(ctx context.Context, owner, model, request string) (string, error) {
+	if request == "" || len(request) > 64 || (model != "pet" && model != "produto" && model != "outro") {
+		return "", domain.ErrInvalid
+	}
+	sum := sha256.Sum256([]byte(owner + ":" + model + ":" + request))
+	return m.CreateQR(ctx, owner, model, hex.EncodeToString(sum[:16]))
 }
