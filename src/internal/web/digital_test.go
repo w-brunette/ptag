@@ -54,7 +54,11 @@ func TestDigitalPostgres(t *testing.T) {
 	login := func(email, model string) string {
 		t.Helper()
 		code = ""
-		post("/acesso", "email="+url.QueryEscape(email)+"&modelo="+model, 200)
+		endpoint := "/acesso"
+		if model == "" {
+			endpoint = "/entrar"
+		}
+		post(endpoint, "email="+url.QueryEscape(email)+"&modelo="+model, 200)
 		if code == "" {
 			t.Fatal("sem link")
 		}
@@ -62,6 +66,13 @@ func TestDigitalPostgres(t *testing.T) {
 		w := post("/confirmar", "codigo="+code, 303)
 		cookie = w.Result().Cookies()[0]
 		return w.Header().Get("Location")
+	}
+	if !strings.Contains(get("/", 200), `href="/entrar"`) || !strings.Contains(get("/entrar", 200), `action="/entrar"`) {
+		t.Fatal("entrada ausente")
+	}
+	unknown := post("/entrar", "email=novo@example.org&modelo=pet", 200).Body.String()
+	if code != "" {
+		t.Fatal("login não pode emitir tags")
 	}
 	path := login("teste@example.org", "pet")
 	if !strings.HasSuffix(path, "/editar") {
@@ -153,11 +164,41 @@ func TestDigitalPostgres(t *testing.T) {
 	get(path, 404)
 	get(base+"/qr.png", 404)
 	save("2", "Alheia", 404)
-	if login("teste@example.org", "") != "/minhas" {
+	post("/sair", "", 303)
+	if body := post("/entrar", "email=teste@example.org", 200).Body.String(); body != unknown || code == "" {
+		t.Fatal("resposta de login deve ser neutra")
+	}
+	if err := tx.Exec("UPDATE access_links SET expires_at=now() WHERE used_at IS NULL").Error; err != nil {
+		t.Fatal(err)
+	}
+	post("/confirmar", "codigo="+code, 200)
+	get("/minhas", 303)
+	if login("TESTE@example.org", "") != "/minhas" {
 		t.Fatal("recuperação")
 	}
-	if s := get("/minhas", 200); strings.Count(s, base) != 1 || strings.Count(s, second) != 1 || !strings.Contains(s, "Furadeira") || !strings.Contains(s, "Segunda") || strings.Count(s, `class="choice"`) != 2 {
-		t.Fatal(s)
+	if w := call("GET", "/entrar", nil, "", 303); w.Header().Get("Location") != "/minhas" {
+		t.Fatal("sessão não reconhecida")
 	}
-	get(base, 200)
+	dashboard := get("/minhas", 200)
+	if strings.Count(dashboard, `class="tag-actions"`) != 2 || !strings.Contains(dashboard, "Furadeira") || !strings.Contains(dashboard, "Segunda") {
+		t.Fatal(dashboard)
+	}
+	for _, tag := range []string{base, second} {
+		for _, suffix := range []string{"#historico", "/editar"} {
+			if !strings.Contains(dashboard, `href="`+tag+suffix+`"`) {
+				t.Fatal("atalho ausente", tag, suffix)
+			}
+		}
+		get(tag+"/editar", 200)
+		get(tag, 200)
+	}
+	save("2", "Após login", 204)
+	if !strings.Contains(get(base, 200), "Ver revisão 1") || !strings.Contains(get(public, 200), "Após login") {
+		t.Fatal("histórico ou edição após login")
+	}
+	if err := tx.Exec("UPDATE customer_sessions SET expires_at=now()").Error; err != nil {
+		t.Fatal(err)
+	}
+	get("/minhas", 303)
+	get(path, 303)
 }

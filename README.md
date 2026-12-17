@@ -11,7 +11,7 @@ Com o banco migrado e o servidor ativo, abra a [página inicial](http://127.0.0.
 3. Preencha o perfil, marque os campos públicos e selecione **Ver prévia da consulta** e **Publicar perfil**. O caminho avulso `/cadastro` continua sendo apenas uma demonstração.
 4. Baixe o PNG ou abra o link público. Recarregue **Minhas tags** e abra o histórico da tag. Edite o perfil e consulte a revisão da primeira leitura para comparar.
 5. Em **Minhas tags**, selecione **Criar outro QR Code** e escolha o modelo. O segundo perfil terá QR Code e histórico próprios na mesma conta.
-6. Use **Sair** e depois **Recuperar acesso** para voltar à mesma conta. A sessão dura 24 horas.
+6. Use **Sair** e depois [Entrar](http://127.0.0.1:8080/entrar). Informe o e-mail cadastrado e confirme o link para voltar a **Minhas tags**. A sessão dura 24 horas. Cada tag tem atalhos para **Histórico** e **Editar**.
 
 ### Ler pelo celular
 

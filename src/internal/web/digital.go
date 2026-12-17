@@ -63,9 +63,21 @@ func (d Digital) Register(e *echo.Echo) {
 			return next(c)
 		}
 	})
-	g.GET("/acesso", func(c echo.Context) error { return account(c, accountView{Screen: "request"}) })
-	g.POST("/acesso", func(c echo.Context) error {
-		err := d.Access.Request(c.Request().Context(), c.FormValue("email"), c.FormValue("modelo"))
+	g.GET("/entrar", func(c echo.Context) error {
+		if cookie, err := c.Cookie("ptag_session"); err == nil {
+			_, err = d.Access.Owner(c.Request().Context(), cookie.Value)
+			if err == nil {
+				return c.Redirect(http.StatusSeeOther, "/minhas")
+			}
+			if !errors.Is(err, access.ErrInvalid) {
+				return err
+			}
+		}
+		return account(c, accountView{Screen: "request"})
+	})
+	g.GET("/acesso", func(c echo.Context) error { return c.Redirect(http.StatusSeeOther, "/entrar") })
+	requestLink := func(c echo.Context, model string) error {
+		err := d.Access.Request(c.Request().Context(), c.FormValue("email"), model)
 		if errors.Is(err, access.ErrInvalid) {
 			return account(c, accountView{Screen: "request", Message: "Confira o endereço de e-mail."})
 		}
@@ -73,7 +85,9 @@ func (d Digital) Register(e *echo.Echo) {
 			return c.String(503, "Não foi possível enviar o link. Tente novamente.")
 		}
 		return account(c, accountView{Screen: "sent", Local: d.Local})
-	})
+	}
+	g.POST("/entrar", func(c echo.Context) error { return requestLink(c, "") })
+	g.POST("/acesso", func(c echo.Context) error { return requestLink(c, c.FormValue("modelo")) })
 	g.GET("/confirmar", func(c echo.Context) error {
 		return account(c, accountView{Screen: "confirm", Code: c.QueryParam("codigo")})
 	})
@@ -91,11 +105,11 @@ func (d Digital) Register(e *echo.Echo) {
 		return func(c echo.Context) error {
 			cookie, err := c.Cookie("ptag_session")
 			if err != nil {
-				return c.Redirect(303, "/acesso")
+				return c.Redirect(303, "/entrar")
 			}
 			owner, err := d.Access.Owner(c.Request().Context(), cookie.Value)
 			if errors.Is(err, access.ErrInvalid) {
-				return c.Redirect(303, "/acesso")
+				return c.Redirect(303, "/entrar")
 			}
 			if err != nil {
 				return err
