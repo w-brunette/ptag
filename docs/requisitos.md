@@ -32,29 +32,29 @@ Para o lançamento, a proposta é oferecer uma tag por solicitação, em NFC ou 
 
 ### 1. Escolher o formato e obter a tag
 
-O cliente escolhe o formato e informa o e-mail. Cada tag recebe um link público exclusivo.
+O cliente escolhe o formato e confirma o e-mail por um link antes do pagamento da NFC ou da emissão do QR Code. Se o link expirar, pode solicitar outro. Cada tag recebe um link público exclusivo.
 
 **Etiqueta NFC**
 
 1. O cliente informa o endereço de entrega e confere o valor da etiqueta e do frete antes de pagar via Pix.
 2. Após a confirmação do pagamento, o administrador grava o link público na etiqueta, confere a leitura e marca o pedido como **Liberado**.
-3. A PTAG envia o link privado ao e-mail cadastrado. O administrador despacha a etiqueta e marca o pedido como **Enviado**. A proposta inicial é contratar o frete manualmente.
+3. A PTAG envia o link privado ao e-mail cadastrado. O administrador despacha a etiqueta e marca o pedido como **Enviado**. O administrador contrata o frete manualmente.
 
 **QR Code digital**
 
-A emissão é gratuita. A proposta é gerar o QR Code automaticamente e enviar o link privado ao e-mail cadastrado. O cliente baixa a imagem na área privada e pode imprimi-la. Esse fluxo dispensa endereço de entrega, frete e pagamento pela emissão. A cobrança se aplica apenas aos serviços.
+A emissão é gratuita. A PTAG gera o QR Code automaticamente, marca a tag como liberada e envia o link privado ao e-mail cadastrado. O cliente baixa a imagem na área privada e pode imprimi-la. Esse fluxo dispensa endereço de entrega, frete e pagamento pela emissão. A cobrança se aplica apenas aos serviços.
 
 ### 2. Acessar e publicar o perfil
 
 O link recebido por e-mail abre a área privada sem senha. O cliente só pode acessar suas próprias tags. Se perder o link, seleciona **Recuperar acesso** na página inicial e informa o e-mail cadastrado. A página sempre apresenta a mesma confirmação. A PTAG só envia um novo link se houver uma tag liberada para o endereço informado.
 
-O cliente escolhe o modelo de pet, o de produto ou o perfil em branco, preenche os dados, confere uma prévia da página pública e salva. A área privada mostra o saldo de edições, a validade do acesso e o histórico de cada tag. Alterar o perfil mantém o mesmo link público.
+O cliente escolhe o modelo de pet, o de produto ou o perfil em branco, preenche os dados, confere uma prévia da página pública e salva. A área privada mostra o preço antes de confirmar uma edição paga, o saldo de edições, a validade do acesso e o histórico de cada tag. Alterar o perfil mantém o mesmo link público.
 
 #### Revisões do perfil
 
-A primeira publicação cria a **revisão 1** da tag. Após a primeira publicação, cada edição salva com sucesso cria uma nova revisão numerada em sequência, com data e hora, sem sobrescrever as anteriores. A regra vale também para edições gratuitas e mudanças de visibilidade. Cancelamentos, erros e salvamentos sem mudanças não geram revisão.
+A primeira publicação cria a **revisão 1** da tag. Cada edição salva com sucesso cria uma nova revisão numerada em sequência, com data e hora, sem sobrescrever as anteriores. A regra vale também para edições gratuitas e mudanças de visibilidade. Cancelamentos, erros e salvamentos sem mudanças não geram revisão.
 
-Cada revisão preserva a imagem, a descrição e os campos com seus nomes, tipos, valores e visibilidade naquele momento. Substituir a imagem mantém a anterior disponível no histórico privado. Com o perfil publicado e o acesso ativo, o link público apresenta a revisão atual e não permite abrir versões anteriores.
+Cada revisão preserva a imagem, a descrição e os campos com seus nomes, tipos, valores e visibilidade naquele momento. Substituir a imagem mantém a anterior disponível no histórico privado. Com o perfil publicado, a tag habilitada e as consultas vigentes, o link público apresenta a revisão atual e não permite abrir versões anteriores.
 
 ### 3. Consultar pelo celular
 
@@ -80,8 +80,6 @@ Novos campos dinâmicos começam privados. A resposta pública deve omitir seus 
 
 **Histórico incluído.** Cada leitura registra a tag, a data, a hora e a revisão exibida naquela consulta. Na área privada, o responsável vê as leituras da mais recente para a mais antiga e pode abrir cada uma para conferir o conteúdo público exibido na época. Campos privados naquela revisão ficam fora dessa visualização, mesmo que se tornem públicos depois.
 
-Se a página informar que o perfil ainda não foi publicado, a leitura fica registrada sem revisão. A primeira publicação não altera esse registro.
-
 **Rastreabilidade opcional.** Com o plano ativo, quem consulta a tag pode enviar uma mensagem de texto por consulta. A PTAG vincula a mensagem à leitura e à mesma revisão exibida ao visitante. Apenas o responsável pela tag pode consultar a mensagem no histórico. Para um produto, a mensagem pode descrever um recebimento, uma inspeção ou uma avaria. Para um pet, pode informar onde ele foi visto.
 
 **Exemplo.** Um visitante abre a revisão 2 de um produto. Enquanto a página está aberta, o responsável publica a revisão 3. Se o visitante enviar uma mensagem pela página já aberta, ela permanece ligada à leitura da revisão 2. Uma nova leitura abre a revisão 3.
@@ -94,6 +92,30 @@ O histórico registra relatos dos visitantes. A leitura por si só não confirma
 
 Para a compra da etiqueta NFC e os serviços pagos dos dois formatos, a PTAG gera uma cobrança no [Checkout Integrado da InfinitePay](https://www.infinitepay.io/checkout) com identificador único e valor esperado. Ao receber uma notificação, o servidor [confirma a transação pela API](https://www.infinitepay.io/checkout-documentacao) em `/payment_check`. Confere aprovação, conta recebedora, pedido, meio de pagamento e valor antes de liberar a compra ou o serviço uma única vez. O retorno do navegador não comprova o pagamento.
 
+## Requisitos funcionais do primeiro lançamento
+
+### Acesso e proteção do perfil
+
+- **Responsável e administrador.** Restringir a fila de pedidos, a gravação e o despacho a administradores autenticados. O link do cliente não concede acesso administrativo.
+- **Acesso privado.** Usar links de uso único válidos por 15 minutos. Permitir sair da sessão e limitar pedidos repetidos de recuperação. Tratar perda de acesso ao e-mail por atendimento manual com verificação de titularidade. Ao trocar o e-mail, confirmar o novo endereço e invalidar os links e sessões anteriores.
+- **Publicação.** Exigir descrição e deixar a foto opcional, com até 5 MB. Avisar na prévia que o cabeçalho será público. Impedir acesso público direto a imagens substituídas.
+
+### Edições e rastreabilidade
+
+- **Edições simultâneas.** Se a revisão mudou enquanto o cliente editava, pedir que confira a versão atual antes de salvar. Uma edição com vários campos gera uma única revisão e consome no máximo uma edição. Repetir a mesma solicitação não cria revisão nem cobrança duplicada.
+- **Mensagens.** Validar a leitura, a disponibilidade da tag, o plano e o saldo no envio, inclusive em páginas abertas anteriormente. Aceitar uma mensagem por leitura, limitar envios repetitivos e contar apenas uma vez cada envio confirmado. Guardar a hora da leitura e a do envio separadamente.
+
+### Disponibilidade e renovação
+
+- **Pausa voluntária.** O responsável pode desativar e reativar a tag na área privada. A pausa oculta o perfil e bloqueia mensagens. Não altera o link, o histórico, a revisão, o saldo de edições ou o vencimento. Informar antes da confirmação que a pausa não cancela o plano.
+- **Consulta indisponível.** Antes da publicação, durante a pausa ou sem acesso vigente, mostrar uma página neutra e impedir acesso público à imagem e ao formulário. Registrar a tentativa sem revisão, com o motivo visível apenas ao responsável. A prévia privada não gera leitura.
+- **Vencimento.** Sem renovação da rastreabilidade, desativar o formulário. Manter o perfil publicado acessível se a tag estiver habilitada e as consultas continuarem vigentes. A área privada continua disponível para renovação e histórico. Renovar mantém o link e a revisão. A renovação não desfaz uma pausa voluntária. Reativar uma tag com acesso vencido não dispensa a renovação.
+
+### Pagamentos e atendimento
+
+- **Pagamento pendente.** Permitir que o administrador consulte novamente o pagamento no provedor se a notificação falhar. Não liberar serviços por comprovante enviado pelo cliente.
+- **Entrega.** Definir região atendida e preço do frete antes de abrir vendas. Exibir o contato de suporte na área privada e na recuperação de acesso. Tratar extravio, cancelamento e reembolso manualmente, registrando a data e o resultado no pedido. Um pedido cancelado não pode seguir para despacho.
+
 ## Decisões para fechar o escopo
 
 As propostas desta seção ainda dependem de aprovação. As três primeiras decisões afetam o cadastro, a cobrança e a conservação do histórico.
@@ -102,7 +124,6 @@ As propostas desta seção ainda dependem de aprovação. As três primeiras dec
 
 - **NFC.** Contar os 12 meses incluídos a partir da primeira publicação. A leitura de teste do administrador não inicia o prazo.
 - **QR Code.** Permitir emissão, download, preenchimento e prévia gratuitamente. Na primeira publicação, apresentar o preço do serviço e solicitar o Pix. Até a confirmação, manter o cadastro como rascunho privado. O rascunho não consome edições. Ao confirmar o Pix, publicar a revisão 1 e iniciar o período pago.
-- **Perfil indisponível.** Antes da publicação ou com o acesso vencido, mostrar uma página neutra, sem dados, imagem ou formulário. Registrar a tentativa sem revisão e indicar o motivo na área privada. A prévia privada não gera leitura.
 
 ### 2. Como evitar cobranças sobrepostas?
 
@@ -114,22 +135,11 @@ As propostas desta seção ainda dependem de aprovação. As três primeiras dec
 
 - **Renovação.** Enviar link Pix por e-mail antes do vencimento. Um pagamento antecipado estende o prazo a partir do vencimento. Após interrupção, o novo mês começa na confirmação do Pix. Reiniciar a cota de mensagens apenas no início do ciclo pago, sem acumular saldo.
 - **Troca de plano.** Aplicar a troca na próxima renovação de um plano pago, sem cálculo proporcional. Durante o período incluído da NFC, permitir contratar rastreabilidade imediatamente, preservando a data final das consultas incluídas.
-- **Vencimento.** Sem renovação da rastreabilidade, desativar o formulário. Manter o perfil público enquanto houver consultas incluídas ou pagas. A área privada continua disponível para renovação e histórico. Renovar mantém o link e a revisão.
-- **Edições.** Mostrar o preço antes de salvar. Uma edição pode alterar vários campos. Se a única mudança for ocultar dados, criar revisão sem consumir saldo ou cobrar. Uma fatura de edições em atraso bloqueia apenas novas edições pagas.
+- **Edições.** Se a única mudança for ocultar dados, criar revisão sem consumir saldo ou cobrar. Uma fatura de edições em atraso bloqueia apenas novas edições pagas.
 
 ### 3. Por quanto tempo preservar o histórico?
 
 Limitar o armazenamento a 12 meses impediria consultar ocorrências mais antigas. A proposta é manter revisões, imagens, leituras e mensagens enquanto a tag existir, inclusive durante a suspensão por falta de pagamento. O prazo de 12 meses pode ser um filtro da tela. Antes do lançamento, definir o procedimento de exclusão definitiva e o prazo de remoção dos dados após o encerramento.
-
-### Regras operacionais propostas para o lançamento
-
-- **Responsável e administrador.** Confirmar o e-mail por link antes do Pix da NFC ou da emissão do QR Code para evitar vincular a tag ao endereço errado. Restringir a fila de pedidos, a gravação e o despacho a administradores autenticados. O link do cliente não concede acesso administrativo.
-- **Acesso privado.** Usar links de uso único válidos por 15 minutos. Permitir sair da sessão e limitar pedidos repetidos de recuperação. Tratar perda de acesso ao e-mail por atendimento manual com verificação de titularidade.
-- **Publicação.** Exigir descrição e deixar a foto opcional, com até 5 MB. Avisar na prévia que o cabeçalho será público. Impedir acesso público direto a imagens substituídas.
-- **Edições simultâneas.** Se a revisão mudou enquanto o cliente editava, pedir que confira a versão atual antes de salvar. Repetir a mesma solicitação não cria revisão nem cobrança duplicada.
-- **Mensagens.** Validar o plano e o saldo no envio. Aceitar uma mensagem por leitura, limitar envios repetitivos e contar apenas uma vez cada envio confirmado. Guardar a hora da leitura e a do envio separadamente.
-- **Pagamento pendente.** Permitir que o administrador consulte novamente o pagamento no provedor se a notificação falhar. Não liberar serviços por comprovante enviado pelo cliente.
-- **Entrega.** Definir região atendida e preço do frete antes de abrir vendas. Tratar extravio, cancelamento e reembolso manualmente no lançamento.
 
 ## Para uma próxima versão
 
@@ -150,13 +160,19 @@ Limitar o armazenamento a 12 meses impediria consultar ocorrências mais antigas
 - [ ] Ao trocar a foto e ocultar um telefone em um único salvamento, a PTAG cria uma só revisão. Uma leitura anterior preserva a foto e o telefone exibidos na época. Uma nova leitura mostra a foto atual e omite o telefone.
 - [ ] Uma mensagem enviada após uma edição, a partir de uma página aberta antes dela, permanece vinculada à revisão originalmente exibida.
 - [ ] A 12ª mensagem aparece no histórico. A 13ª é recusada sem bloquear consultas ou ligações.
-- [ ] A renovação confirmada restabelece o serviço contratado no mesmo link público.
+- [ ] A renovação confirmada mantém o link público e respeita a pausa voluntária.
+- [ ] Sem confirmar o e-mail, o visitante não inicia o Pix da NFC nem emite um QR Code. Links vencidos ou usados não abrem uma nova sessão.
+- [ ] Um cliente não consegue liberar pedidos ou acessar a fila administrativa. Após a troca de e-mail, sessões e links antigos deixam de funcionar.
+- [ ] A publicação aceita um perfil sem foto, rejeita imagem acima de 5 MB e impede acesso público à foto substituída pelo endereço antigo.
+- [ ] Se duas pessoas editarem a mesma revisão, o segundo envio não sobrescreve o primeiro sem confirmação. Repetir uma operação concluída não duplica a cobrança nem a revisão.
+- [ ] Durante a pausa, uma página já aberta não consegue enviar mensagem. Reativar a tag com consultas vigentes restaura o mesmo perfil sem consumir edição.
+- [ ] Se a notificação do Pix falhar, a consulta manual confirma o pagamento uma única vez. Um pedido cancelado não pode ser despachado.
+- [ ] Com uma vaga restante, dois envios simultâneos de leituras distintas geram apenas uma mensagem. Reenviar a mensagem aceita não consome outra vaga.
 
 ### Testes adicionais se as propostas forem aprovadas
 
 - [ ] O QR Code sem pagamento permite prévia privada. A leitura pública não exibe o rascunho. A confirmação do Pix publica a primeira revisão uma única vez.
 - [ ] A leitura de teste da NFC não inicia os 12 meses. O fim da rastreabilidade durante esse período mantém as consultas incluídas.
 - [ ] Ao renovar com rastreabilidade, o cliente não recebe uma segunda cobrança de consultas. Pagar antecipadamente não antecipa a renovação da cota.
-- [ ] Uma edição repetida por falha de conexão não gera duas revisões ou cobranças. Ocultar um campo sem outras mudanças preserva o saldo de edições.
-- [ ] Com uma vaga restante, dois envios simultâneos de leituras distintas geram apenas uma mensagem. Reenviar a mensagem aceita não consome outra vaga.
+- [ ] Ocultar um campo sem outras mudanças preserva o saldo de edições.
 - [ ] Uma leitura de mais de 12 meses continua ligada à imagem e aos campos públicos da época, mesmo após vencimento e renovação.
