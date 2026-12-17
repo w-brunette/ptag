@@ -1,0 +1,220 @@
+package web
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"html/template"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+
+	"github.com/labstack/echo/v4"
+	qrcode "github.com/skip2/go-qrcode"
+	"github.com/w-brunette/ptag/src/internal/access"
+	"github.com/w-brunette/ptag/src/internal/tags"
+)
+
+type Digital struct {
+	Access access.Service
+	Tags   tags.Service
+	Origin string
+	Local  bool
+}
+type accountView struct {
+	Screen, Code, URL, Message string
+	Local                      bool
+	Items                      []tags.Item
+	Tag                        tags.Details
+}
+
+func photoURL(data []byte) template.URL {
+	if len(data) == 0 {
+		return ""
+	}
+	kind := http.DetectContentType(data)
+	if kind != "image/jpeg" && kind != "image/png" {
+		return ""
+	}
+	return template.URL("data:" + kind + ";base64," + base64.StdEncoding.EncodeToString(data))
+}
+
+func (d Digital) Register(e *echo.Echo) {
+	g := e.Group("", func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			c.Response().Header().Set("Cache-Control", "no-store")
+			c.Response().Header().Set("Referrer-Policy", "same-origin")
+			c.Response().Header().Set("X-Frame-Options", "DENY")
+			req := c.Request()
+			if req.Method == "POST" {
+				origin, err := url.Parse(req.Header.Get("Origin"))
+				if err != nil || origin.Host != req.Host || req.Header.Get("Sec-Fetch-Site") == "cross-site" {
+					return echo.ErrForbidden
+				}
+				req.Body = http.MaxBytesReader(c.Response(), req.Body, 6<<20)
+			}
+			return next(c)
+		}
+	})
+	g.GET("/acesso", func(c echo.Context) error { return account(c, accountView{Screen: "request"}) })
+	g.POST("/acesso", func(c echo.Context) error {
+		err := d.Access.Request(c.Request().Context(), c.FormValue("email"), c.FormValue("modelo"))
+		if errors.Is(err, access.ErrInvalid) {
+			return account(c, accountView{Screen: "request", Message: "Confira o endereço de e-mail."})
+		}
+		if err != nil {
+			return c.String(503, "Não foi possível enviar o link. Tente novamente.")
+		}
+		return account(c, accountView{Screen: "sent", Local: d.Local})
+	})
+	g.GET("/confirmar", func(c echo.Context) error {
+		return account(c, accountView{Screen: "confirm", Code: c.QueryParam("codigo")})
+	})
+	g.POST("/confirmar", d.confirm)
+	g.POST("/sair", func(c echo.Context) error {
+		if cookie, err := c.Cookie("ptag_session"); err == nil {
+			if err = d.Access.Logout(c.Request().Context(), cookie.Value); err != nil {
+				return err
+			}
+		}
+		c.SetCookie(&http.Cookie{Name: "ptag_session", Path: "/", MaxAge: -1})
+		return c.Redirect(303, "/")
+	})
+	private := g.Group("/minhas", func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			cookie, err := c.Cookie("ptag_session")
+			if err != nil {
+				return c.Redirect(303, "/acesso")
+			}
+			owner, err := d.Access.Owner(c.Request().Context(), cookie.Value)
+			if errors.Is(err, access.ErrInvalid) {
+				return c.Redirect(303, "/acesso")
+			}
+			if err != nil {
+				return err
+			}
+			c.Set("owner", owner)
+			err = next(c)
+			if errors.Is(err, tags.ErrUnavailable) {
+				return echo.ErrNotFound
+			}
+			return err
+		}
+	})
+	private.GET("", func(c echo.Context) error {
+		items, err := d.Tags.Manager.List(c.Request().Context(), owner(c))
+		if err != nil {
+			return err
+		}
+		return account(c, accountView{Screen: "list", Items: items})
+	})
+	private.GET("/:id", d.details)
+	private.GET("/:id/editar", d.details)
+	private.POST("/:id/editar", d.publish)
+	private.GET("/:id/qr.png", d.qr)
+	private.POST("/:id/pausa", func(c echo.Context) error {
+		if err := d.Tags.Manager.Pause(c.Request().Context(), owner(c), c.Param("id"), c.FormValue("pausa") == "sim"); err != nil {
+			return err
+		}
+		return c.Redirect(303, "/minhas/"+c.Param("id"))
+	})
+	private.GET("/:id/revisoes/:number", func(c echo.Context) error {
+		n, _ := strconv.Atoi(c.Param("number"))
+		rev, err := d.Tags.Manager.Snapshot(c.Request().Context(), owner(c), c.Param("id"), n)
+		if err != nil {
+			return err
+		}
+		var tag tags.Details
+		tag.PublicID = c.Param("id")
+		tag.Revision = n
+		tag.Current = rev
+		tag.Current.Fields = rev.PublicFields()
+		return account(c, accountView{Screen: "snapshot", Tag: tag})
+	})
+}
+func owner(c echo.Context) string { return c.Get("owner").(string) }
+func account(c echo.Context, a accountView) error {
+	return render(c, 200, "page.html", view{Account: a})
+}
+func (d Digital) confirm(c echo.Context) error {
+	session, id, err := d.Access.Confirm(c.Request().Context(), c.FormValue("codigo"))
+	if errors.Is(err, access.ErrInvalid) {
+		return account(c, accountView{Screen: "request", Message: "Link usado ou expirado. Solicite outro acesso ou reinicie a emissão."})
+	}
+	if err != nil {
+		return err
+	}
+	c.SetCookie(&http.Cookie{Name: "ptag_session", Value: session, MaxAge: 86400, Path: "/", HttpOnly: true, Secure: strings.HasPrefix(d.Origin, "https://"), SameSite: http.SameSiteLaxMode})
+	if id != "" {
+		return c.Redirect(303, "/minhas/"+id+"/editar")
+	}
+	return c.Redirect(303, "/minhas")
+}
+
+func (d Digital) details(c echo.Context) error {
+	tag, err := d.Tags.Manager.Details(c.Request().Context(), owner(c), c.Param("id"))
+	if err != nil {
+		return err
+	}
+	a := accountView{Screen: "detail", Tag: tag, URL: d.Origin + "/t/" + tag.PublicID}
+	return render(c, 200, "page.html", view{Account: a, Editor: strings.HasSuffix(c.Path(), "/editar"), Model: tag.Model})
+}
+func (d Digital) qr(c echo.Context) error {
+	id := c.Param("id")
+	if _, err := d.Tags.Manager.Details(c.Request().Context(), owner(c), id); err != nil {
+		return err
+	}
+	png, err := qrcode.Encode(d.Origin+"/t/"+id, qrcode.Medium, 768)
+	if err != nil {
+		return err
+	}
+	if c.QueryParam("download") == "1" {
+		c.Response().Header().Set("Content-Disposition", "attachment; filename=ptag-"+id+".png")
+	}
+	return c.Blob(200, "image/png", png)
+}
+
+func (d Digital) publish(c echo.Context) error {
+	req := c.Request()
+	if err := req.ParseMultipartForm(6 << 20); err != nil {
+		return c.String(400, "Confira o tamanho da foto.")
+	}
+	var edit tags.Edit
+	var err error
+	edit.Base, err = strconv.Atoi(c.FormValue("revision"))
+	if err != nil || json.Unmarshal([]byte(c.FormValue("fields")), &edit.Profile.Fields) != nil {
+		return c.String(400, "Campos inválidos.")
+	}
+	edit.Profile.Description = strings.TrimSpace(c.FormValue("description"))
+	edit.KeepPhoto = c.FormValue("keep") == "true"
+	f, _, err := req.FormFile("photo")
+	if err == nil {
+		defer f.Close()
+		data, err := io.ReadAll(io.LimitReader(f, (5<<20)+1))
+		config, kind, decodeErr := image.DecodeConfig(bytes.NewReader(data))
+		if err != nil || len(data) > 5<<20 || decodeErr != nil || (kind != "jpeg" && kind != "png") || config.Width*config.Height > 32000000 {
+			return c.String(400, "Use PNG ou JPEG de até 5 MB e 32 megapixels.")
+		}
+		edit.Profile.Photo = data
+		edit.KeepPhoto = false
+	} else if !errors.Is(err, http.ErrMissingFile) {
+		return echo.ErrBadRequest
+	}
+	err = d.Tags.Manager.Publish(req.Context(), owner(c), c.Param("id"), edit)
+	if errors.Is(err, tags.ErrConflict) {
+		return c.String(409, err.Error())
+	}
+	if errors.Is(err, tags.ErrInvalid) {
+		return c.String(400, err.Error())
+	}
+	if err != nil {
+		return err
+	}
+	return c.NoContent(204)
+}

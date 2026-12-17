@@ -30,6 +30,7 @@ type Field struct {
 }
 
 type Revision struct {
+	Photo       []byte
 	Description string
 	Fields      []Field
 }

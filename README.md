@@ -1,8 +1,31 @@
 # PTAG
 
-Monólito modular em Go. A página inicial simula a escolha de perfil e formato em três passos, sem gerar pedidos ou cobranças. A primeira entrega cobre a consulta pública de uma tag e o registro da leitura por revisão. Consulte os [requisitos](docs/requisitos.md) e a [arquitetura](docs/arquitetura.md).
+Monólito modular em Go. O fluxo de QR Code digital permite emitir, publicar e editar uma tag sem cobrança durante os testes. A compra de NFC continua em simulação. Consulte os [requisitos](docs/requisitos.md) e a [arquitetura](docs/arquitetura.md).
 
-O [cadastro de demonstração](http://127.0.0.1:8080/cadastro?modelo=pet) permite experimentar o formulário e a prévia pública. O rascunho existe apenas enquanto a página está aberta, sem envio ao servidor ou alteração de uma tag.
+## Testar o QR Code
+
+Com o banco migrado e o servidor ativo, abra a [página inicial](http://127.0.0.1:8080/).
+
+1. Escolha pet, produto ou outro perfil, selecione QR Code e informe o e-mail. Use dados fictícios no teste local.
+2. Sem `SMTP_ADDR`, abra o link privado impresso no terminal ou no console de depuração do VS Code. Ele é válido por 15 minutos e só pode ser usado uma vez. Clique em **Confirmar e continuar**.
+3. Preencha o perfil, marque os campos públicos e selecione **Ver prévia da consulta** e **Publicar perfil**. O caminho avulso `/cadastro` continua sendo apenas uma demonstração.
+4. Baixe o PNG ou abra o link público. Recarregue **Minhas tags** e abra o histórico da tag. Edite o perfil e consulte a revisão da primeira leitura para comparar.
+5. Use **Sair** e depois **Recuperar acesso** para voltar à mesma conta. A sessão dura 24 horas.
+
+### Ler pelo celular
+
+Por padrão, o QR aponta para o próprio computador. Para um teste em Wi-Fi de confiança, use o IP local do computador nas duas variáveis abaixo, antes de iniciar o servidor. Substitua o endereço de exemplo pelo seu. No VS Code, inclua as variáveis no arquivo local `.env` e reinicie com F5.
+
+```sh
+export HTTP_ADDR=192.168.1.20:8080
+export PUBLIC_URL=http://192.168.1.20:8080
+```
+
+Abra esse mesmo endereço no computador e leia o código com o celular na mesma rede. Ao mudar o endereço, baixe o PNG novamente. Para etiquetas definitivas, use um endereço HTTPS estável. Não use dados reais em HTTP.
+
+### E-mail
+
+Sem SMTP, quem vê o console consegue abrir os links de acesso. Reserve esse modo para desenvolvimento. Para entrega real, defina `PUBLIC_URL` com HTTPS, `SMTP_ADDR` (servidor e porta com STARTTLS), `SMTP_FROM`, `SMTP_USER` e `SMTP_PASSWORD`. Nunca versione as credenciais ou compartilhe os links.
 
 ## Executar localmente
 

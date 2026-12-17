@@ -21,12 +21,15 @@ func (r Repository) Find(ctx context.Context, id string) (domain.Tag, error) {
 }
 
 func (r Repository) Revision(ctx context.Context, id string, n int) (domain.Revision, error) {
-	var row struct{ Description, Fields string }
-	err := r.DB.WithContext(ctx).Table("tag_revisions").Select("description, fields::text AS fields").Where("tag_id = ? AND number = ?", id, n).Take(&row).Error
+	var row struct {
+		Description, Fields string
+		Photo               []byte
+	}
+	err := r.DB.WithContext(ctx).Table("tag_revisions").Select("description, photo, fields::text AS fields").Where("tag_id = ? AND number = ?", id, n).Take(&row).Error
 	if err != nil {
 		return domain.Revision{}, err
 	}
-	rev := domain.Revision{Description: row.Description}
+	rev := domain.Revision{Description: row.Description, Photo: row.Photo}
 	err = json.Unmarshal([]byte(row.Fields), &rev.Fields)
 	return rev, err
 }

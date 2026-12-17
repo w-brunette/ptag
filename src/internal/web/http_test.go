@@ -33,7 +33,7 @@ func TestExamples(t *testing.T) {
 	}
 }
 
-func TestPostgresReading(t *testing.T) {
+func testDB(t *testing.T) *gorm.DB {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("defina TEST_DATABASE_URL para testar com PostgreSQL")
@@ -46,7 +46,7 @@ func TestPostgresReading(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	t.Cleanup(func() { pool.Close() })
 	u, err := url.Parse(dsn)
 	if err != nil || (u.Scheme != "postgres" && u.Scheme != "postgresql") {
 		t.Fatal("TEST_DATABASE_URL deve ser uma URL PostgreSQL")
@@ -55,11 +55,11 @@ func TestPostgresReading(t *testing.T) {
 	if err := db.Exec("CREATE SCHEMA " + schema).Error; err != nil {
 		t.Fatal(err)
 	}
-	defer func() {
+	t.Cleanup(func() {
 		if err := db.Exec("DROP SCHEMA " + schema + " CASCADE").Error; err != nil {
 			t.Error(err)
 		}
-	}()
+	})
 	query := u.Query()
 	query.Set("search_path", schema)
 	u.RawQuery = query.Encode()
@@ -69,14 +69,21 @@ func TestPostgresReading(t *testing.T) {
 	}
 
 	tx := db.Begin()
-	defer tx.Rollback()
+	t.Cleanup(func() { tx.Rollback() })
+	if err := tx.Exec("SET LOCAL search_path TO " + schema).Error; err != nil {
+		t.Fatal(err)
+	}
+	return tx
+}
+
+func TestPostgresReading(t *testing.T) {
+	tx := testDB(t)
 	runSQL := func(sql string) {
 		t.Helper()
 		if err := tx.Exec(sql).Error; err != nil {
 			t.Fatal(err)
 		}
 	}
-	runSQL("SET LOCAL search_path TO " + schema)
 	runSQL(`INSERT INTO tags(public_id,access_until) VALUES ('0f657cd6-9757-486d-bb24-355630970abc',now()+interval '1 day')`)
 	e := echo.New()
 	Register(e, tags.New(tx))
@@ -143,7 +150,7 @@ func TestGuestSteps(t *testing.T) {
 				if format == "nfc" {
 					want = "R$ 39,99 + frete"
 				}
-				if !strings.Contains(review, want) || !strings.Contains(review, "Simulação") || !strings.Contains(review, `href="`+step2+`">← Voltar`) {
+				if !strings.Contains(review, want) || (format == "nfc" && !strings.Contains(review, "Simulação")) || (format == "qr" && !strings.Contains(review, "Solicitar link")) || !strings.Contains(review, `href="`+step2+`">← Voltar`) {
 					t.Fatal(review)
 				}
 			}

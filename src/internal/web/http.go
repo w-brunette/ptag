@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"embed"
+	"encoding/json"
 	"errors"
 	"html/template"
 	"net/http"
@@ -13,9 +14,10 @@ import (
 
 //go:embed *.html
 var templates embed.FS
-var page = template.Must(template.ParseFS(templates, "*.html"))
+var page = template.Must(template.New("").Funcs(template.FuncMap{"photo": photoURL, "json": func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }}).ParseFS(templates, "*.html"))
 
 type view struct {
+	Account                   accountView
 	Home, Unavailable, Editor bool
 	Model, Format             string
 	Step                      int

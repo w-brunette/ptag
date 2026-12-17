@@ -24,6 +24,7 @@ type Reading struct {
 }
 
 type Profile struct {
+	Photo       []byte
 	Description string
 	Fields      []Field
 }
@@ -46,6 +47,7 @@ func (r Reader) Read(ctx context.Context, publicID string) (Profile, error) {
 			return Profile{}, err
 		}
 		profile.Description = rev.Description
+		profile.Photo = rev.Photo
 		for _, f := range rev.PublicFields() {
 			profile.Fields = append(profile.Fields, Field{f.Label, f.Kind, f.Value})
 		}

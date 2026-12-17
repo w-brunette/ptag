@@ -14,7 +14,7 @@
   <a class="brand" href="/" aria-label="PTAG, início">
     <svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M3 9Q3 3 9 3H22L37 18Q40 21 37 24L24 37Q21 40 18 37L3 22Z"/><circle cx="13" cy="13" r="5" fill="white"/></svg>ptag
   </a>
-  {{if .Home}}<a href="#ajuda">Como funciona?</a>{{end}}
+  {{if .Home}}<a href="/minhas">Minhas tags</a> <a href="/acesso">Recuperar acesso</a>{{end}}
 </header>
 <main>
   {{if .Home}}
@@ -27,12 +27,13 @@
     </section>
   {{else if .Editor}}
     {{template "editor" .}}
+  {{else if .Account.Screen}}{{template "account" .Account}}
   {{else if .Unavailable}}
     <h1>Perfil indisponível</h1>
     <p>Não há informações públicas para esta tag no momento.</p>
   {{else}}
     <article class="tag-profile">
-      <div class="tag-heading"><small>Perfil da tag</small><h1>{{.Profile.Description}}</h1></div>
+      <div class="tag-heading">{{with .Profile.Photo}}<img src="{{photo .}}" alt="Foto da tag">{{end}}<small>Perfil da tag</small><h1>{{.Profile.Description}}</h1></div>
       <dl>
       {{range .Profile.Fields}}
         <dt>{{.Label}}</dt>
@@ -83,10 +84,18 @@
           <dt>QR Code digital</dt><dd>Emissão gratuita, sem frete</dd>
           <dt>Consultas</dt><dd>Mensalidade a definir</dd>
         {{end}}
-        <dt>Edições</dt><dd>Duas incluídas, depois R$ 1,99 cada</dd>
+        <dt>Edições</dt><dd>{{if eq .Format "qr"}}Sem cobrança durante os testes{{else}}Duas incluídas, depois R$ 1,99 cada{{end}}</dd>
       </dl>
+      {{if eq .Format "qr"}}
+      <p>Emissão digital em teste. Publique e edite sem cobrança nesta etapa.</p>
+      <form class="issue" method="post" action="/acesso" hx-boost="false">
+        <input type="hidden" name="modelo" value="{{.Model}}">
+        {{template "email"}}
+      </form>
+      {{else}}
       <p class="notice"><strong>Simulação</strong>As compras ainda não estão disponíveis. Nenhum pedido ou cobrança foi gerado.</p>
       <a class="btn btn-primary" hx-boost="false" href="/cadastro?modelo={{.Model}}">Experimentar o cadastro</a>
+      {{end}}
       <a class="other" href="/">Começar de novo</a>
     {{end}}
   </section>

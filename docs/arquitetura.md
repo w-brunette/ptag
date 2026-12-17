@@ -27,7 +27,13 @@ O segundo diretório `internal` restringe os imports dos pacotes internos de tag
 
 A CLI golang-migrate aplica os pares de arquivos SQL `.up.sql` e `.down.sql` de `migrations/`. Cada alteração recebe uma nova versão sequencial. O GORM fica responsável pelo acesso aos dados. O processo web não altera tabelas na inicialização. Cada revisão guarda uma descrição e uma lista JSONB de campos com `label`, `kind`, `value` e `public`. Os tipos iniciais são `text`, `phone` e `url`. Chaves estrangeiras compostas impedem associar a revisão de outra tag ao perfil atual ou a uma leitura.
 
-Na implementação de edição, inserir uma revisão nova e trocar a referência atual na mesma transação, conferindo a revisão de origem. O histórico depende de preservar revisões anteriores. O módulo ainda não oferece escrita de perfis pela web.
+A publicação bloqueia a linha da tag, confere o proprietário e a revisão de origem, insere a nova revisão e atualiza a referência na mesma transação. A imagem é armazenada na revisão em PostgreSQL. A área privada mostra as últimas 100 leituras e permite visualizar os campos públicos da revisão original.
+
+## Fluxo digital
+
+O pacote `internal/access` usa links de 15 minutos e sessões de 24 horas. Somente os hashes ficam no banco. A confirmação por POST consome o link, cria a sessão e emite uma tag quando há modelo selecionado. A recuperação não emite tags. O PNG contém apenas o endereço público formado por `PUBLIC_URL` e o identificador público da tag.
+
+No piloto, as consultas e edições digitais ficam liberadas sem Pix. O formulário autenticado usa Fetch API com dados multipart. O editor de demonstração continua sem persistência.
 
 ## Interface
 
@@ -35,9 +41,6 @@ HTML renderizado por Go e Bootstrap 5 compilado com Sass. Apenas os estilos bás
 
 ## Próximas entregas
 
-1. Identidade e acesso por e-mail, permissões de cliente e administrador.
-2. Publicação de perfis, imagens, edição por revisão e pausa voluntária.
-3. Pedidos, pagamentos, vigência dos serviços e preparação de NFC e QR Code.
-4. Histórico privado e mensagens vinculadas à leitura, com controle de cota.
-
-Criar os módulos conforme os fluxos forem implementados. O registro da leitura pertence a tags. Uma mensagem futura deve referenciar a leitura original para preservar a revisão apresentada.
+1. Administração de pedidos e preparação de NFC.
+2. Pagamentos, vigência comercial e cobrança de edições.
+3. Mensagens vinculadas à leitura e controle de cota.

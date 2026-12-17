@@ -3,10 +3,13 @@ package main
 import (
 	"context"
 	"errors"
+	"github.com/w-brunette/ptag/src/internal/access"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -42,11 +45,22 @@ func run() error {
 	e.HideBanner = true
 	e.Server.ReadHeaderTimeout = 5 * time.Second
 	e.Server.WriteTimeout = 15 * time.Second
-	web.Register(e, tags.New(db))
+	service := tags.New(db)
+	web.Register(e, service)
 	addr := os.Getenv("HTTP_ADDR")
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
+	origin := strings.TrimRight(os.Getenv("PUBLIC_URL"), "/")
+	if origin == "" {
+		origin = "http://" + addr
+	}
+	u, err := url.Parse(origin)
+	if err != nil || u.Hostname() == "" || u.Hostname() == "0.0.0.0" || u.Hostname() == "::" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return errors.New("defina PUBLIC_URL com a origem pública, incluindo protocolo e porta")
+	}
+	digital := web.Digital{Origin: origin, Tags: service, Local: os.Getenv("SMTP_ADDR") == "", Access: access.Service{DB: db, Deliver: access.Mailer(origin)}}
+	digital.Register(e)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	done := make(chan error, 1)

@@ -6,7 +6,7 @@ const thumbnail = document.querySelector('#thumbnail');
 const removePhoto = document.querySelector('#remove-photo');
 
 function clearPhoto() {
-  if (thumbnail.src) URL.revokeObjectURL(thumbnail.src);
+  if (thumbnail.src.startsWith('blob:')) URL.revokeObjectURL(thumbnail.src);
   thumbnail.removeAttribute('src');
   thumbnail.hidden = removePhoto.hidden = true;
   photo.setCustomValidity('');
@@ -55,8 +55,15 @@ function addField(name = '', kind = 'text') {
   if (!name) label.focus();
 }
 
-if (fields.dataset.model === 'pet') addField('Telefone', 'phone');
-if (fields.dataset.model === 'produto') addField('Número de série');
+if (Number(fields.dataset.revision)) {
+  for (const item of JSON.parse(fields.dataset.fields) || []) {
+    addField(item.Label, item.Kind);
+    const field = fields.lastElementChild;
+    field.querySelector('.value').value = item.Value;
+    field.querySelector('input[type=checkbox]').checked = item.Public;
+  }
+} else if (fields.dataset.model === 'pet') addField('Telefone', 'phone');
+else if (fields.dataset.model === 'produto') addField('Número de série');
 document.querySelector('#add').onclick = () => addField();
 
 draft.onsubmit = event => {
@@ -104,4 +111,38 @@ document.querySelector('#edit').onclick = () => {
   draft.hidden = false;
   document.querySelector('#description').focus({preventScroll:true});
   window.scrollTo(0, 0);
+};
+
+const publish = document.querySelector('#publish');
+if (publish) publish.onclick = async () => {
+  publish.disabled = true;
+  const error = document.querySelector('#error');
+  error.textContent = '';
+  const data = new FormData();
+  data.set('description', document.querySelector('#description').value);
+  data.set('revision', fields.dataset.revision);
+  data.set('fields', JSON.stringify(Array.from(fields.children, field => ({
+    Label: field.querySelector('.label').value,
+    Kind: field.querySelector('select').value,
+    Value: field.querySelector('.value').value,
+    Public: field.querySelector('input[type=checkbox]').checked
+  }))));
+  if (photo.files[0]) data.set('photo', photo.files[0]);
+  data.set('keep', String(!thumbnail.hidden));
+  const path = '/minhas/' + fields.dataset.id;
+  try {
+    const response = await fetch(path + '/editar', { method: 'POST', body: data });
+    if (response.redirected) {
+      error.textContent = 'Sessão expirada. Recupere o acesso em outra aba e tente novamente.';
+    } else if (response.status === 204) {
+      location.replace(path);
+    } else {
+      error.textContent = [400, 409].includes(response.status)
+        ? await response.text() : 'Não foi possível publicar. Confira os dados e tente novamente.';
+    }
+  } catch {
+    error.textContent = 'Verifique a conexão e tente novamente.';
+  } finally {
+    publish.disabled = false;
+  }
 };
