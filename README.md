@@ -7,7 +7,7 @@ Monólito modular em Go. O fluxo de QR Code digital permite emitir, publicar e e
 Com o banco migrado e o servidor ativo, abra a [página inicial](http://127.0.0.1:8080/).
 
 1. Escolha pet, produto ou outro perfil, selecione QR Code e informe o e-mail. Use dados fictícios no teste local.
-2. Sem `SMTP_ADDR`, abra o link privado impresso no terminal ou no console de depuração do VS Code. Ele é válido por 15 minutos e só pode ser usado uma vez. Clique em **Confirmar e continuar**.
+2. Sem `SES_FROM` e sem `SMTP_ADDR`, abra o link privado impresso no terminal ou no console de depuração do VS Code. Ele é válido por 15 minutos e só pode ser usado uma vez. Clique em **Confirmar e continuar**.
 3. Preencha o perfil, marque os campos públicos e selecione **Ver prévia da consulta** e **Publicar perfil**. O caminho avulso `/cadastro` continua sendo apenas uma demonstração.
 4. Baixe o PNG ou abra o link público. Recarregue **Minhas tags** e abra o histórico da tag. Edite o perfil e consulte a revisão da primeira leitura para comparar.
 5. Em **Minhas tags**, selecione **Criar outro QR Code** e escolha o modelo. O segundo perfil terá QR Code e histórico próprios na mesma conta.
@@ -26,7 +26,17 @@ Abra esse mesmo endereço no computador e leia o código com o celular na mesma 
 
 ### E-mail
 
-Sem SMTP, quem vê o console consegue abrir os links de acesso. Reserve esse modo para desenvolvimento. Para entrega real, defina `PUBLIC_URL` com HTTPS, `SMTP_ADDR` (servidor e porta com STARTTLS), `SMTP_FROM`, `SMTP_USER` e `SMTP_PASSWORD`. Nunca versione as credenciais ou compartilhe os links.
+Para usar a API do Amazon SES, configure o ambiente local ou o serviço de hospedagem. Substitua os exemplos pela região da identidade verificada, pelo remetente e pelo endereço público da aplicação.
+
+```dotenv
+AWS_REGION=us-east-1
+SES_FROM=acesso@example.org
+PUBLIC_URL=https://ptag.example.org
+```
+
+O SDK Go usa as credenciais do ambiente AWS. Para selecionar um perfil local, defina `AWS_PROFILE`. Na hospedagem, use uma função IAM com permissão `ses:SendEmail`. O link de confirmação deve ser acessível pelo destinatário. No terminal, exporte as variáveis antes de executar o Go. O VS Code carrega o arquivo `.env` pelo perfil PTAG.
+
+Como alternativa, configure `SMTP_ADDR` (servidor e porta com STARTTLS), `SMTP_FROM`, `SMTP_USER` e `SMTP_PASSWORD` sem definir `SES_FROM`. Sem qualquer provedor, os links aparecem no console e devem ser usados apenas em desenvolvimento. Nunca versione credenciais ou compartilhe os links.
 
 ## Executar localmente
 

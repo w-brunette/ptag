@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"image"
 	"image/png"
 	"io"
@@ -21,7 +22,7 @@ import (
 func TestDigitalPostgres(t *testing.T) {
 	tx := testDB(t)
 	var code string
-	delivery := func(email, token string) error { code = token; return nil }
+	delivery := func(_ context.Context, email, token string) error { code = token; return nil }
 	e := echo.New()
 	svc := tags.New(tx)
 	Register(e, svc)

@@ -59,7 +59,19 @@ func run() error {
 	if err != nil || u.Hostname() == "" || u.Hostname() == "0.0.0.0" || u.Hostname() == "::" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "http" && u.Scheme != "https") {
 		return errors.New("defina PUBLIC_URL com a origem pública, incluindo protocolo e porta")
 	}
-	digital := web.Digital{Origin: origin, Tags: service, Local: os.Getenv("SMTP_ADDR") == "", Access: access.Service{DB: db, Deliver: access.Mailer(origin)}}
+	delivery := access.Mailer(origin)
+	local := os.Getenv("SMTP_ADDR") == ""
+	if from := os.Getenv("SES_FROM"); from != "" {
+		if !local {
+			return errors.New("configure SES_FROM ou SMTP_ADDR, apenas um por vez")
+		}
+		delivery, err = access.SES(context.Background(), origin, from)
+		if err != nil {
+			return err
+		}
+		local = false
+	}
+	digital := web.Digital{Origin: origin, Tags: service, Local: local, Access: access.Service{DB: db, Deliver: delivery}}
 	digital.Register(e)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

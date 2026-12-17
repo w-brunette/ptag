@@ -14,7 +14,7 @@ import (
 
 var ErrInvalid = errors.New("invalid access")
 
-type Delivery func(email, token string) error
+type Delivery func(ctx context.Context, email, token string) error
 type Service struct {
 	DB      *gorm.DB
 	Deliver Delivery
@@ -47,7 +47,7 @@ func (s Service) Request(ctx context.Context, email, model string) error {
 	if result.Error != nil || result.RowsAffected == 0 {
 		return result.Error
 	}
-	return s.Deliver(email, code)
+	return s.Deliver(ctx, email, code)
 }
 
 // Confirm consumes the link, issues at most one tag and starts a session atomically.

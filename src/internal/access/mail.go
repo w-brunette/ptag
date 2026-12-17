@@ -1,6 +1,7 @@
 package access
 
 import (
+	"context"
 	"crypto/tls"
 	"errors"
 	"fmt"
@@ -11,9 +12,12 @@ import (
 	"time"
 )
 
-// Without SMTP, the developer reads the link directly in the private terminal.
+func accessMessage(link string) string {
+	return "Confirme seu acesso à PTAG pelo link abaixo. Ele vale por 15 minutos e só pode ser usado uma vez.\r\n\r\n" + link + "\r\n\r\nNão compartilhe este link. Se não solicitou o acesso, ignore esta mensagem.\r\n"
+}
+
 func Mailer(origin string) Delivery {
-	return func(email, code string) error {
+	return func(_ context.Context, email, code string) error {
 		link := origin + "/confirmar?codigo=" + code
 		addr := os.Getenv("SMTP_ADDR")
 		if addr == "" {
@@ -57,7 +61,7 @@ func Mailer(origin string) Delivery {
 		if err != nil {
 			return err
 		}
-		if _, err = fmt.Fprintf(w, "From: %s\r\nTo: %s\r\nSubject: Acesso PTAG\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nConfirme seu acesso em até 15 minutos. Não compartilhe este link.\r\n%s\r\nSe não pediu este acesso, ignore a mensagem.\r\n", from, email, link); err != nil {
+		if _, err = fmt.Fprintf(w, "From: %s\r\nTo: %s\r\nSubject: Acesso PTAG\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n%s", from, email, accessMessage(link)); err != nil {
 			return err
 		}
 		return w.Close()
