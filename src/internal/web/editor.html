@@ -1,0 +1,50 @@
+{{define "editor"}}
+<section class="tag-editor">
+  <form id="draft" autocomplete="off">
+    <small>Rascunho · {{template "model" .}}</small>
+    <h1>Cadastre sua tag</h1>
+    <p>Experimente o perfil neste navegador. Os dados ficam apenas nesta página e se perdem ao sair.</p>
+    <noscript>Ative o JavaScript para editar os campos e ver a prévia.</noscript>
+    <section class="panel">
+      <h2>Apresentação</h2>
+      <p>A foto e a descrição aparecem para quem ler a tag.</p>
+      <label class="photo-picker">
+        <img id="thumbnail" alt="" hidden>
+        <span>Escolher foto <small>Opcional · PNG ou JPEG até 5 MB</small></span>
+        <input id="photo" type="file" accept="image/jpeg,image/png">
+      </label>
+      <button id="remove-photo" type="button" hidden>Remover foto</button>
+      <label>Descrição
+        <textarea id="description" rows="3" required placeholder="{{if eq .Model "pet"}}Ex. Sou a Megui. Se me encontrar, ligue para minha família.{{else}}Descreva o que esta tag identifica.{{end}}"></textarea>
+      </label>
+    </section>
+    <h2>Informações adicionais</h2>
+    <p>Escolha quais campos mostrar na consulta pública.</p>
+    <div id="fields" data-model="{{.Model}}"></div>
+    <button type="button" class="btn btn-outline-primary" id="add">+ Adicionar campo</button>
+    <button type="submit" class="btn btn-primary">Ver prévia da consulta</button>
+  </form>
+  <section id="preview" hidden>
+    <button type="button" class="btn btn-outline-primary" id="edit">← Editar rascunho</button>
+    <article class="tag-profile">
+      <div class="tag-heading">
+        <img alt="Foto da tag" hidden>
+        <small>Prévia pública</small>
+        <h1 tabindex="-1"></h1>
+      </div>
+      <dl></dl>
+    </article>
+    <p>Esta prévia não publica o perfil nem registra uma leitura.</p>
+  </section>
+</section>
+<template id="field">
+  <fieldset class="panel">
+    <legend>Campo adicional</legend>
+    <label>Nome do campo<input class="label" required placeholder="Ex. Cidade"></label>
+    <label>Tipo<select><option value="text">Texto</option><option value="phone">Telefone</option><option value="url">Link</option></select></label>
+    <label class="wide">Valor<input class="value" required></label>
+    <label class="visibility"><input type="checkbox"> Mostrar na consulta</label>
+    <button type="button" class="remove">Remover</button>
+  </fieldset>
+</template>
+{{end}}

@@ -1,0 +1,5 @@
+node_modules/
+.env
+/ptag
+/src/internal/web/static/*.css
+/src/internal/web/static/htmx.min.js

@@ -1,0 +1,43 @@
+# Arquitetura da PTAG
+
+A PTAG usa um monólito modular, com um processo Go e um banco PostgreSQL. O primeiro módulo é o de tags. Pet e produto são modelos de perfil do mesmo módulo.
+
+## Limites de código
+
+| Pacote | Responsabilidade |
+| --- | --- |
+| `src/cmd/ptag` | Ler a configuração, abrir o banco, montar as dependências e iniciar ou encerrar o Echo. |
+| `src/internal/web` | Adaptar HTTP para os casos de uso e renderizar HTML completo ou fragmentos HTMX. |
+| `src/internal/tags` | Expor o serviço de consulta e os dados públicos para o restante do monólito. |
+| `src/internal/tags/internal/domain` | Decidir disponibilidade e visibilidade em Go puro. |
+| `src/internal/tags/internal/application` | Coordenar a leitura, definir a interface do repositório e retornar a projeção pública. |
+| `src/internal/tags/internal/infrastructure/postgres` | Implementar o repositório com GORM e PostgreSQL. |
+
+O segundo diretório `internal` restringe os imports dos pacotes internos de tags ao próprio módulo, inclusive dentro do monólito. O domínio independe do Echo e do GORM. A aplicação recebe o repositório por injeção de dependência. O pacote `tags` monta a implementação concreta.
+
+## Consulta pública
+
+1. `GET /t/:id` recebe o UUID público, distinto da chave interna da tag.
+2. A aplicação consulta o estado da tag. O domínio verifica pausa, publicação e validade.
+3. A aplicação carrega a revisão selecionada por número e inclui apenas os campos públicos na resposta. O repositório grava a leitura com esse mesmo número. Se o registro falhar, a requisição falha.
+4. Uma tag conhecida indisponível registra a tentativa sem revisão e com motivo privado. Uma tag inexistente não gera leitura. Ambas recebem a mesma página neutra.
+5. O Echo entrega HTML com cache desativado. Uma leitura representa uma solicitação ao servidor, inclusive recarregamentos ou acessos automáticos. Não comprova leitura física nem visualização humana.
+
+## Persistência
+
+A CLI golang-migrate aplica os pares de arquivos SQL `.up.sql` e `.down.sql` de `migrations/`. Cada alteração recebe uma nova versão sequencial. O GORM fica responsável pelo acesso aos dados. O processo web não altera tabelas na inicialização. Cada revisão guarda uma descrição e uma lista JSONB de campos com `label`, `kind`, `value` e `public`. Os tipos iniciais são `text`, `phone` e `url`. Chaves estrangeiras compostas impedem associar a revisão de outra tag ao perfil atual ou a uma leitura.
+
+Na implementação de edição, inserir uma revisão nova e trocar a referência atual na mesma transação, conferindo a revisão de origem. O histórico depende de preservar revisões anteriores. O módulo ainda não oferece escrita de perfis pela web.
+
+## Interface
+
+HTML renderizado por Go e Bootstrap 5 compilado com Sass. Apenas os estilos básicos e botões foram importados. A troca dos exemplos usa HTMX com links que também funcionam sem JavaScript. Usar JavaScript puro e Fetch API para interações que precisem tratar dados no navegador. Evitar duplicar chamadas que o HTMX já atende. Alpine.js fica reservado para casos que exijam estado local mais complexo.
+
+## Próximas entregas
+
+1. Identidade e acesso por e-mail, permissões de cliente e administrador.
+2. Publicação de perfis, imagens, edição por revisão e pausa voluntária.
+3. Pedidos, pagamentos, vigência dos serviços e preparação de NFC e QR Code.
+4. Histórico privado e mensagens vinculadas à leitura, com controle de cota.
+
+Criar os módulos conforme os fluxos forem implementados. O registro da leitura pertence a tags. Uma mensagem futura deve referenciar a leitura original para preservar a revisão apresentada.

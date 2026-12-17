@@ -30,6 +30,16 @@ Para o lançamento, a proposta é oferecer uma tag por solicitação, em NFC ou 
 
 ## Fluxo da primeira versão
 
+### Jornada do visitante
+
+Na página inicial, o visitante deve conseguir comparar as opções sem criar conta ou informar dados pessoais. A interface prioriza o uso pelo celular, mostra o progresso e apresenta uma decisão por etapa.
+
+1. **Escolher o uso.** Pet, produto ou perfil personalizado, com um exemplo do que será exibido.
+2. **Comparar os formatos.** Mostrar o preço da NFC, o frete à parte, os 12 meses incluídos e a mensalidade posterior. Distinguir emissão gratuita do QR Code e serviços pagos.
+3. **Revisar a escolha.** Apresentar formato, custos iniciais e recorrentes e edições incluídas. Permitir voltar mantendo o modelo escolhido.
+
+Após a revisão, o fluxo de contratação deve pedir somente o e-mail e, para NFC, o endereço de entrega. Exibir o total com frete antes de encaminhar ao Pix. A rastreabilidade é opcional e não deve vir pré-selecionada.
+
 ### 1. Escolher o formato e obter a tag
 
 O cliente escolhe o formato e confirma o e-mail por um link antes do pagamento da NFC ou da emissão do QR Code. Se o link expirar, pode solicitar outro. Cada tag recebe um link público exclusivo.
@@ -45,6 +55,8 @@ O cliente escolhe o formato e confirma o e-mail por um link antes do pagamento d
 A emissão é gratuita. A PTAG gera o QR Code automaticamente, marca a tag como liberada e envia o link privado ao e-mail cadastrado. O cliente baixa a imagem na área privada e pode imprimi-la. Esse fluxo dispensa endereço de entrega, frete e pagamento pela emissão. A cobrança se aplica apenas aos serviços.
 
 ### 2. Acessar e publicar o perfil
+
+O cadastro, a edição, a prévia e a consulta pública devem funcionar em celulares a partir de 320 pixels de largura, sem rolagem horizontal. Em telas estreitas, organizar os campos em uma coluna, usar controles com pelo menos 44 pixels de altura para toque e abrir o teclado adequado para telefone ou URL.
 
 O link recebido por e-mail abre a área privada sem senha. O cliente só pode acessar suas próprias tags. Se perder o link, seleciona **Recuperar acesso** na página inicial e informa o e-mail cadastrado. A página sempre apresenta a mesma confirmação. A PTAG só envia um novo link se houver uma tag liberada para o endereço informado.
 
@@ -148,6 +160,8 @@ Limitar o armazenamento a 12 meses impediria consultar ocorrências mais antigas
 - Planos de maior volume, se houver demanda. Valores mensais sugeridos por tag de R$ 14,99 para 30 mensagens, R$ 19,99 para 60, R$ 29,99 para 120 e R$ 49,99 para 300.
 
 ## Critérios de aceite do lançamento
+
+- [ ] Em um celular, é possível preencher o cadastro, incluir e remover campos, abrir a prévia e voltar sem perder os dados. A prévia e a consulta acomodam links longos e telefones sem cortar conteúdo.
 
 - [ ] O cliente gera e baixa o QR Code sem informar endereço, pagar frete ou receber cobrança pela emissão.
 - [ ] Um Pix pendente não libera a preparação da etiqueta NFC. Duas notificações do mesmo pagamento geram apenas uma liberação.

@@ -1,0 +1,60 @@
+package application
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/w-brunette/ptag/src/internal/tags/internal/domain"
+)
+
+var ErrUnavailable = errors.New("profile unavailable")
+
+type Repository interface {
+	Find(context.Context, string) (domain.Tag, error)
+	Revision(context.Context, string, int) (domain.Revision, error)
+	Record(context.Context, Reading) error
+}
+
+type Reading struct {
+	TagID    string
+	Revision int
+	Reason   string
+	At       time.Time
+}
+
+type Profile struct {
+	Description string
+	Fields      []Field
+}
+type Field struct{ Label, Kind, Value string }
+
+type Reader struct{ Repo Repository }
+
+func (r Reader) Read(ctx context.Context, publicID string) (Profile, error) {
+	tag, err := r.Repo.Find(ctx, publicID)
+	if err != nil {
+		return Profile{}, err
+	}
+	reading := Reading{TagID: tag.ID, At: time.Now().UTC()}
+	reading.Reason = tag.UnavailableAt(reading.At)
+	var profile Profile
+	if reading.Reason == "" {
+		reading.Revision = tag.Revision
+		rev, err := r.Repo.Revision(ctx, tag.ID, reading.Revision)
+		if err != nil {
+			return Profile{}, err
+		}
+		profile.Description = rev.Description
+		for _, f := range rev.PublicFields() {
+			profile.Fields = append(profile.Fields, Field{f.Label, f.Kind, f.Value})
+		}
+	}
+	if err := r.Repo.Record(ctx, reading); err != nil {
+		return Profile{}, err
+	}
+	if reading.Reason != "" {
+		return Profile{}, ErrUnavailable
+	}
+	return profile, nil
+}

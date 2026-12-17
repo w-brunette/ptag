@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>PTAG · Identificação digital</title>
+  <link rel="stylesheet" href="/static/app.css">
+  {{if .Editor}}<script src="/static/editor.js" defer></script>{{end}}
+  {{if .Home}}<script src="/static/htmx.min.js" defer></script>{{end}}
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/" aria-label="PTAG, início">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M3 9Q3 3 9 3H22L37 18Q40 21 37 24L24 37Q21 40 18 37L3 22Z"/><circle cx="13" cy="13" r="5" fill="white"/></svg>ptag
+  </a>
+  {{if .Home}}<a href="#ajuda">Como funciona?</a>{{end}}
+</header>
+<main>
+  {{if .Home}}
+    <div id="journey" hx-boost="true" hx-target="#journey" hx-swap="innerHTML show:window:top" aria-live="polite">{{template "journey" .}}</div>
+    <section id="ajuda">
+      <h2>Como funciona?</h2>
+      <details><summary>Como alguém consulta a tag?</summary><p>Basta aproximar um celular compatível da etiqueta NFC ou apontar a câmera para o QR Code. O perfil abre no navegador, sem aplicativo, senha ou pagamento para quem consulta.</p></details>
+      <details><summary>Posso mudar os dados depois?</summary><p>Sim. Pelo link privado enviado por e-mail, você escolhe quais dados mostrar. As duas primeiras edições estão incluídas. Cada edição adicional custa R$ 1,99. O link da tag continua o mesmo.</p></details>
+      <details><summary>O que está incluído no preço?</summary><p>A etiqueta NFC custa R$ 39,99 mais frete e inclui 12 meses de consultas. Depois, há uma mensalidade. A emissão do QR Code é gratuita e o serviço de consultas é mensal. O preço das consultas ainda será definido.</p><p>A rastreabilidade é opcional e custa R$ 9,99 por mês para receber até 12 mensagens por tag.</p></details>
+    </section>
+  {{else if .Editor}}
+    {{template "editor" .}}
+  {{else if .Unavailable}}
+    <h1>Perfil indisponível</h1>
+    <p>Não há informações públicas para esta tag no momento.</p>
+  {{else}}
+    <article class="tag-profile">
+      <div class="tag-heading"><small>Perfil da tag</small><h1>{{.Profile.Description}}</h1></div>
+      <dl>
+      {{range .Profile.Fields}}
+        <dt>{{.Label}}</dt>
+        <dd>{{if eq .Kind "phone"}}<a class="btn btn-primary" href="tel:{{.Value}}">Ligar · {{.Value}}</a>
+        {{else if eq .Kind "url"}}<a href="{{.Value}}" rel="noreferrer">{{.Value}}</a>
+        {{else}}{{.Value}}{{end}}</dd>
+      {{end}}
+      </dl>
+    </article>
+  {{end}}
+</main>
+</body>
+</html>
+{{define "journey"}}
+<div class="chooser">
+  <section class="choices">
+    <div class="steps">
+      {{if gt .Step 1}}<a href="{{if eq .Step 3}}/?modelo={{.Model}}{{else}}/{{end}}">← Voltar</a>{{end}}
+      <span>Passo {{.Step}} de 3</span>
+      <span class="meter" aria-hidden="true"><i></i><i {{if ge .Step 2}}class="on"{{end}}></i><i {{if ge .Step 3}}class="on"{{end}}></i></span>
+    </div>
+    {{if eq .Step 1}}
+      <h1>O que você quer identificar?</h1>
+      <p>Crie uma tag que qualquer pessoa pode consultar pelo celular, sem instalar aplicativo.</p>
+      <a class="choice" href="/?modelo=pet">
+        <svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><ellipse cx="6" cy="14" rx="3" ry="4"/><ellipse cx="13" cy="8" rx="3" ry="4"/><ellipse cx="21" cy="8" rx="3" ry="4"/><ellipse cx="27" cy="15" rx="3" ry="4"/><path d="M7 24Q7 21 13 16Q17 12 21 16Q29 24 24 27C21 29 19 26 16 26S7 30 7 24"/></svg>
+        <span><strong>Meu pet</strong>Facilite o contato com você.</span>
+      </a>
+      <a class="choice" href="/?modelo=produto">
+        <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16 3 29 10V23L16 30 3 23V10ZM3 10 16 17 29 10M16 17V30M10 7 22 13V18"/></svg>
+        <span><strong>Um produto</strong>Compartilhe dados e acompanhe registros.</span>
+      </a>
+      <a class="other" href="/?modelo=outro">Quero identificar outra coisa →</a>
+    {{else if eq .Step 2}}
+      <h1>Escolha o formato</h1>
+      <p>{{if eq .Model "pet"}}Para seu pet{{else if eq .Model "produto"}}Para seu produto{{else}}Para seu item{{end}}, os dois formatos abrem o mesmo tipo de perfil.</p>
+      <a class="choice" href="/?modelo={{.Model}}&amp;formato=nfc"><span><strong>Etiqueta NFC · R$ 39,99</strong>Receba em casa. Frete à parte. Inclui 12 meses de consultas, depois há mensalidade.</span></a>
+      <a class="choice" href="/?modelo={{.Model}}&amp;formato=qr"><span><strong>QR Code · Emissão grátis</strong>Baixe e imprima. Sem frete. Consultas com mensalidade.</span></a>
+      <small>O valor da mensalidade de consultas ainda será definido.</small>
+    {{else}}
+      <h1>Confira sua escolha</h1>
+      <dl class="review">
+        <dt>Perfil</dt><dd>{{template "model" .}}</dd>
+        {{if eq .Format "nfc"}}
+          <dt>Etiqueta NFC</dt><dd>R$ 39,99 + frete</dd>
+          <dt>Consultas</dt><dd>12 meses incluídos. Depois, mensalidade a definir.</dd>
+        {{else}}
+          <dt>QR Code digital</dt><dd>Emissão gratuita, sem frete</dd>
+          <dt>Consultas</dt><dd>Mensalidade a definir</dd>
+        {{end}}
+        <dt>Edições</dt><dd>Duas incluídas, depois R$ 1,99 cada</dd>
+      </dl>
+      <p class="notice"><strong>Simulação</strong>As compras ainda não estão disponíveis. Nenhum pedido ou cobrança foi gerado.</p>
+      <a class="btn btn-primary" hx-boost="false" href="/cadastro?modelo={{.Model}}">Experimentar o cadastro</a>
+      <a class="other" href="/">Começar de novo</a>
+    {{end}}
+  </section>
+  <figure>
+    <img src="/static/{{if eq .Model "produto"}}produto{{else if eq .Model "outro"}}objeto{{else}}pet{{end}}.svg" alt="" width="440" height="400">
+    <figcaption><small>Exemplo de perfil</small><strong>{{if eq .Model "produto"}}Furadeira de bancada{{else if eq .Model "outro"}}Mochila de viagem{{else}}Megui{{end}}</strong>{{if eq .Model "produto"}}Modelo FB 20 · Série 004892{{else if eq .Model "outro"}}Se encontrar, entre em contato.{{else}}Se me encontrar, ligue para minha família.{{end}}</figcaption>
+  </figure>
+</div>
+{{end}}
+{{define "model"}}{{if eq .Model "pet"}}Pet{{else if eq .Model "produto"}}Produto{{else}}Personalizado{{end}}{{end}}

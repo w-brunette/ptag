@@ -1,0 +1,15 @@
+{
+  "name": "ptag",
+  "private": true,
+  "scripts": {
+    "build": "npm run build:css && npm run build:htmx",
+    "build:css": "sass --load-path=node_modules --quiet-deps --silence-deprecation=import --style=compressed --no-source-map web/app.scss src/internal/web/static/app.css",
+    "build:htmx": "node -e \"require('node:fs').copyFileSync('node_modules/htmx.org/dist/htmx.min.js', 'src/internal/web/static/htmx.min.js')\"",
+    "dev": "npm run build:htmx && npm run build:css -- --watch"
+  },
+  "devDependencies": {
+    "bootstrap": "5.3.8",
+    "htmx.org": "2.0.10",
+    "sass": "1.101.0"
+  }
+}
