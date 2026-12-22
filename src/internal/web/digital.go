@@ -12,7 +12,6 @@ import (
 	_ "image/png"
 	"io"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -50,16 +49,6 @@ func (d Digital) Register(e *echo.Echo) {
 	g := e.Group("", func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			c.Response().Header().Set("Cache-Control", "no-store")
-			c.Response().Header().Set("Referrer-Policy", "same-origin")
-			c.Response().Header().Set("X-Frame-Options", "DENY")
-			req := c.Request()
-			if req.Method == "POST" {
-				origin, err := url.Parse(req.Header.Get("Origin"))
-				if err != nil || origin.Host != req.Host || req.Header.Get("Sec-Fetch-Site") == "cross-site" {
-					return echo.ErrForbidden
-				}
-				req.Body = http.MaxBytesReader(c.Response(), req.Body, 6<<20)
-			}
 			return next(c)
 		}
 	})
@@ -98,7 +87,7 @@ func (d Digital) Register(e *echo.Echo) {
 				return err
 			}
 		}
-		c.SetCookie(&http.Cookie{Name: "ptag_session", Path: "/", MaxAge: -1})
+		c.SetCookie(d.sessionCookie("", -1))
 		return c.Redirect(303, "/")
 	})
 	private := g.Group("/minhas", func(next echo.HandlerFunc) echo.HandlerFunc {
@@ -167,6 +156,10 @@ func owner(c echo.Context) string { return c.Get("owner").(string) }
 func account(c echo.Context, a accountView) error {
 	return render(c, 200, "page.html", view{Account: a})
 }
+func (d Digital) sessionCookie(value string, maxAge int) *http.Cookie {
+	return &http.Cookie{Name: "ptag_session", Value: value, MaxAge: maxAge, Path: "/", HttpOnly: true, Secure: strings.HasPrefix(d.Origin, "https://"), SameSite: http.SameSiteLaxMode}
+}
+
 func (d Digital) confirm(c echo.Context) error {
 	session, id, err := d.Access.Confirm(c.Request().Context(), c.FormValue("codigo"))
 	if errors.Is(err, access.ErrInvalid) {
@@ -175,7 +168,7 @@ func (d Digital) confirm(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	c.SetCookie(&http.Cookie{Name: "ptag_session", Value: session, MaxAge: 86400, Path: "/", HttpOnly: true, Secure: strings.HasPrefix(d.Origin, "https://"), SameSite: http.SameSiteLaxMode})
+	c.SetCookie(d.sessionCookie(session, 86400))
 	if id != "" {
 		return c.Redirect(303, "/minhas/"+id+"/editar")
 	}

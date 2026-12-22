@@ -3,23 +3,23 @@ package access
 import (
 	"context"
 	"crypto/tls"
-	"errors"
 	"fmt"
 	"log"
 	"net"
 	"net/smtp"
-	"os"
 	"time"
+
+	"github.com/w-brunette/ptag/src/internal/config"
 )
 
 func accessMessage(link string) string {
 	return "Confirme seu acesso à PTAG pelo link abaixo. Ele vale por 15 minutos e só pode ser usado uma vez.\r\n\r\n" + link + "\r\n\r\nNão compartilhe este link. Se não solicitou o acesso, ignore esta mensagem.\r\n"
 }
 
-func Mailer(origin string) Delivery {
+func Mailer(origin string, cfg config.SMTP) Delivery {
 	return func(_ context.Context, email, code string) error {
 		link := origin + "/confirmar?codigo=" + code
-		addr := os.Getenv("SMTP_ADDR")
+		addr := cfg.Addr
 		if addr == "" {
 			log.Printf("PTAG local | link privado de uso único (15 min): %s", link)
 			return nil
@@ -42,15 +42,12 @@ func Mailer(origin string) Delivery {
 		if err = client.StartTLS(&tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}); err != nil {
 			return err
 		}
-		if user := os.Getenv("SMTP_USER"); user != "" {
-			if err = client.Auth(smtp.PlainAuth("", user, os.Getenv("SMTP_PASSWORD"), host)); err != nil {
+		if user := cfg.User; user != "" {
+			if err = client.Auth(smtp.PlainAuth("", user, cfg.Password, host)); err != nil {
 				return err
 			}
 		}
-		from := os.Getenv("SMTP_FROM")
-		if from == "" {
-			return errors.New("defina SMTP_FROM")
-		}
+		from := cfg.From
 		if err = client.Mail(from); err != nil {
 			return err
 		}

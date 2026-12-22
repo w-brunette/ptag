@@ -3,8 +3,7 @@ package access
 import (
 	"context"
 	"errors"
-	"log"
-	"net/mail"
+	"log/slog"
 	"os"
 	"time"
 
@@ -20,10 +19,6 @@ type sender interface {
 }
 
 func SES(ctx context.Context, origin, from string) (Delivery, error) {
-	address, err := mail.ParseAddress(from)
-	if err != nil || address.Address != from {
-		return nil, errors.New("SES_FROM deve conter apenas o endereço do remetente")
-	}
 	if err := validateCredentials(os.Getenv("AWS_ACCESS_KEY_ID"), os.Getenv("AWS_SECRET_ACCESS_KEY")); err != nil {
 		return nil, err
 	}
@@ -53,7 +48,7 @@ func sesDelivery(client sender, origin, from string) Delivery {
 			}},
 		})
 		if err != nil {
-			log.Printf("Amazon SES SendEmail falhou: %s", sesErrorCode(err))
+			slog.Error("Amazon SES SendEmail falhou", "codigo", sesErrorCode(err))
 		}
 		return err
 	}

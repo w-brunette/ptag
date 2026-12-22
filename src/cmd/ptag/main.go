@@ -3,80 +3,76 @@ package main
 import (
 	"context"
 	"errors"
-	"github.com/w-brunette/ptag/src/internal/access"
-	"log"
+	"log/slog"
 	"net/http"
-	"net/url"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
 	"github.com/labstack/echo/v4"
+	"github.com/w-brunette/ptag/src/internal/access"
+	"github.com/w-brunette/ptag/src/internal/config"
 	"github.com/w-brunette/ptag/src/internal/tags"
 	"github.com/w-brunette/ptag/src/internal/web"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 func main() {
 	if err := run(); err != nil {
-		log.Fatal(err)
+		slog.Error("falha na aplicação", "erro", err)
+		os.Exit(1)
 	}
 }
 
 func run() error {
-	dsn := os.Getenv("DATABASE_URL")
-	if dsn == "" {
-		return errors.New("defina DATABASE_URL")
-	}
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+	cfg, err := config.Load()
 	if err != nil {
 		return err
+	}
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: cfg.LogLevel})))
+	delivery := access.Mailer(cfg.PublicURL, cfg.SMTP)
+	if cfg.SESFrom != "" {
+		delivery, err = access.SES(context.Background(), cfg.PublicURL, cfg.SESFrom)
+		if err != nil {
+			return err
+		}
+	}
+	db, err := gorm.Open(postgres.Open(cfg.DatabaseURL), &gorm.Config{Logger: logger.Discard})
+	if err != nil {
+		return errors.New("não foi possível conectar ao PostgreSQL, confira DATABASE_URL e a disponibilidade do banco")
 	}
 	pool, err := db.DB()
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
+	pool.SetMaxOpenConns(cfg.MaxOpenConns)
+	pool.SetMaxIdleConns(cfg.MaxIdleConns)
 
 	e := echo.New()
+	e.Use(web.Security(cfg.PublicURL, cfg.TrustedProxy))
 	e.HideBanner = true
+	e.HidePort = true
+	slog.Info("iniciando PTAG", "env", cfg.Environment, "addr", cfg.HTTPAddr)
 	e.Server.ReadHeaderTimeout = 5 * time.Second
+	e.Server.ReadTimeout = 15 * time.Second
+	e.Server.IdleTimeout = 60 * time.Second
 	e.Server.WriteTimeout = 15 * time.Second
 	service := tags.New(db)
 	web.Register(e, service)
-	addr := os.Getenv("HTTP_ADDR")
-	if addr == "" {
-		addr = "127.0.0.1:8080"
+	digital := web.Digital{
+		Origin: cfg.PublicURL, Tags: service,
+		Local:  cfg.SESFrom == "" && cfg.SMTP.Addr == "",
+		Access: access.Service{DB: db, Deliver: delivery},
 	}
-	origin := strings.TrimRight(os.Getenv("PUBLIC_URL"), "/")
-	if origin == "" {
-		origin = "http://" + addr
-	}
-	u, err := url.Parse(origin)
-	if err != nil || u.Hostname() == "" || u.Hostname() == "0.0.0.0" || u.Hostname() == "::" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || (u.Scheme != "http" && u.Scheme != "https") {
-		return errors.New("defina PUBLIC_URL com a origem pública, incluindo protocolo e porta")
-	}
-	delivery := access.Mailer(origin)
-	local := os.Getenv("SMTP_ADDR") == ""
-	if from := os.Getenv("SES_FROM"); from != "" {
-		if !local {
-			return errors.New("configure SES_FROM ou SMTP_ADDR, apenas um por vez")
-		}
-		delivery, err = access.SES(context.Background(), origin, from)
-		if err != nil {
-			return err
-		}
-		local = false
-	}
-	digital := web.Digital{Origin: origin, Tags: service, Local: local, Access: access.Service{DB: db, Deliver: delivery}}
 	digital.Register(e)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	done := make(chan error, 1)
-	go func() { done <- e.Start(addr) }()
+	go func() { done <- e.Start(cfg.HTTPAddr) }()
 	select {
 	case err := <-done:
 		return err

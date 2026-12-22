@@ -13,6 +13,54 @@ Com o banco migrado e o servidor ativo, abra a [página inicial](http://127.0.0.
 5. Em **Minhas tags**, selecione **Criar outro QR Code** e escolha o modelo. O segundo perfil terá QR Code e histórico próprios na mesma conta.
 6. Use **Sair** e depois [Entrar](http://127.0.0.1:8080/entrar). Informe o e-mail cadastrado e confirme o link para voltar a **Minhas tags**. A sessão dura 24 horas. Cada tag tem atalhos para **Histórico** e **Editar**.
 
+## Configuração por ambiente
+
+O servidor lê as variáveis do processo na inicialização. O VS Code carrega o `.env` pelo perfil PTAG. No terminal, execute na raiz do projeto com um arquivo local de confiança.
+
+```sh
+# Cria o arquivo somente se ele ainda não existir
+cp -n .env.example .env
+# Ajuste DATABASE_URL para o seu banco antes de continuar
+set -a
+source ./.env
+set +a
+go run ./src/cmd/ptag
+```
+
+O [.env.example](.env.example) usa o banco descartável da seção **Executar localmente**. Reinicie o processo após mudar a configuração.
+
+| Variável | Comportamento |
+| --- | --- |
+| `APP_ENV` | Aceita `development` (padrão) ou `production`. |
+| `DATABASE_URL` | Obrigatória nos dois ambientes. |
+| `HTTP_ADDR` | Endereço de escuta do Go. Padrão `127.0.0.1:8080`. |
+| `PUBLIC_URL` | Origem pública sem caminho. Em desenvolvimento, usa HTTP com `HTTP_ADDR` se omitida. Para escutar em todas as interfaces, informe uma origem explícita. |
+| `DB_MAX_OPEN_CONNS` | Máximo de conexões por processo. Padrão 25, mínimo 1. |
+| `DB_MAX_IDLE_CONNS` | Conexões ociosas, de 0 até o limite de abertas. O padrão é o menor valor entre 5 e esse limite. |
+| `LOG_LEVEL` | Aceita `debug`, `info` (padrão), `warn` ou `error`. Use `info` ou `debug` para ver links de desenvolvimento no console. |
+
+**Produção** exige definir `APP_ENV=production` explicitamente, informar `PUBLIC_URL` com HTTPS e configurar um único provedor de e-mail. Configure o TLS no proxy ou balanceador à frente do servidor HTTP. Sem provedor, apenas o ambiente de desenvolvimento permite links no console.
+
+### Proxy HTTPS e segurança
+
+Em produção, defina `TRUSTED_PROXY_IP` com o IP do único proxy que se conecta diretamente ao Go. O servidor HTTP deve ficar acessível apenas ao proxy. Para um Nginx na mesma máquina, com o Go em `127.0.0.1:8080`, use `TRUSTED_PROXY_IP=127.0.0.1`. No bloco HTTPS do domínio de `PUBLIC_URL`, sobrescreva os cabeçalhos recebidos do cliente.
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Real-IP $remote_addr;
+    client_max_body_size 6m;
+}
+```
+
+Configure o certificado e o redirecionamento de HTTP para HTTPS no proxy. O Go recusa conexões HTTP para uma origem HTTPS se o proxy ou os cabeçalhos não corresponderem à configuração. Respostas HTTPS incluem HSTS por um ano. Omita a query string dos logs do proxy, pois o link de confirmação contém um código de acesso. Nos formulários, use o endereço exato definido em `PUBLIC_URL`.
+
+Os limites usam janelas fixas de um minuto por IP e por processo. São 180 requisições no total, até 10 pedidos de link somando `/entrar` e `/acesso` e 30 confirmações. O servidor responde com HTTP 429 e `Retry-After` ao atingir o limite. A contagem reinicia com o processo. Com várias réplicas, aplique também um limite compartilhado no proxy.
+
+Para ler segredos montados pelo ambiente de hospedagem, use `DATABASE_URL_FILE` e `SMTP_PASSWORD_FILE` no lugar de `DATABASE_URL` e `SMTP_PASSWORD`, respectivamente. Cada arquivo contém somente o valor. Restrinja a leitura ao processo da aplicação. A CLI de migrações continua usando `DATABASE_URL`. Para o SES, prefira uma função IAM. Mantenha credenciais fora do repositório.
+
 ### Ler pelo celular
 
 Por padrão, o QR aponta para o próprio computador. Para um teste em Wi-Fi de confiança, use o IP local do computador nas duas variáveis abaixo, antes de iniciar o servidor. Substitua o endereço de exemplo pelo seu. No VS Code, inclua as variáveis no arquivo local `.env` e reinicie com F5.
@@ -36,7 +84,7 @@ PUBLIC_URL=https://ptag.example.org
 
 O SDK Go usa as credenciais do ambiente AWS. Para selecionar um perfil local, defina `AWS_PROFILE`. Na hospedagem, use uma função IAM com permissão `ses:SendEmail`. O link de confirmação deve ser acessível pelo destinatário. No terminal, exporte as variáveis antes de executar o Go. O VS Code carrega o arquivo `.env` pelo perfil PTAG.
 
-Como alternativa, configure `SMTP_ADDR` (servidor e porta com STARTTLS), `SMTP_FROM`, `SMTP_USER` e `SMTP_PASSWORD` sem definir `SES_FROM`. Sem qualquer provedor, os links aparecem no console e devem ser usados apenas em desenvolvimento. Nunca versione credenciais ou compartilhe os links.
+Como alternativa, configure `SMTP_ADDR` (servidor e porta com STARTTLS) e `SMTP_FROM` sem definir `SES_FROM`. Se o servidor exigir autenticação, defina `SMTP_USER` e `SMTP_PASSWORD` juntos. Sem qualquer provedor, os links aparecem no console e devem ser usados apenas em desenvolvimento. Nunca versione credenciais ou compartilhe os links.
 
 ## Executar localmente
 

@@ -9,6 +9,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"strings"
@@ -27,6 +28,7 @@ func TestDigitalPostgres(t *testing.T) {
 	svc := tags.New(tx)
 	Register(e, svc)
 	const origin = "http://example.test"
+	e.Use(Security(origin, netip.Addr{}))
 	Digital{Access: access.Service{DB: tx, Deliver: delivery}, Tags: svc, Origin: origin}.Register(e)
 	var cookie *http.Cookie
 	call := func(method, path string, data io.Reader, kind string, status int) *httptest.ResponseRecorder {
