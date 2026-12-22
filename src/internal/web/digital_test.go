@@ -74,9 +74,24 @@ func TestDigitalPostgres(t *testing.T) {
 		t.Fatal("entrada ausente")
 	}
 	unknown := post("/entrar", "email=novo@example.org&modelo=pet", 200).Body.String()
-	if code != "" {
-		t.Fatal("login não pode emitir tags")
+	if code != "" || !strings.Contains(unknown, "Usuário não encontrado") || !strings.Contains(unknown, "Solicitar minha primeira tag") || !strings.Contains(unknown, `value="novo@example.org"`) {
+		t.Fatal("login sem cadastro deve orientar a primeira emissão sem enviar link")
 	}
+	if err := tx.Exec("INSERT INTO customers(email) VALUES ('semtag@example.org')").Error; err != nil {
+		t.Fatal(err)
+	}
+	if body := post("/entrar", "email=semtag@example.org", 200).Body.String(); code != "" || !strings.Contains(body, "ainda não tem tags") {
+		t.Fatal("conta sem tags")
+	}
+	if err := tx.Exec(`INSERT INTO access_links(digest,email)
+ SELECT uuid_send(gen_random_uuid()), 'limite@example.org' FROM generate_series(1,5)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	code = ""
+	if body := post("/acesso", "email=limite@example.org&modelo=pet", 429).Body.String(); code != "" || !strings.Contains(body, "Limite de solicitações") {
+		t.Fatal("limite de envio")
+	}
+
 	path := login("teste@example.org", "pet")
 	if !strings.HasSuffix(path, "/editar") {
 		t.Fatal(path)
@@ -168,8 +183,9 @@ func TestDigitalPostgres(t *testing.T) {
 	get(base+"/qr.png", 404)
 	save("2", "Alheia", 404)
 	post("/sair", "", 303)
-	if body := post("/entrar", "email=teste@example.org", 200).Body.String(); body != unknown || code == "" {
-		t.Fatal("resposta de login deve ser neutra")
+	code = ""
+	if body := post("/entrar", "email=teste@example.org", 200).Body.String(); !strings.Contains(body, "Confirme seu acesso") || code == "" {
+		t.Fatal("login cadastrado deve enviar link")
 	}
 	if err := tx.Exec("UPDATE access_links SET expires_at=now() WHERE used_at IS NULL").Error; err != nil {
 		t.Fatal(err)

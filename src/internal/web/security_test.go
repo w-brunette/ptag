@@ -110,3 +110,37 @@ func TestHTTPRateLimit(t *testing.T) {
 		}
 	}
 }
+
+func TestLocalLoginOrigin(t *testing.T) {
+	const origin = "http://127.0.0.1:8080"
+	e := echo.New()
+	e.Use(Security(origin, netip.Addr{}))
+	Digital{Origin: origin}.Register(e)
+	for _, tc := range []struct {
+		host, origin string
+		status       int
+	}{
+		{"localhost:8080", "http://localhost:8080", 200},
+		{"127.0.0.1:8080", origin, 200},
+		{"localhost:8080", origin, 403},
+		{"localhost:8080", "http://localhost:8081", 403},
+		{"localhost:8081", "http://localhost:8081", 403},
+		{"localhost:8080", "", 403},
+		{"other.test:8080", "http://other.test:8080", 403},
+	} {
+		t.Run(tc.host+"_"+tc.origin, func(t *testing.T) {
+			// Invalid email exercises the form without contacting PostgreSQL or SES.
+			r := httptest.NewRequest("POST", "http://"+tc.host+"/entrar", strings.NewReader("email=invalid"))
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			r.Header.Set("Origin", tc.origin)
+			w := httptest.NewRecorder()
+			e.ServeHTTP(w, r)
+			if w.Code != tc.status {
+				t.Fatalf("status %d, esperado %d", w.Code, tc.status)
+			}
+			if tc.status == 200 && !strings.Contains(w.Body.String(), "Confira o endereço") {
+				t.Fatal("formulário não processado")
+			}
+		})
+	}
+}

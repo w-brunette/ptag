@@ -7,12 +7,18 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"gorm.io/gorm"
 	"net/mail"
 	"strings"
+
+	"gorm.io/gorm"
 )
 
-var ErrInvalid = errors.New("invalid access")
+var (
+	ErrInvalid         = errors.New("invalid access")
+	ErrUnknownCustomer = errors.New("customer not found")
+	ErrNoTags          = errors.New("customer has no tags")
+	ErrTooManyLinks    = errors.New("too many access links")
+)
 
 type Delivery func(ctx context.Context, email, token string) error
 type Service struct {
@@ -38,14 +44,31 @@ func (s Service) Request(ctx context.Context, email, model string) error {
 	default:
 		return ErrInvalid
 	}
-	code := token()
 	db := s.DB.WithContext(ctx)
+	if model == "" {
+		var hasTags bool
+		customer := db.Raw(`SELECT EXISTS (SELECT 1 FROM tags WHERE customer_id = customers.id)
+ FROM customers WHERE email = ?`, email).Scan(&hasTags)
+		if customer.Error != nil {
+			return customer.Error
+		}
+		if customer.RowsAffected == 0 {
+			return ErrUnknownCustomer
+		}
+		if !hasTags {
+			return ErrNoTags
+		}
+	}
+	code := token()
 	result := db.Exec(`INSERT INTO access_links(digest,email,model)
- SELECT ?,?,NULLIF(?, '') WHERE (? <> '' OR EXISTS(SELECT FROM customers WHERE email=?))
- AND (SELECT count(*) FROM access_links WHERE email=? AND created_at>now()-interval '15 minutes')<5`,
-		digest(code), email, model, model, email, email)
-	if result.Error != nil || result.RowsAffected == 0 {
+ SELECT ?,?,NULLIF(?, '') WHERE
+ (SELECT count(*) FROM access_links WHERE email=? AND created_at>now()-interval '15 minutes')<5`,
+		digest(code), email, model, email)
+	if result.Error != nil {
 		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return ErrTooManyLinks
 	}
 	return s.Deliver(ctx, email, code)
 }

@@ -1,6 +1,7 @@
 package web
 
 import (
+	"net"
 	"net/http"
 	"net/netip"
 	"strconv"
@@ -21,6 +22,16 @@ func Security(origin string, proxy netip.Addr) echo.MiddlewareFunc {
 func security(origin string, proxy netip.Addr, now func() time.Time) echo.MiddlewareFunc {
 	scheme, host, _ := strings.Cut(origin, "://")
 	secure := scheme == "https"
+	// Only local HTTP development accepts the other loopback name on the same port.
+	localAlias := ""
+	if name, port, err := net.SplitHostPort(host); !secure && err == nil {
+		switch strings.ToLower(name) {
+		case "127.0.0.1":
+			localAlias = net.JoinHostPort("localhost", port)
+		case "localhost":
+			localAlias = net.JoinHostPort("127.0.0.1", port)
+		}
+	}
 	var limits requestLimits
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
@@ -55,7 +66,8 @@ func security(origin string, proxy netip.Addr, now func() time.Time) echo.Middle
 				h.Set("Strict-Transport-Security", "max-age=31536000")
 			}
 			if r.Method == http.MethodPost {
-				if !singleHeader(r, "Origin", origin) || !strings.EqualFold(r.Host, host) || r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+				allowedHost := strings.EqualFold(r.Host, host) || (localAlias != "" && strings.EqualFold(r.Host, localAlias))
+				if !allowedHost || !singleHeader(r, "Origin", scheme+"://"+r.Host) || r.Header.Get("Sec-Fetch-Site") == "cross-site" {
 					return echo.ErrForbidden
 				}
 				r.Body = http.MaxBytesReader(c.Response(), r.Body, 6<<20)

@@ -28,10 +28,10 @@ type Digital struct {
 	Local  bool
 }
 type accountView struct {
-	Screen, Code, URL, Message, RequestID string
-	Local                                 bool
-	Items                                 []tags.Item
-	Tag                                   tags.Details
+	Screen, Code, URL, Message, RequestID, Email string
+	Local                                        bool
+	Items                                        []tags.Item
+	Tag                                          tags.Details
 }
 
 func photoURL(data []byte) template.URL {
@@ -66,12 +66,23 @@ func (d Digital) Register(e *echo.Echo) {
 	})
 	g.GET("/acesso", func(c echo.Context) error { return c.Redirect(http.StatusSeeOther, "/entrar") })
 	requestLink := func(c echo.Context, model string) error {
-		err := d.Access.Request(c.Request().Context(), c.FormValue("email"), model)
-		if errors.Is(err, access.ErrInvalid) {
-			return account(c, accountView{Screen: "request", Message: "Confira o endereço de e-mail."})
-		}
+		email := c.FormValue("email")
+		err := d.Access.Request(c.Request().Context(), email, model)
 		if err != nil {
-			return c.String(503, "Não foi possível enviar o link. Tente novamente.")
+			var message string
+			switch {
+			case errors.Is(err, access.ErrInvalid):
+				message = "Confira o endereço de e-mail."
+			case errors.Is(err, access.ErrUnknownCustomer):
+				message = "Usuário não encontrado. Confira o e-mail ou solicite sua primeira tag."
+			case errors.Is(err, access.ErrNoTags):
+				message = "Esta conta ainda não tem tags. Solicite sua primeira tag para entrar."
+			case errors.Is(err, access.ErrTooManyLinks):
+				return render(c, http.StatusTooManyRequests, "page.html", view{Account: accountView{Screen: "limit"}})
+			default:
+				return c.String(503, "Não foi possível enviar o link. Tente novamente.")
+			}
+			return account(c, accountView{Screen: "request", Message: message, Email: email})
 		}
 		return account(c, accountView{Screen: "sent", Local: d.Local})
 	}
