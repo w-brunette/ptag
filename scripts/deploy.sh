@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Publica a versão atual do repositório no droplet de produção.
 # Uso: scripts/deploy.sh            (compila, testa, migra e reinicia)
+#      scripts/deploy.sh --check-credentials (consulta a versão sem publicar)
 #      SKIP_TESTS=1 scripts/deploy.sh
 set -Eeuo pipefail
 trap 'printf "Deploy interrompido na linha %s (código %s).\n" "$LINENO" "$?" >&2' ERR
@@ -16,18 +17,15 @@ cd "$(dirname "$0")/.."
 remote() { ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "$@"; }
 step() { printf '\n==> %s\n' "$*"; }
 
+case "$#:${1:-}" in
+  0:) commands=(git go npm migrate ssh scp tar curl sed) ;;
+  1:--check-credentials) commands=(migrate ssh sed) ;;
+  *) echo "Uso: scripts/deploy.sh [--check-credentials]" >&2; exit 2 ;;
+esac
 step "Verificando ambiente de deploy"
-for cmd in git go npm migrate ssh scp tar curl sed; do
+for cmd in "${commands[@]}"; do
   command -v "$cmd" >/dev/null || { echo "Comando ausente: $cmd" >&2; exit 1; }
 done
-
-VERSION="$(git rev-parse --short HEAD)"
-STATUS="$(git status --porcelain)"
-if [ -n "$STATUS" ]; then
-  VERSION="${VERSION}-dirty"
-  echo "Aviso: há alterações não commitadas; elas serão publicadas mesmo assim." >&2
-fi
-step "Preparando versão $VERSION"
 
 [[ "$TUNNEL_PORT" =~ ^[1-9][0-9]{0,4}$ ]] && (( TUNNEL_PORT <= 65535 )) || { echo "Porta inválida" >&2; exit 1; }
 [[ "$DEPLOY_DOMAIN" =~ ^[a-zA-Z0-9.-]+$ ]] || { echo "Domínio inválido" >&2; exit 1; }
@@ -38,6 +36,38 @@ cleanup() {
   rm -rf "$BUILD_DIR"
 }
 trap cleanup EXIT
+
+run_migration() {
+  ssh "${SSH_OPTS[@]}" -M -f -N -o ExitOnForwardFailure=yes -L "$TUNNEL_PORT:127.0.0.1:5432" "$DEPLOY_HOST"
+  # Keep the password out of arguments, environment variables, shell tracing and logs.
+  # The private directory is also removed on failure by the EXIT trap.
+  (
+    umask 077
+    unset PGPASSWORD
+    export PGPASSFILE="$BUILD_DIR/pgpass"
+    printf '127.0.0.1:%s:ptag:ptag:' "$TUNNEL_PORT" > "$PGPASSFILE"
+    remote 'cat /etc/ptag/db_password' | sed 's/[\\:]/\\&/g' >> "$PGPASSFILE"
+    chmod 600 "$PGPASSFILE"
+    migrate -path migrations -database "postgres://ptag@127.0.0.1:${TUNNEL_PORT}/ptag?sslmode=disable" "$1"
+  )
+  rm -f "$BUILD_DIR/pgpass"
+  ssh "${SSH_OPTS[@]}" -O exit "$DEPLOY_HOST" 2>/dev/null || true
+}
+
+if [[ "${1:-}" == --check-credentials ]]; then
+  step "Validando acesso ao PostgreSQL pelo túnel de deploy"
+  run_migration version
+  step "Conexão validada. Nenhuma migração aplicada."
+  exit 0
+fi
+
+VERSION="$(git rev-parse --short HEAD)"
+STATUS="$(git status --porcelain)"
+if [ -n "$STATUS" ]; then
+  VERSION="${VERSION}-dirty"
+  echo "Aviso: há alterações não commitadas; elas serão publicadas mesmo assim." >&2
+fi
+step "Preparando versão $VERSION"
 
 step "Compilando assets web"
 npm ci --loglevel=error
@@ -60,20 +90,7 @@ COPYFILE_DISABLE=1 tar --no-xattrs -C migrations -cf - . | remote "tar -C $APP_D
 
 step "Aplicando migrações pendentes"
 remote "rm -rf $APP_DIR/migrations && cp -r $APP_DIR/.next/migrations $APP_DIR/migrations"
-ssh "${SSH_OPTS[@]}" -M -f -N -o ExitOnForwardFailure=yes -L "$TUNNEL_PORT:127.0.0.1:5432" "$DEPLOY_HOST"
-# Keep the password out of arguments, environment variables, shell tracing and logs.
-# The private directory is also removed on failure by the EXIT trap.
-(
-  umask 077
-  unset PGPASSWORD
-  export PGPASSFILE="$BUILD_DIR/pgpass"
-  printf '127.0.0.1:%s:ptag:ptag:' "$TUNNEL_PORT" > "$PGPASSFILE"
-  remote 'cat /etc/ptag/db_password' | sed 's/[\\:]/\\&/g' >> "$PGPASSFILE"
-  chmod 600 "$PGPASSFILE"
-  migrate -path migrations -database "postgres://ptag@127.0.0.1:${TUNNEL_PORT}/ptag?sslmode=disable" up
-)
-rm -f "$BUILD_DIR/pgpass"
-ssh "${SSH_OPTS[@]}" -O exit "$DEPLOY_HOST" 2>/dev/null || true
+run_migration up
 
 step "Trocando a versão e reiniciando o serviço"
 remote "set -e

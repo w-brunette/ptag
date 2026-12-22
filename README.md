@@ -137,27 +137,29 @@ Para alterar uma variável, edite `/etc/ptag/ptag.env` e execute `systemctl rest
 
 ### Atualizar a produção
 
-Na raiz do projeto, com a chave SSH `~/.ssh/ptag_digitalocean_ed25519`, Go, Node.js/npm e a CLI `migrate` instalados, execute:
+Na raiz do projeto, com a chave SSH `~/.ssh/ptag_digitalocean_ed25519`, Go 1.27.5 ou superior, Node.js/npm e a CLI `migrate` instalados, execute:
 
 ```sh
 scripts/deploy.sh
 ```
 
+Para verificar somente o acesso do deploy ao PostgreSQL, execute `scripts/deploy.sh --check-credentials`. A opção consulta a versão das migrações sem publicar arquivos ou reiniciar o serviço.
+
 O script executa, nesta ordem:
 
-1. `npm ci`, `npm run build` e `go test ./...`. Use `SKIP_TESTS=1` para pular os testes.
+1. `npm ci`, `npm run build`, `go vet ./...` e `go test ./...`. Use `SKIP_TESTS=1` para pular os testes.
 2. A compilação do binário para `linux/amd64`.
 3. O envio do binário, dos estáticos e das migrações para `/opt/ptag/.next`.
-4. As migrações pendentes, aplicadas por um túnel SSH até o PostgreSQL do servidor. A senha não aparece na saída.
+4. As migrações pendentes, aplicadas por um túnel SSH até o PostgreSQL do servidor. A senha passa pelo SSH e é lida pela CLI via `PGPASSFILE` temporário no computador de deploy. O arquivo tem permissão 0600 em diretório privado e é removido após a migração ou na saída do script. A senha fica fora dos argumentos e dos logs.
 5. A troca da versão, mantendo a anterior em `/opt/ptag/.prev`, e o reinício do serviço.
-6. Uma verificação de `https://ptag.wevb.com.br/`. Se a resposta não for 200, o script restaura o binário e os estáticos anteriores e mostra o log do serviço. As migrações não são revertidas: se for preciso, use `migrate ... down 1` pelo mesmo túnel.
+6. Uma verificação de `https://ptag.wevb.com.br/`. Se a resposta não for 200, o script restaura o binário, os estáticos e o identificador da versão anterior. Consulte o log no servidor se necessário. As migrações não são revertidas: se for preciso, use `migrate ... down 1` pelo mesmo túnel.
 
 Faça o commit antes de publicar. Com alterações pendentes, a versão registrada recebe o sufixo `-dirty`. Para usar outro servidor ou outra chave, defina `DEPLOY_HOST`, `DEPLOY_KEY` ou `DEPLOY_DOMAIN`.
 
 Para voltar manualmente à versão anterior no servidor:
 
 ```sh
-cd /opt/ptag && cp -p .prev/ptag ptag && rm -rf src/internal/web/static && cp -r .prev/src/internal/web/static src/internal/web/static && systemctl restart ptag
+cd /opt/ptag && cp -p .prev/ptag ptag && cp -p .prev/VERSION VERSION && rm -rf src/internal/web/static && cp -r .prev/src/internal/web/static src/internal/web/static && systemctl restart ptag
 ```
 
 ### Proxy HTTPS e segurança
@@ -207,7 +209,7 @@ Como alternativa, configure `SMTP_ADDR` (servidor e porta com STARTTLS) e `SMTP_
 
 ## Executar localmente
 
-Use Go 1.24.4 ou superior, Node.js com npm, PostgreSQL 17 e a CLI [golang-migrate](https://github.com/golang-migrate/migrate) v4 com suporte a PostgreSQL (no macOS, `brew install golang-migrate`). Os comandos abaixo criam um banco local descartável com Docker. Execute na raiz do projeto.
+Use Go 1.27.5 ou superior, Node.js com npm, PostgreSQL 17 e a CLI [golang-migrate](https://github.com/golang-migrate/migrate) v4 com suporte a PostgreSQL (no macOS, `brew install golang-migrate`). Os comandos abaixo criam um banco local descartável com Docker. Execute na raiz do projeto.
 
 ```sh
 docker run --name ptag-dev -d -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=ptag_dev -e POSTGRES_DB=ptag postgres:17
