@@ -2,7 +2,8 @@
 # Publica a versão atual do repositório no droplet de produção.
 # Uso: scripts/deploy.sh            (compila, testa, migra e reinicia)
 #      SKIP_TESTS=1 scripts/deploy.sh
-set -euo pipefail
+set -Eeuo pipefail
+trap 'printf "Deploy interrompido na linha %s (código %s).\n" "$LINENO" "$?" >&2' ERR
 
 DEPLOY_HOST="${DEPLOY_HOST:-root@143.198.15.211}"
 DEPLOY_KEY="${DEPLOY_KEY:-$HOME/.ssh/ptag_digitalocean_ed25519}"
@@ -16,14 +17,18 @@ SSH_OPTS=(-i "$DEPLOY_KEY" -o BatchMode=yes -o ControlPath="/tmp/ptag-deploy-%C"
 remote() { ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "$@"; }
 step() { printf '\n==> %s\n' "$*"; }
 
-for cmd in go npm migrate ssh scp tar curl; do
+step "Verificando ambiente de deploy"
+for cmd in git go npm migrate ssh scp tar curl; do
   command -v "$cmd" >/dev/null || { echo "Comando ausente: $cmd" >&2; exit 1; }
 done
 
-if [ -n "$(git status --porcelain)" ]; then
+VERSION="$(git rev-parse --short HEAD)"
+STATUS="$(git status --porcelain)"
+if [ -n "$STATUS" ]; then
+  VERSION="${VERSION}-dirty"
   echo "Aviso: há alterações não commitadas; elas serão publicadas mesmo assim." >&2
 fi
-VERSION="$(git rev-parse --short HEAD)$( [ -n "$(git status --porcelain)" ] && echo -dirty)"
+step "Preparando versão $VERSION"
 
 BUILD_DIR="$(mktemp -d)"
 cleanup() {
@@ -33,8 +38,8 @@ cleanup() {
 trap cleanup EXIT
 
 step "Compilando assets web"
-npm ci --silent
-npm run build --silent
+npm ci --loglevel=error
+npm run build
 
 if [ "${SKIP_TESTS:-0}" != "1" ]; then
   step "Executando testes"
