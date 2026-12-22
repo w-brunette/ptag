@@ -1,6 +1,7 @@
 node_modules/
 .env
 .env.production
+bin*
 /ptag
 /src/internal/web/static/*.css
 /src/internal/web/static/htmx.min.js
