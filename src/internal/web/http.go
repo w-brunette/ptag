@@ -9,14 +9,16 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v4"
+	"github.com/w-brunette/ptag/src/internal/admin"
 	"github.com/w-brunette/ptag/src/internal/tags"
 )
 
 //go:embed *.html
 var templates embed.FS
-var page = template.Must(template.New("").Funcs(template.FuncMap{"loanTime": loanTime, "photo": photoURL, "json": func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }}).ParseFS(templates, "*.html"))
+var page = template.Must(template.New("").Funcs(template.FuncMap{"brl": admin.BRL, "loanTime": loanTime, "photo": photoURL, "json": func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }}).ParseFS(templates, "*.html"))
 
 type view struct {
+	Admin                     *adminPage
 	ContactResult             string
 	Account                   accountView
 	Home, Unavailable, Editor bool

@@ -1,0 +1,161 @@
+{{define "admin"}}
+<div class="admin">
+  <nav aria-label="Administração">
+    <a href="/admin" {{if or (eq .Screen "clientes") (eq .Screen "cliente")}}aria-current="page"{{end}}>Clientes</a>
+    <a href="/admin/pagamentos" {{if eq .Screen "pagamentos"}}aria-current="page"{{end}}>Pagamentos</a>
+    <a class="admin-home" href="/minhas">Minhas tags</a>
+    <form action="/sair" method="post"><button class="btn btn-outline-primary">Sair</button></form>
+  </nav>
+  {{if .Problem}}<p class="notice" role="alert">{{.Problem}}</p>{{end}}
+  {{if .Notice}}<p class="admin-ok" role="status">{{.Notice}}</p>{{end}}
+  {{if eq .Screen "clientes"}}
+    <div class="admin-heading">
+      <div><small>Administração</small><h1>Visão geral</h1></div>
+      <details class="admin-invite">
+        <summary>+ Convidar cliente</summary>
+        <form action="/admin/convites" method="post">
+          <label>E-mail do cliente<input type="email" required maxlength="254" name="email"></label>
+          <p>Envie um link de acesso válido por 15 minutos. O cliente confirma o cadastro pelo e-mail.</p>
+          <button class="btn btn-primary">Enviar convite</button>
+        </form>
+      </details>
+    </div>
+    <div class="admin-stats">
+      <a href="/admin"><span>Clientes</span><strong>{{.Metrics.Customers}}</strong>{{.Metrics.Free}} no gratuito</a>
+      <a href="/admin?plano=pessoal"><span>Plano Pessoal</span><strong>{{.Metrics.Personal}}</strong>Contas ativas</a>
+      <a class="admin-warn" href="/admin?plano=vencendo"><span>Vencendo</span><strong>{{.Metrics.Expiring}}</strong>Nos próximos 7 dias</a>
+      <div><span>Tags emitidas</span><strong>{{.Metrics.Tags}}</strong>{{.Metrics.Reads}} leituras registradas</div>
+      <a class="admin-revenue" href="/admin/pagamentos"><span>Recebido no mês</span><strong>{{brl .Metrics.Revenue}}</strong>{{.Metrics.Payers}} clientes com pagamento</a>
+    </div>
+    <section class="admin-panel">
+      <h2>Clientes</h2>
+      <form class="admin-filters" method="get" action="/admin">
+        <label>Buscar por e-mail<input name="q" type="search" maxlength="254" value="{{.Search}}" placeholder="E-mail ou domínio"></label>
+        <label>Plano e vigência<select name="plano">
+          <option value="">Todos</option>
+          <option value="gratuito" {{if eq .Filter "gratuito"}}selected{{end}}>Gratuito</option>
+          <option value="pessoal" {{if eq .Filter "pessoal"}}selected{{end}}>Pessoal ativo</option>
+          <option value="vencendo" {{if eq .Filter "vencendo"}}selected{{end}}>Vence em até 7 dias</option>
+          <option value="vencido" {{if eq .Filter "vencido"}}selected{{end}}>Pessoal vencido</option>
+        </select></label>
+        <button class="btn btn-primary">Filtrar</button>
+        {{if or .Search .Filter}}<a href="/admin">Limpar</a>{{end}}
+      </form>
+      {{if .Customers}}
+      <div class="admin-scroll"><table>
+        <thead><tr><th>E-mail</th><th>Plano</th><th>Vencimento (UTC)</th><th>Tags</th></tr></thead>
+        <tbody>{{range .Customers}}<tr>
+          <td><a href="/admin/clientes/{{.ID}}">{{.Email}}</a></td>
+          <td>{{template "admin-plan" .}}</td>
+          <td data-label="Vencimento (UTC)">{{with .Until}}{{.UTC.Format "02/01/2006"}}{{else}}—{{end}}</td>
+          <td data-label="Tags">{{.Tags}}</td>
+        </tr>{{end}}</tbody>
+      </table></div>
+      {{else}}<p>Nenhum cliente encontrado.</p>{{end}}
+      {{template "admin-pager" .}}
+    </section>
+  {{else if eq .Screen "pagamentos"}}
+    <small>Administração</small><h1>Pagamentos</h1>
+    <section class="admin-panel">
+      <form class="admin-filters" action="/admin/pagamentos">
+        <label>Mês do recebimento<input type="month" name="mes" value="{{.Month}}" min="2000-01" required></label>
+        <button class="btn btn-primary">Consultar</button>
+      </form>
+      <h2>{{brl .Metrics.Revenue}} recebidos</h2>
+      <p>{{.Metrics.Payers}} clientes com pagamento no mês. Lançamentos anulados ficam fora do total.</p>
+      {{template "admin-payments" .Payments}}
+      {{template "admin-pager" .}}
+    </section>
+  {{else if eq .Screen "cliente"}}
+    <a href="/admin">← Clientes</a>
+    {{with .Detail}}
+    <h1>{{.Email}}</h1>
+    <div class="admin-pair">
+      <section class="admin-panel">
+        <h2>Assinatura</h2>
+        <p>{{template "admin-plan" .Customer}} {{with .Until}} · Vencimento em {{.UTC.Format "02/01/2006"}} às 00h UTC{{end}}</p>
+        <form method="post" action="/admin/clientes/{{.ID}}/plano">
+          <input type="hidden" name="anterior" value="{{.Version}}">
+          <label>Novo vencimento (UTC)<input type="date" name="ate" required></label>
+          <label class="admin-check"><input type="checkbox" name="avisar" value="sim">Enviar confirmação por e-mail. Se faltarem mais de 7 dias, enviar também um lembrete uma semana antes do vencimento.</label>
+          <button class="btn btn-primary">{{if .Active}}Alterar vigência{{else}}Ativar plano Pessoal{{end}}</button>
+        </form>
+        {{if .Active}}
+        <details><summary>Cancelar assinatura</summary>
+          <form method="post" action="/admin/clientes/{{.ID}}/plano">
+            <input type="hidden" name="anterior" value="{{.Version}}">
+            <p>A conta volta ao plano gratuito imediatamente. As tags continuam funcionando.</p>
+            <label class="admin-check"><input type="checkbox" name="avisar" value="sim">Avisar o cliente por e-mail</label>
+            <button class="btn btn-outline-primary" name="cancelar" value="sim">Confirmar cancelamento</button>
+          </form>
+        </details>{{end}}
+      </section>
+      <section class="admin-panel">
+        <h2>Registrar pagamento</h2>
+        <p>Confirme o recebimento antes de lançar. A assinatura é atualizada separadamente.</p>
+        <form method="post" action="/admin/clientes/{{.ID}}/pagamentos">
+          <div class="admin-fields">
+            <label>Valor (R$)<input inputmode="decimal" placeholder="0,00" name="valor" maxlength="10" required></label>
+            <label>Meio<select name="meio"><option>Pix</option><option>Transferência</option><option>Dinheiro</option><option>Outro</option></select></label>
+          </div>
+          <label>Data do recebimento<input type="date" name="data" min="2000-01-01" max="{{$.Today}}" value="{{$.Today}}" required></label>
+          <label>Referência única<input name="referencia" placeholder="ID da transação ou recibo" maxlength="100" required></label>
+          <button class="btn btn-primary">Registrar recebimento</button>
+        </form>
+      </section>
+    </div>
+    <section class="admin-panel">
+      <h2>Tags do cliente · {{.Tags}}</h2>
+      {{range .Items}}
+        <div class="admin-line">
+          <div><strong>{{or .Description "Perfil em branco"}}</strong><small>{{template "model" .}} · #{{slice .PublicID 0 8}}</small></div>
+          <span>{{if .Paused}}Em pausa{{else if .Description}}Publicada{{else}}Em cadastro{{end}} · {{.Reads}} leituras</span>
+        </div>
+      {{else}}<p>Este cliente ainda não emitiu tags.</p>{{end}}
+    </section>
+    <section class="admin-panel"><h2>Últimos 25 pagamentos</h2>{{template "admin-payments" .Payments}}</section>
+    <section class="admin-panel">
+      <h2>Últimas 25 alterações pelo painel</h2>
+      {{range .Changes}}
+        <div class="admin-line">
+          <div><strong>{{with .NewUntil}}Pessoal até {{.UTC.Format "02/01/2006"}} UTC{{else}}Retorno ao gratuito{{end}}</strong>
+          {{with .PreviousUntil}}Vencimento anterior em {{.UTC.Format "02/01/2006"}} UTC{{end}}</div>
+          <small>{{.Admin}} · {{loanTime .ChangedAt}} (Brasília)</small>
+        </div>
+      {{else}}<p>Nenhuma alteração pelo painel.</p>{{end}}
+    </section>
+    {{end}}
+  {{end}}
+</div>
+{{end}}
+
+{{define "admin-plan"}}
+  {{if .Expiring}}<span class="plan-badge soon">Pessoal · vencendo</span>
+  {{else if .Active}}<span class="plan-badge active">Pessoal</span>
+  {{else if .Until}}<span class="plan-badge">Gratuito · Pessoal vencido</span>
+  {{else}}<span class="plan-badge">Gratuito</span>{{end}}
+{{end}}
+
+{{define "admin-pager"}}
+  {{if or .Next .Previous}}<div class="admin-line">
+    {{if .Previous}}<a href="{{.Previous}}">← Anterior</a>{{end}} Página {{.Page}} {{if .Next}}<a href="{{.Next}}">Próxima →</a>{{end}}
+  </div>{{end}}
+{{end}}
+
+{{define "admin-payments"}}
+  {{range .}}
+    <div class="admin-line">
+      <div><a href="/admin/clientes/{{.CustomerID}}">{{.Email}}</a>
+        <strong>{{brl .AmountCents}} · {{.Method}}</strong>
+        {{.PaidOn.Format "02/01/2006"}} · {{.Reference}}<br><small>Registrado por {{.Admin}}</small>
+      </div>
+      {{if .VoidedAt}}<small>Anulado por {{.VoidedBy}} em {{loanTime .VoidedAt}} (Brasília)</small>
+      {{else}}<details><summary>Anular registro</summary>
+        <form method="post" action="/admin/clientes/{{.CustomerID}}/anular">
+          <p>Remove o valor do total. Sem estorno bancário.</p>
+          <button class="btn btn-outline-primary" name="pagamento" value="{{.ID}}">Confirmar anulação</button>
+        </form>
+      </details>{{end}}
+    </div>
+  {{else}}<p>Nenhum pagamento registrado.</p>{{end}}
+{{end}}

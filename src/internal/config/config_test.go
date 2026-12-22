@@ -117,3 +117,16 @@ func TestSecretFiles(t *testing.T) {
 		t.Fatal("erro ao validar arquivo ausente")
 	}
 }
+
+func TestAdminEmail(t *testing.T) {
+	env := map[string]string{"DATABASE_URL": "postgres://localhost/demo", "ADMIN_EMAIL": " Admin@Example.org "}
+	get := func(key string) string { return env[key] }
+	c, err := load(get)
+	if err != nil || c.AdminEmail != "admin@example.org" {
+		t.Fatal("endereço inválido", err)
+	}
+	env["ADMIN_EMAIL"] = "*@example.org,other@example.org"
+	if _, err = load(get); err == nil {
+		t.Fatal("lista inválida")
+	}
+}

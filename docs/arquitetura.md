@@ -54,3 +54,9 @@ HTML renderizado por Go e Bootstrap 5 compilado com Sass. Apenas os estilos bás
 1. Administração de pedidos e preparação de NFC.
 2. Pagamentos, vigência comercial e cobrança de edições.
 3. Definição de retenção e expurgo de mensagens, localizações e avisos.
+
+## Administração
+
+As rotas de `/admin` usam a sessão da conta e comparam o e-mail do titular no banco com `ADMIN_EMAIL` em cada requisição. A configuração vazia mantém o painel desativado. A migração 4 adiciona lançamentos em centavos, registro de alterações de vigência e fila de avisos. O painel não expõe coordenadas, mensagens, dados de retirada ou campos privados das revisões.
+
+O pacote `internal/admin` grava a alteração de plano, a identificação do operador e os avisos opcionais na mesma transação. Lançamentos de pagamentos e alterações de plano são independentes. Uma referência só pode existir uma vez entre pagamentos ativos. O comando `src/cmd/plano` atua diretamente na vigência, sem produzir registros do painel nem avisos.

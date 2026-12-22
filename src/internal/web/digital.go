@@ -22,12 +22,14 @@ import (
 )
 
 type Digital struct {
-	Access access.Service
-	Tags   tags.Service
-	Origin string
-	Local  bool
+	AdminEmail string
+	Access     access.Service
+	Tags       tags.Service
+	Origin     string
+	Local      bool
 }
 type accountView struct {
+	Admin                                        bool
 	Ledger                                       tags.Ledger
 	Movement                                     tags.Movement
 	Today                                        string
@@ -101,7 +103,7 @@ func (d Digital) Register(e *echo.Echo) {
 		c.SetCookie(d.sessionCookie("", -1))
 		return c.Redirect(303, "/")
 	})
-	private := g.Group("/minhas", func(next echo.HandlerFunc) echo.HandlerFunc {
+	authenticated := func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			cookie, err := c.Cookie("ptag_session")
 			if err != nil {
@@ -121,7 +123,11 @@ func (d Digital) Register(e *echo.Echo) {
 			}
 			return err
 		}
-	})
+	}
+	private := g.Group("/minhas", authenticated)
+	if d.AdminEmail != "" {
+		d.registerAdmin(g.Group("/admin", authenticated, d.requireAdmin))
+	}
 	private.GET("/:id/retiradas", d.loans)
 	private.POST("/:id/retiradas", d.loans)
 	private.GET("", func(c echo.Context) error {
@@ -133,7 +139,11 @@ func (d Digital) Register(e *echo.Echo) {
 		if err != nil {
 			return err
 		}
-		return account(c, accountView{Screen: "list", Plan: plan, Items: items, RequestID: rand.Text()})
+		allowed, err := d.isAdmin(c)
+		if err != nil {
+			return err
+		}
+		return account(c, accountView{Screen: "list", Admin: allowed, Plan: plan, Items: items, RequestID: rand.Text()})
 	})
 	private.POST("/nova", func(c echo.Context) error {
 		id, err := d.Tags.Manager.IssueQR(c.Request().Context(), owner(c), c.FormValue("modelo"), c.FormValue("pedido"))

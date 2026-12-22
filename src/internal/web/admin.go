@@ -1,0 +1,219 @@
+package web
+
+import (
+	"errors"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/labstack/echo/v4"
+	"github.com/w-brunette/ptag/src/internal/access"
+	"github.com/w-brunette/ptag/src/internal/admin"
+	"github.com/w-brunette/ptag/src/internal/tags"
+)
+
+type adminPage struct {
+	Screen, Search, Filter, Month, Today, Notice, Problem string
+	Previous, Next                                        string
+	Page                                                  int
+	Metrics                                               admin.Metrics
+	Customers                                             []admin.Customer
+	Payments                                              []admin.Payment
+	Detail                                                admin.Details
+}
+
+func (d Digital) isAdmin(c echo.Context) (bool, error) {
+	if d.AdminEmail == "" {
+		return false, nil
+	}
+	var allowed bool
+	err := d.Access.DB.WithContext(c.Request().Context()).Raw("SELECT EXISTS(SELECT 1 FROM customers WHERE id=? AND email=?)", owner(c), d.AdminEmail).Scan(&allowed).Error
+	return allowed, err
+}
+
+func (d Digital) requireAdmin(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		allowed, err := d.isAdmin(c)
+		if err != nil {
+			return err
+		}
+		if !allowed {
+			return echo.ErrForbidden
+		}
+		c.Response().Header().Set("Referrer-Policy", "same-origin")
+		if c.Request().Method == http.MethodPost {
+			req := c.Request()
+			req.Body = http.MaxBytesReader(c.Response(), req.Body, 8<<10)
+			if err := req.ParseForm(); err != nil {
+				return echo.ErrBadRequest
+			}
+		}
+		return next(c)
+	}
+}
+
+func (d Digital) registerAdmin(g *echo.Group) {
+	store := admin.Store{DB: d.Access.DB}
+	g.GET("", adminList(store, "clientes"))
+	g.GET("/pagamentos", adminList(store, "pagamentos"))
+	g.POST("/convites", func(c echo.Context) error {
+		err := d.Access.Request(c.Request().Context(), c.Request().PostForm.Get("email"), "")
+		switch {
+		case errors.Is(err, access.ErrInvalid):
+			return renderAdminError(c, 400, "Confira o e-mail do cliente.")
+		case errors.Is(err, access.ErrTooManyLinks):
+			return renderAdminError(c, 429, "Aguarde 15 minutos antes de reenviar o convite.")
+		case err != nil:
+			return renderAdminError(c, 503, "Não foi possível enviar o convite.")
+		}
+		return c.Redirect(303, "/admin?feito=convite")
+	})
+	g.GET("/clientes/:id", adminCustomer(store))
+	g.POST("/clientes/:id/plano", adminCustomer(store))
+	g.POST("/clientes/:id/pagamentos", adminCustomer(store))
+	g.POST("/clientes/:id/anular", adminCustomer(store))
+}
+
+func renderAdminError(c echo.Context, status int, msg string) error {
+	return render(c, status, "page.html", view{Admin: &adminPage{Screen: "erro", Problem: msg}})
+}
+
+func adminList(store admin.Store, screen string) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		ctx := c.Request().Context()
+		p := adminPage{Screen: screen, Page: 1, Month: time.Now().In(saoPaulo).Format("2006-01")}
+		if raw := c.QueryParam("pagina"); raw != "" {
+			n, err := strconv.Atoi(raw)
+			if err != nil || n < 1 || n > 100000 {
+				return echo.ErrBadRequest
+			}
+			p.Page = n
+		}
+		params := url.Values{}
+		if screen == "pagamentos" {
+			if raw := c.QueryParam("mes"); raw != "" {
+				if _, err := time.Parse("2006-01", raw); err != nil || raw < "2000-01" {
+					return echo.ErrBadRequest
+				}
+				p.Month = raw
+			}
+			params.Set("mes", p.Month)
+		} else {
+			p.Search = strings.TrimSpace(c.QueryParam("q"))
+			p.Filter = c.QueryParam("plano")
+			params.Set("q", p.Search)
+			params.Set("plano", p.Filter)
+			if c.QueryParam("feito") == "convite" {
+				p.Notice = "Link de acesso enviado. A conta será criada quando o cliente confirmar o e-mail."
+			}
+		}
+		var err error
+		month := p.Month + "-01"
+		p.Metrics, err = store.Overview(ctx, month)
+		if err != nil {
+			return err
+		}
+		offset := (p.Page - 1) * admin.PageSize
+		more := false
+		if screen == "clientes" {
+			p.Customers, err = store.Customers(ctx, p.Search, p.Filter, offset)
+			if len(p.Customers) > admin.PageSize {
+				more = true
+				p.Customers = p.Customers[:admin.PageSize]
+			}
+		} else {
+			p.Payments, err = store.Payments(ctx, month, offset)
+			if len(p.Payments) > admin.PageSize {
+				more = true
+				p.Payments = p.Payments[:admin.PageSize]
+			}
+		}
+		if errors.Is(err, admin.ErrInvalid) {
+			return echo.ErrBadRequest
+		}
+		if err != nil {
+			return err
+		}
+		if p.Page > 1 {
+			params.Set("pagina", strconv.Itoa(p.Page-1))
+			p.Previous = "?" + params.Encode()
+		}
+		if more {
+			params.Set("pagina", strconv.Itoa(p.Page+1))
+			p.Next = "?" + params.Encode()
+		}
+		return render(c, 200, "page.html", view{Admin: &p})
+	}
+}
+
+func adminCustomer(store admin.Store) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		ctx := c.Request().Context()
+		id := c.Param("id")
+		if !tags.ValidID(id) {
+			return echo.ErrNotFound
+		}
+		p := adminPage{Screen: "cliente", Today: time.Now().In(saoPaulo).Format("2006-01-02")}
+		status := 200
+		var err error
+		if c.Request().Method == http.MethodPost {
+			f := c.Request().PostForm
+			var done string
+			switch c.Path() {
+			case "/admin/clientes/:id/plano":
+				done = "plano"
+				date := f.Get("ate")
+				if f.Get("cancelar") == "sim" {
+					date = "gratuito"
+				} else if date == "gratuito" {
+					date = ""
+				}
+				err = store.SetPlan(ctx, owner(c), id, f.Get("anterior"), date, f.Get("avisar") == "sim")
+			case "/admin/clientes/:id/pagamentos":
+				done = "recebido"
+				err = store.Record(ctx, owner(c), id, f.Get("valor"), f.Get("meio"), f.Get("referencia"), f.Get("data"), p.Today)
+			case "/admin/clientes/:id/anular":
+				done = "anulado"
+				n, parseErr := strconv.ParseInt(f.Get("pagamento"), 10, 64)
+				if parseErr != nil || n <= 0 {
+					return echo.ErrBadRequest
+				}
+				err = store.Void(ctx, owner(c), id, n)
+			default:
+				return echo.ErrNotFound
+			}
+			switch {
+			case err == nil:
+				return c.Redirect(303, "/admin/clientes/"+id+"?feito="+done)
+			case errors.Is(err, admin.ErrMissing):
+				return echo.ErrNotFound
+			case errors.Is(err, admin.ErrInvalid):
+				status = 422
+				p.Problem = "Confira o valor, a data e a referência do recebimento."
+				if done == "plano" {
+					p.Problem = "Escolha uma data futura para o fim do plano."
+				}
+			case errors.Is(err, admin.ErrConflict):
+				status = 409
+				p.Problem = "Essa referência já está em uso. Confira o lançamento antes de registrar novamente."
+				if done == "plano" {
+					p.Problem = "A vigência mudou ou já tem essa data. Confira o plano atual."
+				}
+			default:
+				return err
+			}
+		} else {
+			p.Notice = map[string]string{"plano": "Plano atualizado.", "recebido": "Recebimento registrado. A vigência do plano não mudou.", "anulado": "Registro anulado. Nenhum estorno bancário foi realizado."}[c.QueryParam("feito")]
+		}
+		p.Detail, err = store.Details(ctx, id)
+		if errors.Is(err, admin.ErrMissing) {
+			return echo.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		return render(c, status, "page.html", view{Admin: &p})
+	}
+}

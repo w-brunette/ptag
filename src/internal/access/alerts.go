@@ -22,12 +22,16 @@ func (a Alerts) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-timer.C:
+			planned, planErr := a.NextPlanNotice(ctx)
+			if planErr != nil {
+				slog.Error("Falha ao processar aviso de assinatura")
+			}
 			sent, err := a.Next(ctx)
 			switch {
 			case err != nil:
 				slog.Error("Falha ao processar aviso PTAG")
 				timer.Reset(30 * time.Second)
-			case sent:
+			case sent || planned:
 				timer.Reset(100 * time.Millisecond)
 			default:
 				timer.Reset(5 * time.Second)

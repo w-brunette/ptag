@@ -30,6 +30,7 @@
 {{else}}
   <nav class="private-nav"><a href="/minhas">Minhas tags</a><form method="post" action="/sair"><button class="btn btn-outline-primary">Sair</button></form></nav>
   {{if eq .Screen "list"}}
+    {{if .Admin}}<a class="btn btn-outline-primary" href="/admin">Painel administrativo →</a>{{end}}
     <h1>Minhas tags</h1>
     <details class="panel">
       <summary>{{if .Plan.Active}}Plano Pessoal · ativo até {{.Plan.Until.UTC.Format "02/01/2006 15:04"}} UTC{{else}}Plano gratuito · Conheça o Pessoal{{end}}</summary>

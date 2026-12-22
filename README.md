@@ -29,7 +29,17 @@ O prazo usa a data de Brasília. O atraso começa no dia seguinte ao prazo e apa
 
 Ambos os planos permitem criar tags sem limite durante os testes. O gratuito inclui login sem senha, QR em PNG e PDF, edição, pausa e histórico. O Pessoal vale para todas as tags da conta e permite ativar alertas de leitura e mensagens privadas separadamente. O modo perdido liga ambos e exibe um aviso no perfil. Ao desligá-lo, voltam a valer as preferências individuais.
 
-### Ativação manual
+### Painel administrativo
+
+Aplique a migração 4 e configure `ADMIN_EMAIL` com um único endereço de sua confiança no ambiente do servidor. Reinicie a aplicação, entre com esse endereço pelo link de uso único e abra **Minhas tags → Painel administrativo** ou [acesse /admin localmente](http://127.0.0.1:8080/admin). Em produção, configure a variável separadamente. Vazia, ela desabilita as rotas. Quem tiver acesso a uma sessão ativa dessa conta terá acesso administrativo.
+
+- **Clientes** permite procurar e-mails, filtrar planos, consultar as tags emitidas e identificar vencimentos nos próximos sete dias. Para cadastrar alguém, use **Convidar cliente**. A conta só aparece depois que o destinatário confirmar o e-mail.
+- **Assinatura** permite ativar, renovar, alterar a data final ou cancelar o Pessoal. A validade termina às 00h UTC da data indicada. O cancelamento mantém os QR Codes. O histórico mostra o operador e as últimas 25 alterações realizadas pelo painel.
+- **Avisos** são opcionais. Ao marcar a opção, a fila envia uma confirmação da mudança e, para vigências superiores a sete dias, agenda um lembrete sete dias antes do fim. A fila ignora avisos substituídos por uma mudança mais recente.
+- **Pagamentos** registra recebimentos já conferidos fora do PTAG. Informe o valor em reais sem separador de milhar, a data, o meio e uma referência única. A anulação preserva o histórico e não efetua estorno. Registrar ou anular não altera o plano. Após registrar um pagamento, ajuste a vigência do cliente na mesma tela.
+- **Recebido no mês** soma os lançamentos válidos pela data de recebimento, usando o calendário de Brasília. Os clientes com pagamento são contados uma vez por mês. A tabela inclui lançamentos anulados para conferência.
+
+### Ativação manual pelo terminal
 
 Com o ambiente carregado, a migração 2 aplicada e o e-mail já confirmado, execute na raiz do repositório. Substitua o e-mail e escolha uma data futura. A data representa o primeiro dia fora do plano, às 00h UTC.
 
@@ -181,7 +191,7 @@ migrate -path migrations -database "$DATABASE_URL" version
 migrate create -ext sql -dir migrations -seq nome_da_alteracao
 ```
 
-Para reverter uma versão em um banco descartável, use `migrate -path migrations -database "$DATABASE_URL" down 1`. **Reverter a versão 3 apaga o histórico de retiradas e devoluções. Reverter a versão 2 remove mensagens, avisos, preferências e vigências. Reverter a versão 1 remove todas as seis tabelas da aplicação e seus dados.**
+Para reverter uma versão em um banco descartável, use `migrate -path migrations -database "$DATABASE_URL" down 1`. **Reverter a versão 4 apaga os lançamentos manuais, o histórico de alterações e os avisos de plano. Reverter a versão 3 apaga o histórico de retiradas e devoluções. Reverter a versão 2 remove mensagens, avisos, preferências e vigências. Reverter a versão 1 remove todas as seis tabelas da aplicação e seus dados.**
 
 A versão 1 (`initial`) reúne as antigas versões 1 (`tags`) e 2 (`digital`). Antes de executar `up` em um banco existente, confira a versão e o esquema.
 

@@ -14,6 +14,7 @@ import (
 )
 
 type Config struct {
+	AdminEmail   string
 	Environment  string
 	TrustedProxy netip.Addr
 	HTTPAddr     string
@@ -37,11 +38,18 @@ func Load() (Config, error) {
 func load(get func(string) string) (Config, error) {
 	c := Config{
 		Environment: get("APP_ENV"),
+		AdminEmail:  strings.ToLower(strings.TrimSpace(get("ADMIN_EMAIL"))),
 		HTTPAddr:    get("HTTP_ADDR"),
 		PublicURL:   get("PUBLIC_URL"),
 
 		SESFrom: get("SES_FROM"),
 		SMTP:    SMTP{Addr: get("SMTP_ADDR"), From: get("SMTP_FROM"), User: get("SMTP_USER")},
+	}
+	if c.AdminEmail != "" {
+		a, err := mail.ParseAddress(c.AdminEmail)
+		if err != nil || a.Address != c.AdminEmail || len(c.AdminEmail) > 254 {
+			return Config{}, errors.New("ADMIN_EMAIL deve ser um único endereço de e-mail")
+		}
 	}
 	switch c.Environment {
 	case "":

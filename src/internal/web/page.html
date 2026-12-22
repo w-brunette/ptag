@@ -19,7 +19,8 @@
   {{if .Home}}<a class="btn btn-primary" href="/entrar">Entrar ou criar conta</a>{{end}}
 </header>
 <main>
-  {{if .Home}}
+  {{if .Admin}}{{template "admin" .Admin}}
+  {{else if .Home}}
     <div id="journey" hx-boost="true" hx-target="#journey" hx-swap="innerHTML show:window:top" aria-live="polite">{{template "journey" .}}</div>
     <section id="ajuda">
       <h2>Como funciona?</h2>
