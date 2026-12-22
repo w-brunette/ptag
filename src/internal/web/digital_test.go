@@ -66,7 +66,7 @@ func TestDigitalPostgres(t *testing.T) {
 			t.Fatal("sem link")
 		}
 		get("/confirmar?codigo="+code, 200)
-		w := post("/confirmar", "codigo="+code, 303)
+		w := post("/confirmar", "codigo="+code+"&nome=Cliente", 303)
 		cookie = w.Result().Cookies()[0]
 		return w.Header().Get("Location")
 	}
@@ -77,12 +77,17 @@ func TestDigitalPostgres(t *testing.T) {
 	if code == "" || !strings.Contains(firstResponse, "Confira seu e-mail") {
 		t.Fatal("primeiro acesso sem link")
 	}
-	get("/confirmar?codigo="+code, 200)
+	if body := get("/confirmar?codigo="+code, 200); !strings.Contains(body, `name="nome"`) || strings.Contains(body, "login.js") {
+		t.Fatal("primeiro acesso deve solicitar nome")
+	}
+	if body := post("/confirmar", "codigo="+code+"&nome=+++", 200).Body.String(); !strings.Contains(body, "Informe seu nome") {
+		t.Fatal("nome vazio aceito")
+	}
 	var count int
 	if err := tx.Raw("SELECT count(*) FROM customers WHERE email='novo@example.org'").Scan(&count).Error; err != nil || count != 0 {
 		t.Fatalf("conta criada antes da confirmação: %d, %v", count, err)
 	}
-	confirmed := post("/confirmar", "codigo="+code, 303)
+	confirmed := post("/confirmar", "codigo="+code+"&nome=Ana++Maria", 303)
 	if confirmed.Header().Get("Location") != "/minhas" {
 		t.Fatal("login não deve emitir tag")
 	}
@@ -91,7 +96,33 @@ func TestDigitalPostgres(t *testing.T) {
 		t.Fatal("primeira emissão indisponível")
 	}
 	post("/sair", "", 303)
-	if login("novo@example.org", "") != "/minhas" {
+	post("/entrar", "email=novo@example.org", 200)
+	for i := 0; i < 2; i++ {
+		body := get("/confirmar?codigo="+code, 200)
+		if !strings.Contains(body, "/static/login.js") || strings.Contains(body, `name="nome"`) {
+			t.Fatal("link existente não iniciou login automático")
+		}
+	}
+	returning := post("/confirmar", "codigo="+code, 303)
+	cookie = returning.Result().Cookies()[0]
+	if !strings.Contains(get("/minhas", 200), "Olá, Ana Maria") || !strings.Contains(get("/", 200), "Olá, Ana Maria") {
+		t.Fatal("nome ausente")
+	}
+	if strings.Contains(get("/confirmar?codigo="+code, 200), "login.js") {
+		t.Fatal("reutilização do link")
+	}
+	if err := tx.Exec("UPDATE customers SET display_name=NULL WHERE email='novo@example.org'").Error; err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(get("/minhas", 200), `action="/minhas/nome"`) {
+		t.Fatal("cadastro antigo sem opção de informar nome")
+	}
+	post("/minhas/nome", "nome=Ana+Silva", 303)
+	post("/minhas/nome", "nome=Outro", 303)
+	if !strings.Contains(get("/minhas", 200), "Olá, Ana Silva") {
+		t.Fatal("nome legado não preservado")
+	}
+	if returning.Header().Get("Location") != "/minhas" {
 		t.Fatal("conta sem tags não conseguiu entrar")
 	}
 	post("/sair", "", 303)

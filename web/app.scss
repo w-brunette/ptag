@@ -322,3 +322,12 @@ article.tag-profile {
 }
 @keyframes action-spin { to { transform:rotate(1turn); } }
 form[aria-busy="true"] button { cursor:progress; opacity:.7; }
+
+.workspace-actions .greeting {
+  font-size:.92rem; font-weight:600; color:$primary;
+  max-width:13rem; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+}
+@media(max-width:600px) {
+  .workspace-actions:has(.greeting) { width:100%; }
+  .workspace-actions .greeting { flex:1; margin-right:auto; }
+}

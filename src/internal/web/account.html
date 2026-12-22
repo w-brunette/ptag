@@ -4,7 +4,7 @@
   <section class="panel">
     <small>Área do cliente</small>
     <h1>Entrar ou criar conta</h1>
-    <p>Informe seu e-mail para receber um link de acesso sem senha. Se for seu primeiro acesso, criaremos sua conta quando você confirmar o e-mail.</p>
+    <p>Informe seu e-mail para receber um link de acesso sem senha. No primeiro acesso, você também informa seu nome ao abrir o link.</p>
     {{if .Message}}<p role="alert" class="notice">{{.Message}}</p>{{end}}
     <form method="post" action="/entrar">
       <label>Seu e-mail<input type="email" name="email" value="{{.Email}}" autocomplete="email" required maxlength="254" placeholder="voce@exemplo.com"></label>
@@ -23,10 +23,24 @@
   <p>Enviamos um link para você acessar ou criar sua conta. Confira também a pasta de spam.</p>{{end}}
   <p>O link é de uso único e vale por 15 minutos.</p>
   <a href="/entrar">Solicitar outro link para entrar</a>
-{{else if eq .Screen "confirm"}}
-  <h1>Confirmar meu e-mail</h1>
-  <p>Confirme seu e-mail para acessar ou criar sua conta. Se você solicitou um novo QR Code, ele será gerado agora.</p>
-  <form action="/confirmar" method="post"><input type="hidden" name="codigo" value="{{.Code}}"><button class="btn btn-primary">Confirmar e continuar</button></form>
+{{else if eq .Screen "login"}}
+  <h1>Entrando na sua conta…</h1>
+  <form id="login-link" action="/confirmar" method="post">
+    <input type="hidden" name="codigo" value="{{.Code}}">
+    <button class="btn btn-primary">Entrar</button>
+  </form>
+{{else if eq .Screen "signup"}}
+  <h1>Complete seu cadastro</h1>
+  <p>Como podemos chamar você? Esse nome fica na sua conta e não aparece no perfil público das tags.</p>
+  <form class="panel" action="/confirmar" method="post">
+    <input type="hidden" name="codigo" value="{{.Code}}">
+    {{template "customer-name" .}}
+    <button class="btn btn-primary">Criar conta e continuar</button>
+  </form>
+{{else if eq .Screen "issue"}}
+  <h1>Criar um novo QR Code?</h1>
+  <p>A nova tag será adicionada à sua conta gratuitamente.</p>
+  <form action="/confirmar" method="post"><input type="hidden" name="codigo" value="{{.Code}}"><button class="btn btn-primary">Criar QR Code</button></form>
 {{else}}
   {{if eq .Screen "subscription"}}
     {{template "subscription" .}}
@@ -36,6 +50,13 @@
         <div><small>Área do cliente</small><h1>Minhas tags</h1></div>
         {{if not .Plan.Until}}<a class="plan-link" href="/minhas/assinatura">Plano gratuito · Conhecer o Pessoal →</a>{{end}}
       </div>
+      {{if not .DisplayName}}
+        <form class="panel" method="post" action="/minhas/nome">
+          <h2>Como podemos chamar você?</h2>
+          {{template "customer-name" .}}
+          <button class="btn btn-primary">Salvar nome</button>
+        </form>
+      {{end}}
       {{template "plan-validity" .}}
       <div class="create-tag">
         <details class="panel"{{if not .Items}} open{{end}}>
@@ -192,4 +213,9 @@
 {{define "email"}}
 <label>Seu e-mail<input type="email" name="email" value="{{.Email}}" autocomplete="email" required maxlength="254" placeholder="voce@exemplo.com"></label>
 <button class="btn btn-primary" type="submit">Solicitar link de acesso</button>
+{{end}}
+
+{{define "customer-name"}}
+  {{if .Message}}<p role="alert" class="notice">{{.Message}}</p>{{end}}
+  <label>Seu nome<input name="nome" autocomplete="name" maxlength="80" required></label>
 {{end}}

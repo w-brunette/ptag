@@ -44,7 +44,7 @@ func TestPersonalPostgres(t *testing.T) {
 		if err := auth.Request(ctx, addr, ""); err != nil {
 			t.Fatal(err)
 		}
-		session, _, err := auth.Confirm(ctx, token)
+		session, _, err := auth.Confirm(ctx, token, "Cliente Teste")
 		if err != nil {
 			t.Fatal(err)
 		}

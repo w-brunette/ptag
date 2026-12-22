@@ -31,6 +31,7 @@ type Digital struct {
 	Local      bool
 }
 type accountView struct {
+	DisplayName                                  string
 	Inventory                                    inventory
 	Checkout                                     checkout
 	Admin                                        bool
@@ -56,6 +57,22 @@ func photoURL(data []byte) template.URL {
 }
 
 func (d Digital) Register(e *echo.Echo) {
+	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			if c.Path() == "/" && c.Request().Method == http.MethodGet {
+				if cookie, err := c.Cookie("ptag_session"); err == nil {
+					c.Response().Header().Set("Cache-Control", "no-store")
+					customer, err := d.Access.Current(c.Request().Context(), cookie.Value)
+					if err == nil {
+						c.Set("customer", customer)
+					} else if !errors.Is(err, access.ErrInvalid) {
+						return err
+					}
+				}
+			}
+			return next(c)
+		}
+	})
 	g := e.Group("", func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			c.Response().Header().Set("Cache-Control", "no-store")
@@ -94,9 +111,7 @@ func (d Digital) Register(e *echo.Echo) {
 	}
 	g.POST("/entrar", func(c echo.Context) error { return requestLink(c, "") })
 	g.POST("/acesso", func(c echo.Context) error { return requestLink(c, c.FormValue("modelo")) })
-	g.GET("/confirmar", func(c echo.Context) error {
-		return account(c, accountView{Screen: "confirm", Code: c.QueryParam("codigo")})
-	})
+	g.GET("/confirmar", d.openLink)
 	g.POST("/confirmar", d.confirm)
 	g.POST("/sair", func(c echo.Context) error {
 		if cookie, err := c.Cookie("ptag_session"); err == nil {
@@ -113,14 +128,15 @@ func (d Digital) Register(e *echo.Echo) {
 			if err != nil {
 				return d.redirectToLogin(c)
 			}
-			owner, err := d.Access.Owner(c.Request().Context(), cookie.Value)
+			customer, err := d.Access.Current(c.Request().Context(), cookie.Value)
 			if errors.Is(err, access.ErrInvalid) {
 				return d.redirectToLogin(c)
 			}
 			if err != nil {
 				return err
 			}
-			c.Set("owner", owner)
+			c.Set("owner", customer.ID)
+			c.Set("customer", customer)
 			err = next(c)
 			if errors.Is(err, tags.ErrUnavailable) {
 				return echo.ErrNotFound
@@ -132,6 +148,16 @@ func (d Digital) Register(e *echo.Echo) {
 	if d.AdminEmail != "" {
 		d.registerAdmin(g.Group("/admin", authenticated, d.requireAdmin))
 	}
+	private.POST("/nome", func(c echo.Context) error {
+		err := d.Access.SetInitialName(c.Request().Context(), owner(c), c.FormValue("nome"))
+		if errors.Is(err, access.ErrName) {
+			return c.Redirect(303, "/minhas?nome=invalido")
+		}
+		if err != nil {
+			return err
+		}
+		return c.Redirect(303, "/minhas")
+	})
 	private.GET("/assinatura", d.subscription)
 	private.POST("/assinatura", d.subscription)
 	private.GET("/:id/retiradas", d.loans)
@@ -156,7 +182,11 @@ func (d Digital) Register(e *echo.Echo) {
 			summary = summarizeLoans(items)
 			items = summary.Loans
 		}
-		return account(c, accountView{Screen: screen, Inventory: summary, Admin: allowed, Plan: plan, Items: items, RequestID: rand.Text()})
+		var message string
+		if c.QueryParam("nome") == "invalido" {
+			message = invalidName
+		}
+		return account(c, accountView{Screen: screen, Message: message, Inventory: summary, Admin: allowed, Plan: plan, Items: items, RequestID: rand.Text()})
 	})
 	private.POST("/nova", func(c echo.Context) error {
 		id, err := d.Tags.Manager.IssueQR(c.Request().Context(), owner(c), c.FormValue("modelo"), c.FormValue("pedido"))
@@ -208,8 +238,38 @@ func (d Digital) sessionCookie(value string, maxAge int) *http.Cookie {
 	return &http.Cookie{Name: "ptag_session", Value: value, MaxAge: maxAge, Path: "/", HttpOnly: true, Secure: strings.HasPrefix(d.Origin, "https://"), SameSite: http.SameSiteLaxMode}
 }
 
+const invalidName = "Informe seu nome com pelo menos uma letra e até 80 caracteres."
+
+func (d Digital) openLink(c echo.Context) error {
+	code := c.QueryParam("codigo")
+	info, err := d.Access.LinkInfo(c.Request().Context(), code)
+	if errors.Is(err, access.ErrInvalid) {
+		return account(c, accountView{Screen: "request", Message: "Link usado ou expirado. Solicite outro acesso."})
+	}
+	if err != nil {
+		return err
+	}
+	screen := "signup"
+	if info.Existing {
+		screen = "login"
+		if info.IssueTag {
+			screen = "issue"
+		}
+	}
+	return account(c, accountView{Screen: screen, Code: code})
+}
+
 func (d Digital) confirm(c echo.Context) error {
-	session, id, err := d.Access.Confirm(c.Request().Context(), c.FormValue("codigo"))
+	r := c.Request()
+	r.Body = http.MaxBytesReader(c.Response(), r.Body, 4096)
+	if r.ParseForm() != nil {
+		return echo.ErrBadRequest
+	}
+	code := r.PostForm.Get("codigo")
+	session, id, err := d.Access.Confirm(r.Context(), code, r.PostForm.Get("nome"))
+	if errors.Is(err, access.ErrName) {
+		return account(c, accountView{Screen: "signup", Code: code, Message: invalidName})
+	}
 	if errors.Is(err, access.ErrInvalid) {
 		return account(c, accountView{Screen: "request", Message: "Link usado ou expirado. Solicite outro acesso ou reinicie a emissão."})
 	}

@@ -28,7 +28,7 @@ func TestAdminPostgres(t *testing.T) {
 		if err := auth.Request(ctx, email, ""); err != nil {
 			t.Fatal(err)
 		}
-		session, _, err := auth.Confirm(ctx, code)
+		session, _, err := auth.Confirm(ctx, code, "Cliente Teste")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -75,7 +75,7 @@ func TestAdminPostgres(t *testing.T) {
 	if code == "" || strings.Contains(get("/admin"), customer) {
 		t.Fatal("convite não confirmado")
 	}
-	session, _, err := auth.Confirm(ctx, code)
+	session, _, err := auth.Confirm(ctx, code, "Cliente Teste")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -25,7 +25,7 @@ func TestLoansPostgres(t *testing.T) {
 		if err := auth.Request(ctx, email, model); err != nil {
 			t.Fatal(err)
 		}
-		token, id, err := auth.Confirm(ctx, code)
+		token, id, err := auth.Confirm(ctx, code, "Cliente Teste")
 		if err != nil {
 			t.Fatal(err)
 		}

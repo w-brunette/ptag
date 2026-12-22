@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+	"github.com/w-brunette/ptag/src/internal/access"
 	"github.com/w-brunette/ptag/src/internal/admin"
 	"github.com/w-brunette/ptag/src/internal/tags"
 )
@@ -49,6 +50,7 @@ var page = template.Must(template.New("").Funcs(template.FuncMap{
 }).ParseFS(templates, "*.html"))
 
 type view struct {
+	SignedIn                  bool
 	Admin                     *adminPage
 	ContactResult             string
 	Account                   accountView
@@ -60,6 +62,10 @@ type view struct {
 }
 
 func render(c echo.Context, code int, name string, data view) error {
+	if customer, ok := c.Get("customer").(access.Customer); ok {
+		data.Account.DisplayName = customer.DisplayName
+		data.SignedIn = true
+	}
 	var b bytes.Buffer
 	if err := page.ExecuteTemplate(&b, name, data); err != nil {
 		return err

@@ -7,11 +7,11 @@ Monólito modular em Go. O fluxo de QR Code digital permite emitir, publicar e e
 Com o banco migrado e o servidor ativo, abra a [página inicial](http://127.0.0.1:8080/).
 
 1. Escolha pet, produto ou outro perfil e informe o e-mail. Use dados fictícios no teste local.
-2. Sem `SES_FROM` e sem `SMTP_ADDR`, abra o link privado impresso no terminal ou no console de depuração do VS Code. Ele é válido por 15 minutos e só pode ser usado uma vez. Clique em **Confirmar e continuar**.
+2. Sem `SES_FROM` e sem `SMTP_ADDR`, abra o link privado impresso no terminal ou no console de depuração do VS Code. Ele é válido por 15 minutos e só pode ser usado uma vez. No primeiro acesso, preencha seu nome e clique em **Criar conta e continuar**. Para uma conta existente, confirme a emissão em **Criar QR Code**.
 3. Preencha o perfil, marque os campos públicos e selecione **Ver prévia da consulta** e **Publicar perfil**. O caminho avulso `/cadastro` continua sendo apenas uma demonstração.
 4. Baixe o PNG ou o PDF A4 com 12 cópias do mesmo QR Code. Imprima a 100% e teste com o celular. Abra o link público. Recarregue **Minhas tags** e abra o histórico da tag. Edite o perfil e consulte a revisão da primeira leitura para comparar.
 5. Em **Minhas tags**, selecione **Criar outro QR Code** e escolha o modelo. O segundo perfil terá QR Code e histórico próprios na mesma conta.
-6. Use **Sair** e depois [Entrar ou criar conta](http://127.0.0.1:8080/entrar). Confirme o link para acessar **Minhas tags**. Com um e-mail novo, a confirmação cria a conta e abre o formulário para criar a primeira tag. A sessão dura 24 horas. Cada tag tem atalhos para **Histórico** e **Editar**.
+6. Use **Sair** e depois [Entrar ou criar conta](http://127.0.0.1:8080/entrar). Abra o link para acessar **Minhas tags** diretamente. No primeiro acesso, informe o nome para concluir o cadastro. Contas antigas podem adicionar o nome em **Minhas tags**. O nome aparece na navegação privada e na página inicial durante a sessão. A sessão dura 24 horas. Cada tag tem atalhos para **Histórico** e **Editar**.
 
 ## Retiradas e devoluções
 
@@ -49,7 +49,7 @@ Em **Minhas tags**, crie um QR Code ou use a busca por descrição, código ou r
 
 ### Painel administrativo
 
-Aplique as migrações até a versão 5 e configure `ADMIN_EMAIL` com um único endereço de sua confiança no ambiente do servidor. Reinicie a aplicação, entre com esse endereço pelo link de uso único e abra **Minhas tags → Painel administrativo** ou [acesse /admin localmente](http://127.0.0.1:8080/admin). Em produção, configure a variável separadamente. Vazia, ela desabilita as rotas. Quem tiver acesso a uma sessão ativa dessa conta terá acesso administrativo.
+Aplique as migrações até a versão 6 e configure `ADMIN_EMAIL` com um único endereço de sua confiança no ambiente do servidor. Reinicie a aplicação, entre com esse endereço pelo link de uso único e abra **Minhas tags → Painel administrativo** ou [acesse /admin localmente](http://127.0.0.1:8080/admin). Em produção, configure a variável separadamente. Vazia, ela desabilita as rotas. Quem tiver acesso a uma sessão ativa dessa conta terá acesso administrativo.
 
 - **Visão geral** resume as contas e os recebimentos. Em **Acompanhamento**, confira os avisos de Pix e as assinaturas que vencem nos próximos sete dias.
 - **Clientes** em `/admin/clientes` permite procurar e-mails, filtrar planos, consultar as tags emitidas e identificar vencimentos nos próximos sete dias. Para cadastrar alguém, use **Convidar cliente**. A conta só aparece depois que o destinatário confirmar o e-mail.
@@ -251,7 +251,7 @@ migrate -path migrations -database "$DATABASE_URL" version
 migrate create -ext sql -dir migrations -seq nome_da_alteracao
 ```
 
-Para reverter uma versão em um banco descartável, use `migrate -path migrations -database "$DATABASE_URL" down 1`. **Reverter a versão 5 apaga os pedidos de assinatura. Reverter a versão 4 apaga os lançamentos manuais, o histórico de alterações e os avisos de plano. Reverter a versão 3 apaga o histórico de retiradas e devoluções. Reverter a versão 2 remove mensagens, avisos, preferências e vigências. Reverter a versão 1 remove todas as seis tabelas da aplicação e seus dados.**
+Para reverter uma versão em um banco descartável, use `migrate -path migrations -database "$DATABASE_URL" down 1`. **Reverter a versão 6 apaga os nomes das contas. Reverter a versão 5 apaga os pedidos de assinatura. Reverter a versão 4 apaga os lançamentos manuais, o histórico de alterações e os avisos de plano. Reverter a versão 3 apaga o histórico de retiradas e devoluções. Reverter a versão 2 remove mensagens, avisos, preferências e vigências. Reverter a versão 1 remove todas as seis tabelas da aplicação e seus dados.**
 
 A versão 1 (`initial`) reúne as antigas versões 1 (`tags`) e 2 (`digital`). Antes de executar `up` em um banco existente, confira a versão e o esquema.
 

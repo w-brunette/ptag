@@ -9,11 +9,14 @@ import (
 	"errors"
 	"net/mail"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"gorm.io/gorm"
 )
 
 var (
+	ErrName         = errors.New("invalid customer name")
 	ErrInvalid      = errors.New("invalid access")
 	ErrTooManyLinks = errors.New("too many access links")
 )
@@ -57,8 +60,42 @@ func (s Service) Request(ctx context.Context, email, model string) error {
 	return s.Deliver(ctx, email, code)
 }
 
+// LinkInfo checks the emailed token without consuming it on GET.
+type LinkInfo struct{ Existing, IssueTag bool }
+
+func (s Service) LinkInfo(ctx context.Context, code string) (LinkInfo, error) {
+	var info LinkInfo
+	res := s.DB.WithContext(ctx).Raw(`SELECT c.id IS NOT NULL AS existing,l.model IS NOT NULL AS issue_tag
+ FROM access_links l LEFT JOIN customers c ON c.email=l.email
+ WHERE l.digest=? AND l.used_at IS NULL AND l.expires_at>now()`, digest(code)).Scan(&info)
+	if res.Error != nil {
+		return info, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return info, ErrInvalid
+	}
+	return info, nil
+}
+
+func normalizeName(name string) (string, error) {
+	name = strings.Join(strings.Fields(name), " ")
+	if !utf8.ValidString(name) || utf8.RuneCountInString(name) > 80 || strings.IndexFunc(name, unicode.IsLetter) < 0 || strings.IndexFunc(name, unicode.IsControl) >= 0 {
+		return "", ErrName
+	}
+	return name, nil
+}
+
+// Only legacy accounts can fill an unassigned name here.
+func (s Service) SetInitialName(ctx context.Context, id, name string) error {
+	name, err := normalizeName(name)
+	if err != nil {
+		return err
+	}
+	return s.DB.WithContext(ctx).Exec("UPDATE customers SET display_name=? WHERE id=? AND display_name IS NULL", name, id).Error
+}
+
 // Confirm consumes the link, issues at most one tag and starts a session atomically.
-func (s Service) Confirm(ctx context.Context, code string) (session, publicID string, err error) {
+func (s Service) Confirm(ctx context.Context, code, name string) (session, publicID string, err error) {
 	session = token()
 	err = s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var link struct{ Email, Model string }
@@ -70,8 +107,17 @@ func (s Service) Confirm(ctx context.Context, code string) (session, publicID st
 			return ErrInvalid
 		}
 		var owner string
-		if err := tx.Raw(`INSERT INTO customers(email) VALUES (?) ON CONFLICT(email) DO UPDATE SET email=excluded.email RETURNING id`, link.Email).Scan(&owner).Error; err != nil {
+		if err := tx.Raw("SELECT id FROM customers WHERE email=?", link.Email).Scan(&owner).Error; err != nil {
 			return err
+		}
+		if owner == "" {
+			displayName, err := normalizeName(name)
+			if err != nil {
+				return err
+			}
+			if err := tx.Raw(`INSERT INTO customers(email,display_name) VALUES (?,?) ON CONFLICT(email) DO UPDATE SET email=excluded.email RETURNING id`, link.Email, displayName).Scan(&owner).Error; err != nil {
+				return err
+			}
 		}
 		if link.Model != "" {
 			if err := tx.Raw(`INSERT INTO tags(customer_id,model) VALUES (?,?) RETURNING public_id`, owner, link.Model).Scan(&publicID).Error; err != nil {
@@ -82,14 +128,23 @@ func (s Service) Confirm(ctx context.Context, code string) (session, publicID st
 	})
 	return
 }
-func (s Service) Owner(ctx context.Context, session string) (string, error) {
-	var id string
-	err := s.DB.WithContext(ctx).Raw("SELECT customer_id FROM customer_sessions WHERE digest=? AND expires_at>now()", digest(session)).Scan(&id).Error
-	if err == nil && id == "" {
+
+type Customer struct{ ID, DisplayName string }
+
+func (s Service) Current(ctx context.Context, session string) (Customer, error) {
+	var customer Customer
+	err := s.DB.WithContext(ctx).Raw(`SELECT c.id,c.display_name FROM customer_sessions s JOIN customers c ON c.id=s.customer_id WHERE s.digest=? AND s.expires_at>now()`, digest(session)).Scan(&customer).Error
+	if err == nil && customer.ID == "" {
 		err = ErrInvalid
 	}
-	return id, err
+	return customer, err
 }
+
+func (s Service) Owner(ctx context.Context, session string) (string, error) {
+	customer, err := s.Current(ctx, session)
+	return customer.ID, err
+}
+
 func (s Service) Logout(ctx context.Context, session string) error {
 	return s.DB.WithContext(ctx).Exec("DELETE FROM customer_sessions WHERE digest=?", digest(session)).Error
 }

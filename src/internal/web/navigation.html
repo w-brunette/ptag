@@ -14,8 +14,11 @@
     {{end}}
   </nav>
   <div class="workspace-actions">
+    {{template "greeting" .Account}}
     {{if .Admin}}<a href="/minhas">Área do cliente</a>
     {{else if .Account.Admin}}<a href="/admin">Painel administrativo</a>{{end}}
     <form action="/sair" method="post"><button class="btn btn-outline-primary">Sair</button></form>
   </div>
 {{end}}
+
+{{define "greeting"}}{{with .DisplayName}}<span class="greeting">Olá, {{.}}</span>{{end}}{{end}}
