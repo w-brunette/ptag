@@ -1,7 +1,7 @@
 node_modules/
 .env
 .env.production
-bin
+__debug_*
 /ptag
 /src/internal/web/static/*.css
 /src/internal/web/static/htmx.min.js
