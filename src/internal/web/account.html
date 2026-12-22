@@ -46,10 +46,8 @@
     {{template "subscription" .}}
   {{else if eq .Screen "list" "inventory"}}
     {{if eq .Screen "list"}}
-      <div class="inventory-heading">
-        <div><small>Área do cliente</small><h1>Minhas tags</h1></div>
-        {{if not .Plan.Until}}<a class="plan-link" href="/minhas/assinatura">Plano gratuito · Conhecer o plano Proteção{{template "paid-lock"}}</a>{{end}}
-      </div>
+      <small>Área do cliente</small>
+      <h1>Minhas tags</h1>
       {{if not .DisplayName}}
         <form class="panel" method="post" action="/minhas/nome">
           <h2>Como podemos chamar você?</h2>

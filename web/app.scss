@@ -228,6 +228,12 @@ article.tag-profile {
   a[aria-current], a:hover { background:#def3e9; color:#065748; }
 }
 .workspace-actions { margin-left:auto; }
+.bar .plan-link {
+  order:4; flex-basis:100%; padding:.65rem; border-radius:.7rem;
+  background:#e3f5ee; color:$primary; text-align:center; text-decoration:none;
+  span { text-decoration:underline; }
+  &:hover { background:#d3efe2; }
+}
 .section-links { margin:.8rem 0; font-size:.9rem; font-weight:600; background:#eff4ef; }
 .admin {
   width:min(calc(100% - 2rem),66rem);
@@ -245,10 +251,9 @@ article.tag-profile {
 .inventory {
   width:min(calc(100% - 2rem),66rem);
   h1 { font-size:clamp(1.7rem,4vw,2.5rem); }
-  .inventory-heading,.tag-meta,.loan-totals { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
-  .inventory-heading,.tag-meta { justify-content:space-between; }
-  .inventory-heading { margin-bottom:1rem; }
-  .plan-link { font-weight:600; font-size:.94rem; }
+  .tag-meta,.loan-totals { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+  .tag-meta { justify-content:space-between; }
+  h1 { margin-bottom:1rem; }
   .create-tag .panel { padding:0 1.2rem; border-color:#bddbd0; background:#f0faf5; }
   .create-tag summary { color:$primary; }
   .create-tag form { display:flex; align-items:end; flex-wrap:wrap; gap:.75rem; padding-bottom:1.25rem; }
