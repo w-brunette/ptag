@@ -31,7 +31,8 @@ func TestWorkspaceNavigation(t *testing.T) {
 			}
 			html := b.String()
 			header, content, _ := strings.Cut(html, "</header>")
-			if strings.Contains(header, `class="plan-link"`) != (tc.name == "tags") || strings.Contains(content, "Conhecer o plano Proteção") {
+			top, _, _ := strings.Cut(header, `<div class="bar`)
+			if strings.Contains(top, `class="plan-link"`) != (tc.name == "tags") || strings.Contains(content, "Conhecer o plano Proteção") {
 				t.Fatal("link do plano gratuito fora do cabeçalho ou exibido indevidamente")
 			}
 			for _, text := range tc.want {

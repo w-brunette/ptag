@@ -228,8 +228,8 @@ article.tag-profile {
   a[aria-current], a:hover { background:#def3e9; color:#065748; }
 }
 .workspace-actions { margin-left:auto; }
-.bar .plan-link {
-  order:4; flex-basis:100%; padding:.65rem; border-radius:.7rem;
+.plan-link {
+  display:block; width:100%; padding:.65rem; font-size:clamp(.8rem, 3.6vw, .94rem); font-weight:600;
   background:#e3f5ee; color:$primary; text-align:center; text-decoration:none;
   span { text-decoration:underline; }
   &:hover { background:#d3efe2; }
