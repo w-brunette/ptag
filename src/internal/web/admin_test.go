@@ -163,7 +163,7 @@ func TestAdminPostgres(t *testing.T) {
 	t.Run("AssinaturaPix", func(t *testing.T) {
 		const checkout = "/minhas/assinatura"
 		create := url.Values{"acao": {"assinar"}, "periodo": {"mensal"}, "valor": {"0,01"}}
-		if !strings.Contains(request(session, checkout, nil, 200), "indisponível") {
+		if html := request(session, checkout, nil, 200); !strings.Contains(html, "indisponível") || !strings.Contains(html, `disabled aria-describedby="pix-unavailable">Gerar QR Code Pix`) {
 			t.Fatal("Pix sem configuração")
 		}
 		request(session, checkout, create, 503)
@@ -173,6 +173,9 @@ func TestAdminPostgres(t *testing.T) {
 		}
 		e = server(operator)
 		request("", checkout, nil, 303)
+		if !strings.Contains(request(session, checkout, nil, 200), `value="assinar">Gerar QR Code Pix`) {
+			t.Fatal("botão Pix deveria estar habilitado")
+		}
 		request(session, "/admin/assinaturas", nil, 403)
 		request(session, checkout, url.Values{"acao": {"assinar"}, "periodo": {"outro"}}, 400)
 		request(session, checkout, create, 303)

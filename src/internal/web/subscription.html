@@ -43,8 +43,8 @@
       <form method="post" action="/minhas/assinatura">
         <label class="period"><input type="radio" name="periodo" value="mensal" checked> Mensal · {{brl monthly}}</label>
         <label class="period"><input type="radio" name="periodo" value="anual"> Anual · {{brl annual}} <small>Economize {{brl savings}} por ano</small></label>
-        {{if .Enabled}}<button class="btn btn-primary" name="acao" value="assinar">{{if $.Plan.Active}}Renovar{{else}}Assinar{{end}} com Pix</button>
-        {{else}}<p role="status" class="notice">Pagamento via Pix indisponível no momento. Você pode continuar usando seu plano atual.</p>{{end}}
+        <button class="btn btn-primary" name="acao" value="assinar"{{if not .Enabled}} disabled aria-describedby="pix-unavailable"{{end}}>Gerar QR Code Pix</button>
+        {{if not .Enabled}}<p id="pix-unavailable" role="status" class="notice">Pagamento via Pix indisponível. A PTAG ainda não habilitou o recebimento. Seu plano atual continua disponível.</p>{{end}}
       </form>
     {{end}}
     <p>Ativação manual após conferência do Pix, com confirmação por e-mail. Sem renovação automática.</p>

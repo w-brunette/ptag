@@ -56,7 +56,7 @@ func run() error {
 	e.Use(web.Security(cfg.PublicURL, cfg.TrustedProxy))
 	e.HideBanner = true
 	e.HidePort = true
-	slog.Info("iniciando PTAG", "env", cfg.Environment, "addr", cfg.HTTPAddr)
+	slog.Info("iniciando PTAG", "env", cfg.Environment, "addr", cfg.HTTPAddr, "pix_habilitado", cfg.Pix.Key != "" && cfg.AdminEmail != "")
 	e.Server.ReadHeaderTimeout = 5 * time.Second
 	e.Server.ReadTimeout = 15 * time.Second
 	e.Server.IdleTimeout = 60 * time.Second
