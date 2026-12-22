@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Publica a versão atual do repositório no droplet de produção.
+# Uso: scripts/deploy.sh            (compila, testa, migra e reinicia)
+#      SKIP_TESTS=1 scripts/deploy.sh
+set -euo pipefail
+
+DEPLOY_HOST="${DEPLOY_HOST:-root@143.198.15.211}"
+DEPLOY_KEY="${DEPLOY_KEY:-$HOME/.ssh/ptag_digitalocean_ed25519}"
+DEPLOY_DOMAIN="${DEPLOY_DOMAIN:-ptag.wevb.com.br}"
+TUNNEL_PORT="${TUNNEL_PORT:-15432}"
+APP_DIR=/opt/ptag
+
+cd "$(dirname "$0")/.."
+
+SSH_OPTS=(-i "$DEPLOY_KEY" -o BatchMode=yes -o ControlPath="/tmp/ptag-deploy-%C")
+remote() { ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "$@"; }
+step() { printf '\n==> %s\n' "$*"; }
+
+for cmd in go npm migrate ssh scp tar curl; do
+  command -v "$cmd" >/dev/null || { echo "Comando ausente: $cmd" >&2; exit 1; }
+done
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "Aviso: há alterações não commitadas; elas serão publicadas mesmo assim." >&2
+fi
+VERSION="$(git rev-parse --short HEAD)$( [ -n "$(git status --porcelain)" ] && echo -dirty)"
+
+BUILD_DIR="$(mktemp -d)"
+cleanup() {
+  ssh "${SSH_OPTS[@]}" -O exit "$DEPLOY_HOST" 2>/dev/null || true
+  rm -rf "$BUILD_DIR"
+}
+trap cleanup EXIT
+
+step "Compilando assets web"
+npm ci --silent
+npm run build --silent
+
+if [ "${SKIP_TESTS:-0}" != "1" ]; then
+  step "Executando testes"
+  go test ./...
+fi
+
+step "Compilando binário linux/amd64 ($VERSION)"
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$BUILD_DIR/ptag" ./src/cmd/ptag
+
+step "Enviando arquivos para $DEPLOY_HOST"
+remote "rm -rf $APP_DIR/.next && mkdir -p $APP_DIR/.next/static $APP_DIR/.next/migrations"
+scp -q "${SSH_OPTS[@]}" "$BUILD_DIR/ptag" "$DEPLOY_HOST:$APP_DIR/.next/ptag"
+COPYFILE_DISABLE=1 tar --no-xattrs -C src/internal/web/static -cf - . | remote "tar -C $APP_DIR/.next/static -xf -"
+COPYFILE_DISABLE=1 tar --no-xattrs -C migrations -cf - . | remote "tar -C $APP_DIR/.next/migrations -xf -"
+
+step "Aplicando migrações pendentes"
+remote "rm -rf $APP_DIR/migrations && cp -r $APP_DIR/.next/migrations $APP_DIR/migrations"
+ssh "${SSH_OPTS[@]}" -M -f -N -o ExitOnForwardFailure=yes -L "$TUNNEL_PORT:127.0.0.1:5432" "$DEPLOY_HOST"
+DB_PASSWORD="$(remote cat /etc/ptag/db_password)"
+migrate -path migrations -database "postgres://ptag:${DB_PASSWORD}@127.0.0.1:${TUNNEL_PORT}/ptag?sslmode=disable" up 2>&1 \
+  | sed "s/${DB_PASSWORD}/***/g"
+unset DB_PASSWORD
+ssh "${SSH_OPTS[@]}" -O exit "$DEPLOY_HOST" 2>/dev/null || true
+
+step "Trocando a versão e reiniciando o serviço"
+remote "set -e
+  cd $APP_DIR
+  rm -rf .prev && mkdir -p .prev/src/internal/web
+  cp -p ptag .prev/ptag
+  cp -r src/internal/web/static .prev/src/internal/web/static
+  chmod 755 .next/ptag && mv .next/ptag ptag
+  rm -rf src/internal/web/static && mv .next/static src/internal/web/static
+  chmod -R a+rX $APP_DIR
+  echo '$VERSION' > VERSION
+  rm -rf .next
+  systemctl restart ptag"
+
+step "Verificando $DEPLOY_DOMAIN"
+check() {
+  remote "curl -s -o /dev/null -w '%{http_code}' --resolve $DEPLOY_DOMAIN:443:127.0.0.1 https://$DEPLOY_DOMAIN/"
+}
+for _ in $(seq 1 10); do
+  sleep 2
+  CODE="$(check || true)"
+  [ "$CODE" = "200" ] && break
+done
+
+if [ "$CODE" != "200" ]; then
+  echo "Falha na verificação (HTTP $CODE). Restaurando a versão anterior." >&2
+  remote "set -e
+    cd $APP_DIR
+    cp -p .prev/ptag ptag
+    rm -rf src/internal/web/static && cp -r .prev/src/internal/web/static src/internal/web/static
+    systemctl restart ptag
+    journalctl -u ptag -n 30 --no-pager" >&2
+  echo "Migrações aplicadas NÃO foram revertidas; verifique o banco se necessário." >&2
+  exit 1
+fi
+
+echo "Publicado $VERSION em https://$DEPLOY_DOMAIN"

@@ -100,6 +100,47 @@ A URL pública do PTAG é `https://ptag.wevb.com.br`. Use o [modelo de produçã
 
 Os códigos antigos continuam apontando para a URL usada na geração. Para substituir um endereço local, baixe novamente o PNG ou PDF no ambiente de produção com a mesma tag cadastrada.
 
+### Servidor de produção
+
+A produção roda em um droplet Debian 13 da DigitalOcean (`143.198.15.211`), com Nginx, PostgreSQL 17 e o Go na mesma máquina.
+
+| Item | Local no servidor |
+| --- | --- |
+| Binário, estáticos e migrações | `/opt/ptag` (`ptag`, `src/internal/web/static/`, `migrations/`) |
+| Commit publicado | `/opt/ptag/VERSION` |
+| Variáveis de ambiente | `/etc/ptag/ptag.env` (somente root) |
+| Senha do banco `ptag` | `/etc/ptag/db_password` |
+| Serviço | `systemctl status ptag` e `journalctl -u ptag -f` |
+| Nginx | `/etc/nginx/sites-available/ptag`, com logs sem a query string |
+| Certificado | Let's Encrypt, renovado pelo `certbot.timer` |
+
+Para alterar uma variável, edite `/etc/ptag/ptag.env` e execute `systemctl restart ptag`.
+
+### Atualizar a produção
+
+Na raiz do projeto, com a chave SSH `~/.ssh/ptag_digitalocean_ed25519`, Go, Node.js/npm e a CLI `migrate` instalados, execute:
+
+```sh
+scripts/deploy.sh
+```
+
+O script executa, nesta ordem:
+
+1. `npm ci`, `npm run build` e `go test ./...`. Use `SKIP_TESTS=1` para pular os testes.
+2. A compilação do binário para `linux/amd64`.
+3. O envio do binário, dos estáticos e das migrações para `/opt/ptag/.next`.
+4. As migrações pendentes, aplicadas por um túnel SSH até o PostgreSQL do servidor. A senha não aparece na saída.
+5. A troca da versão, mantendo a anterior em `/opt/ptag/.prev`, e o reinício do serviço.
+6. Uma verificação de `https://ptag.wevb.com.br/`. Se a resposta não for 200, o script restaura o binário e os estáticos anteriores e mostra o log do serviço. As migrações não são revertidas: se for preciso, use `migrate ... down 1` pelo mesmo túnel.
+
+Faça o commit antes de publicar. Com alterações pendentes, a versão registrada recebe o sufixo `-dirty`. Para usar outro servidor ou outra chave, defina `DEPLOY_HOST`, `DEPLOY_KEY` ou `DEPLOY_DOMAIN`.
+
+Para voltar manualmente à versão anterior no servidor:
+
+```sh
+cd /opt/ptag && cp -p .prev/ptag ptag && rm -rf src/internal/web/static && cp -r .prev/src/internal/web/static src/internal/web/static && systemctl restart ptag
+```
+
 ### Proxy HTTPS e segurança
 
 Em produção, defina `TRUSTED_PROXY_IP` com o IP do único proxy que se conecta diretamente ao Go. O servidor HTTP deve ficar acessível apenas ao proxy. Para um Nginx na mesma máquina, com o Go em `127.0.0.1:8080`, use `TRUSTED_PROXY_IP=127.0.0.1`. No bloco HTTPS com `server_name ptag.wevb.com.br;`, sobrescreva os cabeçalhos recebidos do cliente.
