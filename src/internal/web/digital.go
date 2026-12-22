@@ -149,13 +149,14 @@ func (d Digital) Register(e *echo.Echo) {
 		if err != nil {
 			return err
 		}
-		inventory := summarize(items)
+		var summary inventory
 		screen := "list"
 		if c.QueryParam("aba") == "retiradas" {
 			screen = "inventory"
-			items = inventory.Loans
+			summary = summarizeLoans(items)
+			items = summary.Loans
 		}
-		return account(c, accountView{Screen: screen, Inventory: inventory, Admin: allowed, Plan: plan, Items: items, RequestID: rand.Text()})
+		return account(c, accountView{Screen: screen, Inventory: summary, Admin: allowed, Plan: plan, Items: items, RequestID: rand.Text()})
 	})
 	private.POST("/nova", func(c echo.Context) error {
 		id, err := d.Tags.Manager.IssueQR(c.Request().Context(), owner(c), c.FormValue("modelo"), c.FormValue("pedido"))

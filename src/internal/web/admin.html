@@ -7,7 +7,7 @@
     <div class="admin-stats">
       <a href="/admin/clientes"><span>Clientes</span><strong>{{.Metrics.Customers}}</strong>{{.Metrics.Free}} no gratuito</a>
       <a href="/admin/clientes?plano=pessoal"><span>Plano Pessoal</span><strong>{{.Metrics.Personal}}</strong>Contas ativas</a>
-      <a class="admin-warn" href="/admin/clientes?plano=vencendo"><span>Vencendo</span><strong>{{.Metrics.Expiring}}</strong>Nos próximos 7 dias</a>
+      <a class="admin-warn" href="/admin/assinaturas"><span>Pedidos Pix</span><strong>{{.Metrics.OpenPix}}</strong>Em aberto</a>
       <div><span>Tags emitidas</span><strong>{{.Metrics.Tags}}</strong>{{.Metrics.Reads}} leituras registradas</div>
       <a class="admin-revenue" href="/admin/pagamentos"><span>Recebido no mês</span><strong>{{brl .Metrics.Revenue}}</strong>{{.Metrics.Payers}} clientes com pagamento</a>
     </div>
@@ -15,7 +15,7 @@
     <div class="admin-panel follow-up">
       <a href="/admin/assinaturas">
         <span class="counter">{{.Metrics.ReportedPix}}</span>
-        <span><strong>Pix para conferir</strong>Pagamentos informados pelos clientes · {{.Metrics.OpenPix}} pedidos em aberto no total</span>
+        <span><strong>Pix para conferir</strong>Pagamentos informados pelos clientes</span>
         <span aria-hidden="true">→</span>
       </a>
       <a href="/admin/clientes?plano=vencendo">

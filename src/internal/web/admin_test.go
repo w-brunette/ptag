@@ -85,6 +85,10 @@ func TestAdminPostgres(t *testing.T) {
 	}
 	path := "/admin/clientes/" + id
 	request(session, "/admin", nil, 403)
+	request(session, "/admin/clientes", nil, 403)
+	if !strings.Contains(get("/admin/clientes"), customer) || strings.Contains(get("/admin"), customer) {
+		t.Fatal("lista e visão geral devem ser separadas")
+	}
 	request(session, path, nil, 403)
 	request(session, path+"/plano", url.Values{}, 403)
 	request(session, path+"/pagamentos", url.Values{}, 403)
@@ -200,6 +204,9 @@ func TestAdminPostgres(t *testing.T) {
 		update.Set("pedido", order.Txid)
 		update.Set("acao", "informar")
 		request(session, checkout, update, 303)
+		if !strings.Contains(get("/admin"), `<span class="counter">1</span>`) {
+			t.Fatal("Pix informado ausente do resumo")
+		}
 		if !strings.Contains(get("/admin/assinaturas"), order.Txid) || !strings.Contains(request(session, checkout, nil, 200), "Não pague novamente") {
 			t.Fatal("status do pedido")
 		}
@@ -209,6 +216,9 @@ func TestAdminPostgres(t *testing.T) {
 		confirm := url.Values{"pedido": {order.Txid}, "referencia": {"PIX-01"}, "data": {today}}
 		request(session, path+"/pix", confirm, 403)
 		request(operatorSession, path+"/pix", confirm, 303)
+		if !strings.Contains(get("/admin"), `<span class="counter">0</span>`) {
+			t.Fatal("Pix confirmado ainda pendente")
+		}
 		request(operatorSession, path+"/pix", confirm, 409)
 		plan, err := tags.New(db).Manager.Plan(ctx, id)
 		if err != nil || !plan.Active || !strings.Contains(get("/admin/pagamentos"), "R$ 99,90 recebidos") {

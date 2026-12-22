@@ -43,11 +43,16 @@ Confira o recebedor e o valor no aplicativo bancário antes de divulgar a cobran
 
 Em **Administração → Pedidos Pix**, confira o crédito no extrato, o valor e o identificador do pedido (txid). Informe o identificador bancário único e a data. A confirmação registra o pagamento, atualiza a vigência e agenda os avisos em uma transação. Não registre o mesmo Pix também em Pagamentos. Uma nova assinatura inclui o restante do dia da confirmação e um ou doze meses a partir da próxima meia-noite UTC. Uma renovação antecipada soma o período ao vencimento atual. A anulação contábil não desfaz a vigência nem estorna o Pix.
 
+### Área do cliente
+
+Em **Minhas tags**, crie um QR Code ou use a busca por descrição, código ou responsável. A busca e os filtros funcionam no navegador. **Retiradas** reúne produtos e objetos pessoais, priorizando devoluções em atraso. **Assinatura** mostra o plano e o pedido Pix da conta.
+
 ### Painel administrativo
 
 Aplique as migrações até a versão 5 e configure `ADMIN_EMAIL` com um único endereço de sua confiança no ambiente do servidor. Reinicie a aplicação, entre com esse endereço pelo link de uso único e abra **Minhas tags → Painel administrativo** ou [acesse /admin localmente](http://127.0.0.1:8080/admin). Em produção, configure a variável separadamente. Vazia, ela desabilita as rotas. Quem tiver acesso a uma sessão ativa dessa conta terá acesso administrativo.
 
-- **Clientes** permite procurar e-mails, filtrar planos, consultar as tags emitidas e identificar vencimentos nos próximos sete dias. Para cadastrar alguém, use **Convidar cliente**. A conta só aparece depois que o destinatário confirmar o e-mail.
+- **Visão geral** resume as contas e os recebimentos. Em **Acompanhamento**, confira os avisos de Pix e as assinaturas que vencem nos próximos sete dias.
+- **Clientes** em `/admin/clientes` permite procurar e-mails, filtrar planos, consultar as tags emitidas e identificar vencimentos nos próximos sete dias. Para cadastrar alguém, use **Convidar cliente**. A conta só aparece depois que o destinatário confirmar o e-mail.
 - **Assinatura** permite ativar, renovar, alterar a data final ou cancelar o Pessoal. A validade termina às 00h UTC da data indicada. O cancelamento mantém os QR Codes. O histórico mostra o operador e as últimas 25 alterações realizadas pelo painel.
 - **Avisos** são opcionais. Ao marcar a opção, a fila envia uma confirmação da mudança e, para vigências superiores a sete dias, agenda um lembrete sete dias antes do fim. A fila ignora avisos substituídos por uma mudança mais recente.
 - **Pagamentos** registra recebimentos já conferidos fora do PTAG. Informe o valor em reais sem separador de milhar, a data, o meio e uma referência única. A anulação preserva o histórico e não efetua estorno. Registrar ou anular não altera o plano. Após registrar um pagamento, ajuste a vigência do cliente na mesma tela.

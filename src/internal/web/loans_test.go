@@ -112,6 +112,9 @@ func TestLoansPostgres(t *testing.T) {
 	if err := db.Exec("UPDATE tag_loans SET due_on=current_date-2").Error; err != nil {
 		t.Fatal(err)
 	}
+	if body := call(session, "/minhas?aba=retiradas", nil, 200).Body.String(); !strings.Contains(body, "Em atraso · Com Ana Silva") || !strings.Contains(body, "1 em atraso") {
+		t.Fatal("retirada ausente na aba Retiradas")
+	}
 	if !strings.Contains(call(session, "/minhas", nil, 200).Body.String(), "Em atraso · Com Ana Silva") {
 		t.Fatal("atraso ausente")
 	}
@@ -170,5 +173,18 @@ func TestLoansPostgres(t *testing.T) {
 	call(session, path, url.Values{"acao": {"desativar"}}, 303)
 	if strings.Contains(call("", public, nil, 200).Body.String(), path) || !strings.Contains(call(session, path, nil, 200).Body.String(), "Ana Silva") {
 		t.Fatal("desativação incorreta")
+	}
+}
+
+func TestLoanOverview(t *testing.T) {
+	items := []tags.Item{
+		{Model: "pet"},
+		{Model: "outro", LoansEnabled: true},
+		{Model: "produto", Borrower: "João", LoansEnabled: true},
+		{Model: "produto", Borrower: "Ana", LoansEnabled: true, Overdue: true},
+	}
+	summary := summarizeLoans(items)
+	if len(summary.Loans) != 3 || summary.Borrowed != 2 || summary.Overdue != 1 || summary.Loans[0].Borrower != "Ana" || summary.Loans[1].Borrower != "João" || items[0].Model != "pet" {
+		t.Fatal(summary)
 	}
 }

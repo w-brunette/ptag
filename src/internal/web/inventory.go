@@ -1,8 +1,9 @@
 package web
 
 import (
-	"github.com/w-brunette/ptag/src/internal/tags"
 	"slices"
+
+	"github.com/w-brunette/ptag/src/internal/tags"
 )
 
 type inventory struct {
@@ -10,7 +11,7 @@ type inventory struct {
 	Borrowed, Overdue int
 }
 
-func summarize(items []tags.Item) inventory {
+func summarizeLoans(items []tags.Item) inventory {
 	var result inventory
 	for _, item := range items {
 		if item.Model != "produto" && item.Model != "outro" {

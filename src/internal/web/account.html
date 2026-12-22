@@ -37,27 +37,27 @@
         <a class="plan-link" href="/minhas/assinatura">{{if .Plan.Active}}Plano Pessoal · até {{.Plan.Until.UTC.Format "02/01/2006"}}{{else}}Plano gratuito · Conhecer o Pessoal{{end}} →</a>
       </div>
       <div class="create-tag">
-    <details class="panel"{{if not .Items}} open{{end}}>
-      <summary>{{if .Items}}+ Criar outro QR Code{{else}}Criar minha primeira tag{{end}}</summary>
-      <p>A nova tag ficará nesta conta, com perfil e histórico próprios. Emissão gratuita.</p>
-      <form method="post" action="/minhas/nova">
-        <input type="hidden" name="pedido" value="{{.RequestID}}">
-        <label>O que você quer identificar?
-          <select name="modelo" required>
-            {{range tagModels}}
-            <option value="{{.ID}}">{{.Label}}</option>
-            {{end}}
-          </select>
-        </label>
-        <button class="btn btn-primary">Criar e cadastrar</button>
-      </form>
-    </details>
+        <details class="panel"{{if not .Items}} open{{end}}>
+          <summary>{{if .Items}}Criar outro QR Code{{else}}Criar minha primeira tag{{end}}</summary>
+          <p>A nova tag ficará nesta conta, com perfil e histórico próprios. Emissão gratuita.</p>
+          <form method="post" action="/minhas/nova">
+            <input type="hidden" name="pedido" value="{{.RequestID}}">
+            <label>O que você quer identificar?
+              <select name="modelo" required>
+                {{range tagModels}}
+                <option value="{{.ID}}">{{.Label}}</option>
+                {{end}}
+              </select>
+            </label>
+            <button class="btn btn-primary">Criar e cadastrar</button>
+          </form>
+        </details>
       </div>
     {{else}}
       <small>Área do cliente</small><h1>Retiradas</h1>
       <p>Controle de produtos, equipamentos e objetos pessoais. As devoluções em atraso aparecem primeiro.</p>
       <div class="loan-totals">
-        <span>{{len .Items}} itens</span><span>{{.Inventory.Borrowed}} em uso</span>
+        <span>{{len .Items}} {{if eq (len .Items) 1}}item{{else}}itens{{end}}</span><span>{{.Inventory.Borrowed}} em uso</span>
         <span {{if .Inventory.Overdue}}class="attention"{{end}}>{{.Inventory.Overdue}} em atraso</span>
       </div>
     {{end}}
