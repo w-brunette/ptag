@@ -7,6 +7,7 @@ import (
 	"errors"
 	"html/template"
 	"net/http"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/w-brunette/ptag/src/internal/admin"
@@ -41,6 +42,8 @@ var page = template.Must(template.New("").Funcs(template.FuncMap{
 	"modelLabel": modelLabel,
 	"brl":        admin.BRL,
 	"loanTime":   loanTime,
+	"localDate":  func(t time.Time) string { return t.In(saoPaulo).Format("02/01/2006") },
+	"localTime":  func(t time.Time) string { return t.In(saoPaulo).Format("02/01/2006 às 15:04") },
 	"photo":      photoURL,
 	"json":       func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err },
 }).ParseFS(templates, "*.html"))

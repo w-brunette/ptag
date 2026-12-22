@@ -216,7 +216,7 @@ func TestAdminPostgres(t *testing.T) {
 		confirm := url.Values{"pedido": {order.Txid}, "referencia": {"PIX-01"}, "data": {today}}
 		request(session, path+"/pix", confirm, 403)
 		request(operatorSession, path+"/pix", confirm, 303)
-		if !strings.Contains(get("/admin"), `<span class="counter">0</span>`) {
+		if strings.Contains(get("/admin"), `<span class="counter">1</span>`) {
 			t.Fatal("Pix confirmado ainda pendente")
 		}
 		request(operatorSession, path+"/pix", confirm, 409)

@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   {{$private := or .Admin (eq .Account.Screen "list" "inventory" "subscription" "loans" "detail" "snapshot")}}
   <title>PTAG · {{if .Admin}}Administração{{else if $private}}Área do cliente{{else}}Identificação digital{{end}}</title>
-  <link rel="stylesheet" href="/static/app.css?v=areas1">
+  <link rel="stylesheet" href="/static/app.css?v=vigencia1">
   {{if .Profile.ReadingID}}<script src="/static/contact.js" defer></script>{{end}}
   {{if eq .Account.Screen "subscription"}}<script src="/static/pix.js" defer></script>{{end}}
   {{if eq .Account.Screen "list" "inventory"}}<script src="/static/inventory.js" defer></script>{{end}}

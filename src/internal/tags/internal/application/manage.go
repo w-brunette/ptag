@@ -31,8 +31,10 @@ type Event struct {
 	Reason   string
 }
 type Plan struct {
-	Active bool
-	Until  *time.Time
+	StartedAt *time.Time
+	DaysLeft  int
+	Active    bool
+	Until     *time.Time
 }
 type Options struct{ Lost, NotifyReads, AllowMessages bool }
 

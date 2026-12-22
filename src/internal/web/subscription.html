@@ -1,9 +1,8 @@
 {{define "subscription"}}
   <small>Assinatura da conta</small>
   <h1>Plano Pessoal</h1>
-  {{if .Plan.Active}}
-    <p class="notice">Ativo até {{.Plan.Until.UTC.Format "02/01/2006"}} às 00h UTC. Ao renovar, você mantém o tempo já pago.</p>
-  {{end}}
+  {{template "plan-validity" .}}
+  {{if .Plan.Active}}<p>Ao renovar antes do vencimento, o novo período começa quando o atual terminar.</p>{{end}}
   <p>Uma assinatura para todas as suas tags, inclusive as que você criar depois.</p>
   <ul>
     <li>Modo perdido com aviso no perfil público</li>
@@ -11,7 +10,7 @@
     <li>Até 12 mensagens privadas por tag ao mês com localização opcional</li>
   </ul>
   {{with .Checkout}}
-  <section class="panel">
+  <section id="renovar" class="panel">
     {{if .Order.Txid}}
       <h2>{{if eq .Order.Months 12}}Anual{{else}}Mensal{{end}} · {{brl .Order.AmountCents}}</h2>
       <small>Pedido {{.Order.Txid}}</small>
@@ -39,11 +38,11 @@
         </form>
       {{end}}
     {{else}}
-      <h2>{{if $.Plan.Active}}Renovar assinatura{{else}}Escolha o período{{end}}</h2>
+      <h2>{{if $.Plan.Until}}Renovar assinatura{{else}}Escolha o período{{end}}</h2>
       <form method="post" action="/minhas/assinatura">
         <label class="period"><input type="radio" name="periodo" value="mensal" checked> Mensal · {{brl monthly}}</label>
         <label class="period"><input type="radio" name="periodo" value="anual"> Anual · {{brl annual}} <small>Economize {{brl savings}} por ano</small></label>
-        <button class="btn btn-primary" name="acao" value="assinar"{{if not .Enabled}} disabled aria-describedby="pix-unavailable"{{end}}>Gerar QR Code Pix</button>
+        <button class="btn btn-primary" name="acao" value="assinar"{{if not .Enabled}} disabled aria-describedby="pix-unavailable"{{end}}>{{if $.Plan.Until}}Renovar com Pix{{else}}Gerar QR Code Pix{{end}}</button>
         {{if not .Enabled}}<p id="pix-unavailable" role="status" class="notice">Pagamento via Pix indisponível. A PTAG ainda não habilitou o recebimento. Seu plano atual continua disponível.</p>{{end}}
       </form>
     {{end}}
@@ -52,4 +51,27 @@
   {{end}}
   <p>Ao vencer, seus QR Codes e históricos continuam disponíveis no plano gratuito.</p>
   <a href="/minhas">{{if or .Plan.Active .Checkout.Order.Txid}}Voltar às minhas tags{{else}}Continuar gratuitamente{{end}}</a>
+{{end}}
+
+{{define "plan-validity"}}
+  {{if .Plan.Until}}
+    <section class="validity{{if not .Plan.Active}} expired{{else if le .Plan.DaysLeft 7}} ending{{end}}" aria-label="Vigência do plano">
+      <div>
+        {{if .Plan.Active}}
+          <strong>Plano Pessoal · {{if eq .Plan.DaysLeft 0}}Vence hoje{{else if eq .Plan.DaysLeft 1}}Vence amanhã{{else}}Faltam {{.Plan.DaysLeft}} dias{{end}}</strong>
+          <p>{{with .Plan.StartedAt}}Ativo desde {{localDate .}} · {{end}}Válido até {{localTime .Plan.Until}} (Brasília)</p>
+        {{else}}
+          <strong>Plano Pessoal vencido</strong>
+          <p>Venceu em {{localTime .Plan.Until}} (Brasília). Sua conta está no plano gratuito.</p>
+        {{end}}
+      </div>
+      {{if eq .Screen "list"}}
+        <a class="btn btn-primary" href="/minhas/assinatura#renovar">Renovar plano</a>
+      {{else if .Checkout.Order.Txid}}
+        <a href="#renovar">Ver pedido Pix</a>
+      {{else}}
+        <a href="#renovar">Escolher período</a>
+      {{end}}
+    </section>
+  {{end}}
 {{end}}

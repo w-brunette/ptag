@@ -9,7 +9,18 @@ import (
 
 func (r Repository) Plan(ctx context.Context, owner string) (application.Plan, error) {
 	var plan application.Plan
-	err := r.DB.WithContext(ctx).Raw(`SELECT personal_until AS until, coalesce(personal_until>now(),false) AS active FROM customers WHERE id=?`, owner).Scan(&plan).Error
+	// Use the database clock for both access and the calendar countdown. A renewal
+	// preserves the original activation date. Legacy grants may have no history.
+	err := r.DB.WithContext(ctx).Raw(`SELECT personal_until AS until,
+   coalesce(personal_until>now(),false) AS active,
+   greatest(0, (personal_until AT TIME ZONE 'America/Sao_Paulo')::date -
+               (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS days_left,
+   CASE WHEN personal_until = (SELECT new_until FROM plan_changes WHERE customer_id=c.id ORDER BY id DESC LIMIT 1)
+   THEN (SELECT changed_at FROM plan_changes WHERE customer_id=c.id
+         AND new_until IS NOT NULL AND (previous_until IS NULL OR previous_until <= changed_at)
+         ORDER BY id DESC LIMIT 1)
+   END AS started_at
+ FROM customers c WHERE id=?`, owner).Scan(&plan).Error
 	return plan, err
 }
 

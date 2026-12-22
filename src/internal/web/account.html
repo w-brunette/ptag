@@ -34,8 +34,9 @@
     {{if eq .Screen "list"}}
       <div class="inventory-heading">
         <div><small>Área do cliente</small><h1>Minhas tags</h1></div>
-        <a class="plan-link" href="/minhas/assinatura">{{if .Plan.Active}}Plano Pessoal · até {{.Plan.Until.UTC.Format "02/01/2006"}}{{else}}Plano gratuito · Conhecer o Pessoal{{end}} →</a>
+        {{if not .Plan.Until}}<a class="plan-link" href="/minhas/assinatura">Plano gratuito · Conhecer o Pessoal →</a>{{end}}
       </div>
+      {{template "plan-validity" .}}
       <div class="create-tag">
         <details class="panel"{{if not .Items}} open{{end}}>
           <summary>{{if .Items}}Criar outro QR Code{{else}}Criar minha primeira tag{{end}}</summary>

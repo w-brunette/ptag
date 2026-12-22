@@ -291,3 +291,17 @@ article.tag-profile {
   .section-links a { padding:.65rem .4rem; font-size:.8rem; }
   #tag-filter:not([hidden]) { gap:.6rem; }
 }
+
+.tag-editor .validity {
+  display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between;
+  padding:1.1rem 1.2rem; margin:0 0 1.25rem; border-radius:1rem;
+  background:#e3f5ee; color:#065748;
+  &.ending { background:#fff1d9; color:#78451d; }
+  &.expired { background:#fae9e5; color:#843728; }
+  strong { font-size:1.08rem; }
+  p { margin:.25rem 0 0; color:inherit; font-size:.94rem; }
+  a { font-weight:600; }
+  .btn { width:auto; margin:0; }
+  @media(max-width:500px) { .btn { width:100%; } }
+}
+#renovar { scroll-margin-top:1rem; }
