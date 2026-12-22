@@ -84,9 +84,12 @@ migrate -path migrations -database "$DATABASE_URL" version
 migrate create -ext sql -dir migrations -seq nome_da_alteracao
 ```
 
-Para reverter uma versão em um banco descartável, use `migrate -path migrations -database "$DATABASE_URL" down 1`. **Reverter a versão 1 remove as tags, revisões e leituras.**
+Para reverter uma versão em um banco descartável, use `migrate -path migrations -database "$DATABASE_URL" down 1`. **Reverter a versão 1 remove todas as seis tabelas da aplicação e seus dados.**
 
-Se o banco já recebeu o antigo `001_tags.sql` manualmente, confira se o esquema corresponde integralmente à versão 1 e se ainda não há versão registrada. Somente nesse caso, use `migrate -path migrations -database "$DATABASE_URL" force 1` uma vez antes de `up`. O comando apenas registra a versão, sem executar SQL de criação.
+A versão 1 (`initial`) reúne as antigas versões 1 (`tags`) e 2 (`digital`). Antes de executar `up` em um banco existente, confira a versão e o esquema.
+
+- Se o banco já recebeu as duas migrações antigas e o esquema corresponde ao de `initial`, execute `migrate -path migrations -database "$DATABASE_URL" force 1` uma vez. Esse comando só atualiza a versão registrada.
+- Se o banco recebeu apenas `tags` ou o antigo `001_tags.sql`, aplique primeiro o SQL da antiga `000002_digital.up.sql` usando a revisão anterior do projeto. Confira o esquema antes de registrar a versão 1.
 
 ## Verificar
 
