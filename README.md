@@ -9,9 +9,9 @@ Com o banco migrado e o servidor ativo, abra a [página inicial](http://127.0.0.
 1. Escolha pet, produto ou outro perfil e informe o e-mail. Use dados fictícios no teste local.
 2. Sem `SES_FROM` e sem `SMTP_ADDR`, abra o link privado impresso no terminal ou no console de depuração do VS Code. Ele é válido por 15 minutos e só pode ser usado uma vez. No primeiro acesso, preencha seu nome e clique em **Criar conta e continuar**. Para uma conta existente, confirme a emissão em **Criar QR Code**.
 3. Preencha o perfil, marque os campos públicos e selecione **Ver prévia da consulta** e **Publicar perfil**. O caminho avulso `/cadastro` continua sendo apenas uma demonstração.
-4. Baixe o PNG ou o PDF A4 com 12 cópias do mesmo QR Code. Imprima a 100% e teste com o celular. Abra o link público. Recarregue **Minhas tags** e abra o histórico da tag. Edite o perfil e consulte a revisão da primeira leitura para comparar.
+4. Baixe o PNG ou o PDF A4 com 12 cópias do mesmo QR Code. Imprima a 100% e teste com o celular. Abra o link público. Com o plano Pessoal ativo, recarregue **Minhas tags** e abra o histórico da tag. Edite o perfil e consulte a revisão da primeira leitura para comparar.
 5. Em **Minhas tags**, selecione **Criar outro QR Code** e escolha o modelo. O segundo perfil terá QR Code e histórico próprios na mesma conta.
-6. Use **Sair** e depois [Entrar ou criar conta](http://127.0.0.1:8080/entrar). Abra o link para acessar **Minhas tags** diretamente. No primeiro acesso, informe o nome para concluir o cadastro. Contas antigas podem adicionar o nome em **Minhas tags**. O nome aparece na navegação privada e na página inicial durante a sessão. A sessão dura 24 horas. Cada tag tem atalhos para **Histórico** e **Editar**.
+6. Use **Sair** e depois [Entrar ou criar conta](http://127.0.0.1:8080/entrar). Abra o link para acessar **Minhas tags** diretamente. No primeiro acesso, informe o nome para concluir o cadastro. Contas antigas podem adicionar o nome em **Minhas tags**. O nome aparece na navegação privada e na página inicial durante a sessão. A sessão dura 24 horas. O atalho **Histórico** abre a assinatura para contas gratuitas.
 
 ## Retiradas e devoluções
 
@@ -27,7 +27,7 @@ O prazo usa a data de Brasília. O atraso começa no dia seguinte ao prazo e apa
 
 ## Planos do piloto
 
-Ambos os planos permitem criar tags sem limite durante os testes. O gratuito inclui login sem senha, QR em PNG e PDF, edição, pausa e histórico. O Pessoal vale para todas as tags da conta e permite ativar alertas de leitura e mensagens privadas separadamente. O modo perdido liga ambos e exibe um aviso no perfil. Ao desligá-lo, voltam a valer as preferências individuais.
+Ambos os planos permitem criar tags sem limite durante os testes. O gratuito inclui login sem senha, QR em PNG e PDF, consulta, edição, pausa e controle de retiradas. O histórico de leituras e as revisões exigem o Pessoal ativo. O Pessoal vale para todas as tags da conta e permite ativar alertas de leitura e mensagens privadas separadamente. O modo perdido liga ambos e exibe um aviso no perfil. Ao desligá-lo, voltam a valer as preferências individuais.
 
 ### Assinatura por Pix manual
 
@@ -70,7 +70,7 @@ go run ./src/cmd/plano cliente@example.org 2028-01-01
 go run ./src/cmd/plano cliente@example.org gratuito
 ```
 
-O comando requer acesso de escrita ao banco e não cria clientes. Não há integração de pagamentos ou renovação automática. Depois da alteração, recarregue **Minhas tags**. No vencimento, todas as tags da conta perdem o modo perdido, os alertas e o acesso às mensagens privadas e localizações. Os QR Codes, a edição, as retiradas e o histórico de leituras continuam disponíveis. A reativação restaura as preferências e o acesso às mensagens anteriores.
+O comando requer acesso de escrita ao banco e não cria clientes. Não há integração de pagamentos ou renovação automática. Depois da alteração, recarregue **Minhas tags**. No vencimento, todas as tags da conta perdem o modo perdido, os alertas e o acesso às mensagens privadas e localizações. Os QR Codes, a edição e as retiradas continuam disponíveis. As leituras são preservadas e o acesso ao histórico retorna com a renovação. A reativação restaura as preferências e o acesso às mensagens anteriores.
 
 ### Conferir alertas e mensagens
 

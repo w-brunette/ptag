@@ -187,15 +187,16 @@ func TestPersonalPostgres(t *testing.T) {
 			t.Fatalf("recurso pago ainda disponível: %s", hidden)
 		}
 	}
-	if !strings.Contains(expired, "Histórico de leituras") || !strings.Contains(expired, "Renovar plano") {
-		t.Fatal("histórico ou renovação indisponível")
+	call(owner, base+"/revisoes/1", nil, 404)
+	if strings.Contains(expired, `id="historico"`) || strings.Contains(expired, "Ver revisão") || !strings.Contains(expired, "Renovar plano") {
+		t.Fatal("histórico exposto ou renovação indisponível")
 	}
 	ownerID, err := auth.Owner(ctx, owner)
 	if err != nil {
 		t.Fatal(err)
 	}
 	details, err := svc.Manager.Details(ctx, ownerID, id)
-	if err != nil || details.Plan.Active || details.Lost || details.NotifyReads || details.AllowMessages || len(details.Messages) != 0 {
+	if err != nil || details.Plan.Active || details.Lost || details.NotifyReads || details.AllowMessages || len(details.Messages) != 0 || len(details.History) != 0 {
 		t.Fatal("dados pagos disponíveis no servidor após o vencimento", err)
 	}
 	call(owner, base+"/preferencias", lost, 404)
@@ -206,7 +207,8 @@ func TestPersonalPostgres(t *testing.T) {
 	call(owner, base+"/etiquetas.pdf", nil, 200)
 	sql("UPDATE customers SET personal_until=now()+interval '1 month'")
 	restored := call(owner, base, nil, 200)
-	if !strings.Contains(restored, "recado secreto") || !strings.Contains(restored, "-23.50000") || !strings.Contains(restored, "12 de 12") {
+	call(owner, base+"/revisoes/1", nil, 200)
+	if !strings.Contains(restored, "Ver revisão 1") || !strings.Contains(restored, "recado secreto") || !strings.Contains(restored, "-23.50000") || !strings.Contains(restored, "12 de 12") {
 		t.Fatal("renovação não restaurou o acesso aos dados preservados")
 	}
 	read()

@@ -17,7 +17,7 @@ O lançamento oferece apenas QR Code digital. A escolha do perfil leva diretamen
 
 ## Piloto digital
 
-A emissão de tags é ilimitada durante os testes. Os dois planos incluem edição, histórico e download em PNG e PDF. O Pessoal é ativado manualmente por conta até uma data em UTC. Cada tag possui preferências de avisos de leitura e mensagens. O modo perdido exibe um aviso, recebe mensagens e ativa alertas. O visitante pode compartilhar sua localização ao enviar uma mensagem. Os preços, cotas de edição e pagamentos descritos para etapas comerciais futuras não se aplicam ao piloto.
+A emissão de tags é ilimitada durante os testes. Os dois planos incluem consulta, edição e download em PNG e PDF. Apenas o Pessoal ativo permite consultar o histórico de leituras e as revisões anteriores. O Pessoal é ativado manualmente por conta até uma data em UTC. Cada tag possui preferências de avisos de leitura e mensagens. O modo perdido exibe um aviso, recebe mensagens e ativa alertas. O visitante pode compartilhar sua localização ao enviar uma mensagem. Os preços, cotas de edição e pagamentos descritos para etapas comerciais futuras não se aplicam ao piloto.
 
 ## Controle de retirada
 

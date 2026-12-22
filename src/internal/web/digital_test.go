@@ -179,6 +179,16 @@ func TestDigitalPostgres(t *testing.T) {
 	if !strings.Contains(get(public, 200), "Segunda") {
 		t.Fatal("revisão atual")
 	}
+	get(base+"/revisoes/1", 404)
+	if body := get(base, 200); strings.Contains(body, `id="historico"`) || strings.Contains(body, "Ver revisão") {
+		t.Fatal("histórico liberado no gratuito")
+	}
+	if list := get("/minhas", 200); strings.Contains(list, "#historico") || !strings.Contains(list, `Histórico<svg class="paid-lock"`) {
+		t.Fatal("atalho de histórico sem bloqueio")
+	}
+	if err := tx.Exec("UPDATE customers SET personal_until=now()+interval '1 month' WHERE email='teste@example.org'").Error; err != nil {
+		t.Fatal(err)
+	}
 	if snap := get(base+"/revisoes/1", 200); !strings.Contains(snap, "Primeira") || strings.Contains(snap, "segredo") {
 		t.Fatal(snap)
 	}

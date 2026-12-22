@@ -51,7 +51,7 @@ func (r Repository) Details(ctx context.Context, owner, id string) (application.
 			return d, err
 		}
 	}
-	if err = r.personalDetails(ctx, owner, key, &d); err != nil {
+	if err = r.personalDetails(ctx, owner, key, &d); err != nil || !d.Plan.Active {
 		return d, err
 	}
 	err = r.DB.WithContext(ctx).Raw("SELECT read_at AS at,revision,reason FROM tag_readings WHERE tag_id=? ORDER BY read_at DESC LIMIT 100", key).Scan(&d.History).Error
@@ -62,7 +62,11 @@ func (r Repository) Snapshot(ctx context.Context, owner, id string, n int) (doma
 	if err != nil {
 		return domain.Revision{}, err
 	}
-	if n < 1 || n > item.Revision {
+	plan, err := r.Plan(ctx, owner)
+	if err != nil {
+		return domain.Revision{}, err
+	}
+	if !plan.Active || n < 1 || n > item.Revision {
 		return domain.Revision{}, application.ErrUnavailable
 	}
 	return r.Revision(ctx, key, n)

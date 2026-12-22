@@ -331,3 +331,9 @@ form[aria-busy="true"] button { cursor:progress; opacity:.7; }
   .workspace-actions:has(.greeting) { width:100%; }
   .workspace-actions .greeting { flex:1; margin-right:auto; }
 }
+
+.paid-lock { width:1em; height:1em; margin-left:.28em; vertical-align:-.1em; }
+.section-links:has(.paid-lock) {
+  justify-content:space-around;
+  a { padding-inline:.3rem; white-space:nowrap; }
+}

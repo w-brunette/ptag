@@ -5,6 +5,7 @@
   {{if .Plan.Active}}<p>Ao renovar antes do vencimento, o novo período começa quando o atual terminar.</p>{{end}}
   <p>Uma assinatura para todas as suas tags, inclusive as que você criar depois.</p>
   <ul>
+    <li>Histórico das últimas 100 leituras por tag e acesso às revisões consultadas</li>
     <li>Modo perdido com aviso no perfil público</li>
     <li>Alertas de leitura por e-mail</li>
     <li>Até 12 mensagens privadas por tag ao mês com localização opcional</li>
@@ -49,7 +50,7 @@
     <p>Ativação manual após conferência do Pix, com confirmação por e-mail. Sem renovação automática.</p>
   </section>
   {{end}}
-  <p>Ao vencer, seus QR Codes e o histórico de leituras continuam disponíveis. O acesso às mensagens e localizações fica suspenso até a renovação.</p>
+  <p>Ao vencer, seus QR Codes continuam funcionando e você pode editar as informações. O acesso ao histórico de leituras, às mensagens e às localizações fica suspenso até a renovação.</p>
   <a href="/minhas">{{if or .Plan.Active .Checkout.Order.Txid}}Voltar às minhas tags{{else}}Continuar gratuitamente{{end}}</a>
 {{end}}
 
@@ -66,7 +67,7 @@
         {{end}}
       </div>
       {{if eq .Screen "list"}}
-        <a class="btn btn-primary" href="/minhas/assinatura#renovar">Renovar plano</a>
+        <a class="btn btn-primary" href="/minhas/assinatura#renovar">Renovar plano{{if not .Plan.Active}}{{template "paid-lock"}}{{end}}</a>
       {{else if .Checkout.Order.Txid}}
         <a href="#renovar">Ver pedido Pix</a>
       {{else}}

@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   {{$private := or .Admin (eq .Account.Screen "list" "inventory" "subscription" "loans" "detail" "snapshot")}}
   <title>PTAG · {{if .Admin}}Administração{{else if $private}}Área do cliente{{else}}Identificação digital{{end}}</title>
-  <link rel="stylesheet" href="/static/app.css?v=nome1">
+  <link rel="stylesheet" href="/static/app.css?v=paid1">
   <script src="/static/loading.js" defer></script>
   {{if eq .Account.Screen "login"}}<script src="/static/login.js" defer></script>{{end}}
   {{if .Profile.ReadingID}}<script src="/static/contact.js" defer></script>{{end}}
@@ -35,12 +35,12 @@
     <div id="journey" hx-boost="true" hx-target="#journey" hx-swap="innerHTML show:window:top" aria-live="polite">{{template "journey" .}}</div>
     <section class="plans" aria-label="Planos">
       <article><h2>Gratuito</h2><strong>R$ 0</strong>
-        <p>Crie e edite tags, baixe QR Codes e etiquetas em PDF e acompanhe o histórico e as retiradas.</p>
+        <p>Crie, consulte e edite tags, baixe QR Codes e etiquetas em PDF e controle as retiradas.</p>
         <a href="#journey">Criar minha tag</a>
       </article>
       <article><h2>Pessoal</h2><strong>{{brl monthly}} por mês ou {{brl annual}} por ano</strong>
-        <p>Tudo do gratuito, mais modo perdido, alertas e até 12 mensagens privadas por tag ao mês, com localização opcional.</p>
-        <a href="/minhas/assinatura">Conhecer a assinatura</a>
+        <p>Tudo do gratuito, mais histórico de leituras, modo perdido, alertas e até 12 mensagens privadas por tag ao mês, com localização opcional.</p>
+        <a href="/minhas/assinatura">Conhecer a assinatura{{template "paid-lock"}}</a>
       </article>
     </section>
     <section id="ajuda">
@@ -48,7 +48,7 @@
       <details><summary>Como uso o QR Code?</summary><p>Depois de publicar o perfil, baixe o QR Code em Minhas tags. Você pode imprimi-lo e fixá-lo no item que quer identificar.</p></details>
       <details><summary>Como alguém consulta a tag?</summary><p>Basta apontar a câmera do celular para o QR Code. O perfil abre no navegador, sem aplicativo, senha ou pagamento para quem consulta.</p></details>
       <details><summary>Posso mudar os dados depois?</summary><p>Sim. Entre em Minhas tags e edite o perfil. O mesmo QR Code continua funcionando.</p></details>
-      <details><summary>Quanto custa?</summary><p>O plano gratuito inclui QR Codes, etiquetas em PDF, edição e histórico. Durante os testes, os dois planos permitem criar tags sem limite. O plano Pessoal acrescenta alertas por e-mail, modo perdido e mensagens com localização opcional. A ativação é manual.</p></details>
+      <details><summary>Quanto custa?</summary><p>O plano gratuito inclui QR Codes, etiquetas em PDF, consulta e edição. Durante os testes, os dois planos permitem criar tags sem limite. O plano Pessoal acrescenta histórico de leituras, alertas por e-mail, modo perdido e mensagens com localização opcional. A ativação é manual.</p></details>
     </section>
   {{else if .Editor}}
     {{template "editor" .}}
