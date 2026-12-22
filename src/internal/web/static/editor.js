@@ -115,7 +115,6 @@ document.querySelector('#edit').onclick = () => {
 
 const publish = document.querySelector('#publish');
 if (publish) publish.onclick = async () => {
-  publish.disabled = true;
   const error = document.querySelector('#error');
   error.textContent = '';
   const data = new FormData();
@@ -130,6 +129,8 @@ if (publish) publish.onclick = async () => {
   if (photo.files[0]) data.set('photo', photo.files[0]);
   data.set('keep', String(!thumbnail.hidden));
   const path = '/minhas/' + fields.dataset.id;
+  publish.disabled = true;
+  const finish = startLoading('Publicando…');
   try {
     const response = await fetch(path + '/editar', { method: 'POST', body: data });
     if (response.redirected) {
@@ -143,6 +144,7 @@ if (publish) publish.onclick = async () => {
   } catch {
     error.textContent = 'Verifique a conexão e tente novamente.';
   } finally {
+    finish();
     publish.disabled = false;
   }
 };

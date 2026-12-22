@@ -7,7 +7,8 @@
   <meta name="robots" content="noindex,nofollow">
   {{$private := or .Admin (eq .Account.Screen "list" "inventory" "subscription" "loans" "detail" "snapshot")}}
   <title>PTAG · {{if .Admin}}Administração{{else if $private}}Área do cliente{{else}}Identificação digital{{end}}</title>
-  <link rel="stylesheet" href="/static/app.css?v=vigencia1">
+  <link rel="stylesheet" href="/static/app.css?v=loading1">
+  <script src="/static/loading.js" defer></script>
   {{if .Profile.ReadingID}}<script src="/static/contact.js" defer></script>{{end}}
   {{if eq .Account.Screen "subscription"}}<script src="/static/pix.js" defer></script>{{end}}
   {{if eq .Account.Screen "list" "inventory"}}<script src="/static/inventory.js" defer></script>{{end}}
@@ -15,6 +16,7 @@
   {{if .Home}}<script src="/static/htmx.min.js" defer></script>{{end}}
 </head>
 <body>
+<div id="action-status" role="status" aria-live="polite" aria-atomic="true"></div>
 <header class="bar{{if $private}} workspace{{end}}">
   <a class="brand" href="/" aria-label="PTAG, início">
     <svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M3 9Q3 3 9 3H22L37 18Q40 21 37 24L24 37Q21 40 18 37L3 22Z"/><circle cx="13" cy="13" r="5" fill="white"/></svg>ptag
