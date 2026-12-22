@@ -15,7 +15,7 @@ Com o banco migrado e o servidor ativo, abra a [página inicial](http://127.0.0.
 
 ## Retiradas e devoluções
 
-Disponível nos dois planos do piloto para produtos, equipamentos e objetos pessoais. Aplique a migração 3 antes de iniciar o servidor. O controle começa desativado em cada tag.
+Disponível no plano Proteção ativo para produtos, equipamentos e objetos pessoais. Aplique a migração 3 antes de iniciar o servidor. O controle começa desativado em cada tag.
 
 1. Em **Minhas tags**, escolha **Configurar retiradas** e depois **Ativar controle de retirada**. Para retirar, o perfil deve estar publicado e ativo.
 2. Use o atalho **Disponível para retirada** em **Minhas tags** ou leia o QR Code e escolha **Retirada ou devolução**. Se precisar entrar, confirme o link de e-mail no mesmo navegador para voltar ao item.
@@ -27,7 +27,7 @@ O prazo usa a data de Brasília. O atraso começa no dia seguinte ao prazo e apa
 
 ## Planos do piloto
 
-Ambos os planos permitem criar tags sem limite durante os testes. O gratuito inclui login sem senha, QR em PNG e PDF, consulta, edição, pausa e controle de retiradas. O histórico de leituras e as revisões exigem o plano Proteção ativo. O plano Proteção vale para todas as tags da conta e permite ativar alertas de leitura e mensagens privadas separadamente. O modo perdido liga ambos e exibe um aviso no perfil. Ao desligá-lo, voltam a valer as preferências individuais.
+Ambos os planos permitem criar tags sem limite durante os testes. O gratuito inclui login sem senha, QR em PNG e PDF, consulta, edição e pausa. O controle de retiradas e devoluções, o histórico de leituras e as revisões exigem o plano Proteção ativo. O plano Proteção vale para todas as tags da conta e permite ativar alertas de leitura e mensagens privadas separadamente. O modo perdido liga ambos e exibe um aviso no perfil. Ao desligá-lo, voltam a valer as preferências individuais.
 
 ### Assinatura por Pix manual
 
@@ -70,7 +70,7 @@ go run ./src/cmd/plano cliente@example.org 2028-01-01
 go run ./src/cmd/plano cliente@example.org gratuito
 ```
 
-O comando requer acesso de escrita ao banco e não cria clientes. Não há integração de pagamentos ou renovação automática. Depois da alteração, recarregue **Minhas tags**. No vencimento, todas as tags da conta perdem o modo perdido, os alertas e o acesso às mensagens privadas e localizações. Os QR Codes, a edição e as retiradas continuam disponíveis. As leituras são preservadas e o acesso ao histórico retorna com a renovação. A reativação restaura as preferências e o acesso às mensagens anteriores.
+O comando requer acesso de escrita ao banco e não cria clientes. Não há integração de pagamentos ou renovação automática. Depois da alteração, recarregue **Minhas tags**. No vencimento, todas as tags da conta perdem o modo perdido, os alertas e o acesso às mensagens privadas e localizações. Os QR Codes e a edição continuam disponíveis. Retiradas em aberto e o histórico de devoluções ficam preservados, com acesso suspenso até a renovação. As leituras são preservadas e o acesso ao histórico retorna com a renovação. A reativação restaura as preferências e o acesso às mensagens anteriores.
 
 ### Conferir alertas e mensagens
 

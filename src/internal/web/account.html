@@ -110,9 +110,13 @@
           </div>
           <h2 class="tag-title"><a href="/minhas/{{.PublicID}}">{{or .Description "Perfil em branco"}}</a></h2>
           {{if or (eq .Model "produto") (eq .Model "outro")}}
+            {{if $.Plan.Active}}
             <a class="loan-status{{if .Overdue}} late{{end}}" href="/minhas/{{.PublicID}}/retiradas">
               {{if .Borrower}}{{if .Overdue}}Em atraso · {{end}}Com {{.Borrower}}{{else if not .LoansEnabled}}Configurar retiradas{{else if .LoanUnavailable}}Retiradas suspensas{{else}}Disponível para retirada{{end}} →
             </a>
+            {{else}}
+            <a class="loan-status" href="/minhas/assinatura">Retiradas e devoluções{{template "paid-lock"}}</a>
+            {{end}}
           {{end}}
           <div class="tag-actions">
             <a class="btn btn-outline-primary" href="/minhas/{{.PublicID}}">QR Code</a>
@@ -150,7 +154,11 @@
         <strong>{{or .Current.Description "Perfil em branco"}}</strong>
         {{if .Paused}}Em pausa{{else if .Revision}}Publicado · Revisão {{.Revision}}{{else}}Publique para ativar as consultas.{{end}}
         {{if or (eq .Model "produto") (eq .Model "outro")}}
+          {{if .Plan.Active}}
           <a class="btn btn-outline-primary" href="/minhas/{{.PublicID}}/retiradas">{{if .LoansEnabled}}Retiradas e devoluções{{else}}Configurar retiradas{{end}}</a>
+          {{else}}
+          <a class="btn btn-outline-primary" href="/minhas/assinatura">Retiradas e devoluções{{template "paid-lock"}}</a>
+          {{end}}
         {{end}}
         <img class="qr" src="/minhas/{{.PublicID}}/qr.png" alt="QR Code da tag">
         <a class="btn btn-primary" download href="/minhas/{{.PublicID}}/qr.png?download=1">Baixar QR Code em PNG</a>
@@ -174,7 +182,7 @@
       {{else if .Plan.Until}}
       <section id="preferencias" class="panel">
         <h2>Proteção da tag suspensa</h2>
-        <p>Seu plano venceu. O histórico de leituras, o modo perdido, os alertas e as mensagens privadas com localização ficam indisponíveis até a renovação.</p>
+        <p>Seu plano venceu. O controle de retiradas e devoluções, o histórico de leituras, o modo perdido, os alertas e as mensagens privadas com localização ficam indisponíveis até a renovação.</p>
         <a class="btn btn-primary" href="/minhas/assinatura#renovar">Renovar plano{{template "paid-lock"}}</a>
       </section>
       {{else}}

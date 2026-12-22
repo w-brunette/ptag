@@ -11,10 +11,10 @@ import (
 func (r Repository) List(ctx context.Context, owner string) ([]application.Item, error) {
 	var items []application.Item
 	err := r.DB.WithContext(ctx).Raw(`SELECT t.public_id,t.model,t.paused,t.current_revision AS revision,v.description,
- t.loans_enabled,(t.paused OR t.current_revision IS NULL OR t.access_until IS NULL OR t.access_until<=now()) AS loan_unavailable,
+ (t.loans_enabled AND c.personal_until>now()) AS loans_enabled,(t.paused OR t.current_revision IS NULL OR t.access_until IS NULL OR t.access_until<=now()) AS loan_unavailable,
  l.borrower,l.due_on < (now() AT TIME ZONE 'America/Sao_Paulo')::date AS overdue
- FROM tags t LEFT JOIN tag_revisions v ON (t.id,t.current_revision)=(v.tag_id,v.number)
- LEFT JOIN tag_loans l ON l.tag_id=t.id AND l.returned_at IS NULL
+ FROM tags t JOIN customers c ON c.id=t.customer_id LEFT JOIN tag_revisions v ON (t.id,t.current_revision)=(v.tag_id,v.number)
+ LEFT JOIN tag_loans l ON c.personal_until>now() AND l.tag_id=t.id AND l.returned_at IS NULL
  WHERE t.customer_id=? ORDER BY issued_at DESC`, owner).Scan(&items).Error
 	return items, err
 }
@@ -52,6 +52,7 @@ func (r Repository) Details(ctx context.Context, owner, id string) (application.
 		}
 	}
 	if err = r.personalDetails(ctx, owner, key, &d); err != nil || !d.Plan.Active {
+		d.LoansEnabled = false
 		return d, err
 	}
 	err = r.DB.WithContext(ctx).Raw("SELECT read_at AS at,revision,reason FROM tag_readings WHERE tag_id=? ORDER BY read_at DESC LIMIT 100", key).Scan(&d.History).Error

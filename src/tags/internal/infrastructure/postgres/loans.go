@@ -18,7 +18,8 @@ func ledgerForOwner(db *gorm.DB, owner, id string, lock bool) (string, applicati
 	}
 	query := `SELECT t.id,t.loans_enabled AS enabled,
  (NOT t.paused AND t.current_revision IS NOT NULL AND t.access_until>now()) AS available,v.description
- FROM tags t LEFT JOIN tag_revisions v ON (t.id,t.current_revision)=(v.tag_id,v.number)
+ FROM tags t JOIN customers c ON c.id=t.customer_id AND c.personal_until>now()
+ LEFT JOIN tag_revisions v ON (t.id,t.current_revision)=(v.tag_id,v.number)
  WHERE t.public_id=? AND t.customer_id=? AND t.model IN ('produto','outro')`
 	if lock {
 		query += " FOR UPDATE OF t"

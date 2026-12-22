@@ -13,7 +13,6 @@
         <li>Cadastro e edição de tags</li>
         <li>Consulta pública pelo celular</li>
         <li>QR Codes em PNG e etiquetas em PDF</li>
-        <li>Controle de retiradas e devoluções</li>
       </ul>
       {{if not .Plan.Active}}<a class="btn btn-outline-primary" href="/minhas">Continuar gratuitamente</a>{{end}}
     </article>
@@ -25,6 +24,7 @@
       <div class="plan-price"><strong>{{brl monthly}}</strong> <span>por mês ou {{brl annual}} por ano</span></div>
       <ul>
         <li>Tudo do plano gratuito</li>
+        <li>Controle de retiradas e devoluções</li>
         <li>Últimas 100 leituras por tag e revisões consultadas</li>
         <li>Modo perdido e alertas de leitura por e-mail</li>
         <li>Até 12 mensagens privadas por tag ao mês com localização opcional</li>
@@ -78,7 +78,7 @@
     <p>Ativação manual após conferência do Pix, com confirmação por e-mail. Sem renovação automática.</p>
   </section>
   {{end}}
-  {{if .Plan.Active}}<p>Ao vencer, seus QR Codes continuam funcionando e você pode editar as informações. O acesso ao histórico de leituras, às mensagens e às localizações fica suspenso até a renovação.</p>{{end}}
+  {{if .Plan.Active}}<p>Ao vencer, seus QR Codes continuam funcionando e você pode editar as informações. O acesso às retiradas e devoluções, ao histórico de leituras, às mensagens e às localizações fica suspenso até a renovação.</p>{{end}}
   {{if .Plan.Active}}<a href="/minhas">Voltar às minhas tags</a>{{end}}
 {{end}}
 

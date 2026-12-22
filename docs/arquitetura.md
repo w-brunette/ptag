@@ -37,7 +37,7 @@ No piloto, as consultas e edições digitais ficam liberadas sem Pix. O formulá
 
 ## Retiradas
 
-A migração `000003_loans` adiciona a opção por tag e a tabela `tag_loans`. Cada linha representa uma retirada e sua eventual devolução. O índice único parcial impede duas retiradas abertas da mesma tag. A transação verifica o titular, bloqueia a tag e compara a última movimentação com a versão do formulário. O QR Code não carrega dados de movimentação. O cookie temporário `ptag_loan` guarda apenas o identificador público para voltar ao item após o login. A autorização é conferida de novo em cada requisição.
+A migração `000003_loans` adiciona a opção por tag e a tabela `tag_loans`. Cada linha representa uma retirada e sua eventual devolução. O índice único parcial impede duas retiradas abertas da mesma tag. A transação verifica o titular e a vigência do plano Proteção, bloqueia a tag e compara a última movimentação com a versão do formulário. O QR Code não carrega dados de movimentação. O cookie temporário `ptag_loan` guarda apenas o identificador público para voltar ao item após o login. A autorização é conferida de novo em cada requisição.
 
 ## Mensagens e avisos
 

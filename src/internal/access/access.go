@@ -129,11 +129,14 @@ func (s Service) Confirm(ctx context.Context, code, name string) (session, publi
 	return
 }
 
-type Customer struct{ ID, DisplayName string }
+type Customer struct {
+	ID, DisplayName  string
+	ProtectionActive bool
+}
 
 func (s Service) Current(ctx context.Context, session string) (Customer, error) {
 	var customer Customer
-	err := s.DB.WithContext(ctx).Raw(`SELECT c.id,c.display_name FROM customer_sessions s JOIN customers c ON c.id=s.customer_id WHERE s.digest=? AND s.expires_at>now()`, digest(session)).Scan(&customer).Error
+	err := s.DB.WithContext(ctx).Raw(`SELECT c.id,c.display_name,coalesce(c.personal_until>now(),false) AS protection_active FROM customer_sessions s JOIN customers c ON c.id=s.customer_id WHERE s.digest=? AND s.expires_at>now()`, digest(session)).Scan(&customer).Error
 	if err == nil && customer.ID == "" {
 		err = ErrInvalid
 	}

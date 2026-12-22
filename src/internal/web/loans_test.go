@@ -64,6 +64,21 @@ func TestLoansPostgres(t *testing.T) {
 		return w
 	}
 	toggle := url.Values{"acao": {"ativar"}}
+	setPlan := func(active bool) {
+		t.Helper()
+		if err := db.Exec("UPDATE customers SET personal_until=CASE WHEN ? THEN now()+interval '1 month' ELSE now() END WHERE id=?", active, actor).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	call(session, path, nil, 404)
+	call(session, path, toggle, 404)
+	if w := call(session, "/minhas?aba=retiradas", nil, 303); w.Header().Get("Location") != "/minhas/assinatura" {
+		t.Fatal("aba gratuita não direcionou para a assinatura")
+	}
+	if html := call(session, "/minhas", nil, 200).Body.String(); strings.Contains(html, path) || !strings.Contains(html, `Retiradas e devoluções<svg class="paid-lock"`) {
+		t.Fatal("atalho de retirada gratuito sem bloqueio")
+	}
+	setPlan(true)
 	call(other, path, nil, 404)
 	call(other, path, toggle, 404)
 	call(other, "/minhas/"+pet+"/retiradas", toggle, 404)
@@ -126,6 +141,25 @@ func TestLoansPostgres(t *testing.T) {
 		t.Fatal("retirada ausente", err)
 	}
 	ret := url.Values{"acao": {"devolver"}, "versao": {strconv.FormatInt(ledger.LastID, 10)}}
+	setPlan(false)
+	call(session, path, nil, 404)
+	call(session, path, ret, 404)
+	call(session, path, take, 404)
+	call(session, path, url.Values{"acao": {"desativar"}}, 404)
+	if html := call("", public, nil, 200).Body.String(); strings.Contains(html, path) || !strings.Contains(html, "Furadeira") {
+		t.Fatal("atalho público ou consulta incorreta após vencimento")
+	}
+	if html := call(session, "/minhas", nil, 200).Body.String(); strings.Contains(html, "Ana Silva") || strings.Contains(html, path) {
+		t.Fatal("dados de retirada expostos após vencimento")
+	}
+	items, err := svc.Manager.List(ctx, actor)
+	if err != nil || len(items) != 1 || items[0].Borrower != "" || items[0].LoansEnabled || items[0].Overdue {
+		t.Fatal("retirada exposta na listagem", err)
+	}
+	setPlan(true)
+	if html := call(session, path, nil, 200).Body.String(); !strings.Contains(html, "Ana Silva") {
+		t.Fatal("retirada perdida após renovação")
+	}
 	call(other, path, ret, 404)
 	if err := svc.Manager.Pause(ctx, actor, id, true); err != nil {
 		t.Fatal(err)

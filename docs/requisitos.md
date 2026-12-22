@@ -21,7 +21,7 @@ A emissão de tags é ilimitada durante os testes. Os dois planos incluem consul
 
 ## Controle de retirada
 
-O titular pode ativar o controle por tag de produto ou objeto pessoal nos dois planos do piloto. Somente ele informa o nome do responsável pela retirada, o destino opcional e a data prevista opcional. Apenas uma retirada pode estar aberta por item. O nome informado não concede acesso. O perfil público oferece um atalho para a tela privada, sem divulgar a situação da retirada. A devolução permanece disponível na área privada mesmo se a tag for pausada. Para desativar o controle, o titular precisa concluir a devolução. A desativação mantém o histórico.
+O titular pode ativar o controle por tag de produto ou objeto pessoal com o plano Proteção ativo. Somente ele informa o nome do responsável pela retirada, o destino opcional e a data prevista opcional. Apenas uma retirada pode estar aberta por item. O nome informado não concede acesso. O perfil público oferece um atalho para a tela privada, sem divulgar a situação da retirada. Com o plano ativo, a devolução permanece disponível mesmo se a tag for pausada. Ao vencer, as movimentações ficam suspensas e os registros são preservados até a renovação. Para desativar o controle, o titular precisa concluir a devolução. A desativação mantém o histórico.
 
 ## Proposta futura de preços e serviços por tag
 

@@ -50,6 +50,7 @@ var page = template.Must(template.New("").Funcs(template.FuncMap{
 }).ParseFS(templates, "*.html"))
 
 type view struct {
+	ProtectionActive          bool
 	SignedIn                  bool
 	Admin                     *adminPage
 	ContactResult             string
@@ -64,6 +65,7 @@ type view struct {
 func render(c echo.Context, code int, name string, data view) error {
 	if customer, ok := c.Get("customer").(access.Customer); ok {
 		data.Account.DisplayName = customer.DisplayName
+		data.ProtectionActive = customer.ProtectionActive
 		data.SignedIn = true
 	}
 	var b bytes.Buffer

@@ -178,6 +178,9 @@ func (d Digital) Register(e *echo.Echo) {
 		var summary inventory
 		screen := "list"
 		if c.QueryParam("aba") == "retiradas" {
+			if !plan.Active {
+				return c.Redirect(http.StatusSeeOther, "/minhas/assinatura")
+			}
 			screen = "inventory"
 			summary = summarizeLoans(items)
 			items = summary.Loans
