@@ -15,7 +15,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/skip2/go-qrcode"
 	"github.com/w-brunette/ptag/src/internal/access"
-	"github.com/w-brunette/ptag/src/internal/tags"
+	"github.com/w-brunette/ptag/src/tags"
 )
 
 func TestLabelSheet(t *testing.T) {

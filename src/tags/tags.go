@@ -4,9 +4,9 @@ package tags
 import (
 	"context"
 
-	"github.com/w-brunette/ptag/src/internal/tags/internal/application"
-	"github.com/w-brunette/ptag/src/internal/tags/internal/domain"
-	"github.com/w-brunette/ptag/src/internal/tags/internal/infrastructure/postgres"
+	"github.com/w-brunette/ptag/src/tags/internal/application"
+	"github.com/w-brunette/ptag/src/tags/internal/domain"
+	"github.com/w-brunette/ptag/src/tags/internal/infrastructure/postgres"
 	"gorm.io/gorm"
 )
 

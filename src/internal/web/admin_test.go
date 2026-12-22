@@ -13,7 +13,7 @@ import (
 	"github.com/w-brunette/ptag/src/internal/access"
 	"github.com/w-brunette/ptag/src/internal/admin"
 	"github.com/w-brunette/ptag/src/internal/pix"
-	"github.com/w-brunette/ptag/src/internal/tags"
+	"github.com/w-brunette/ptag/src/tags"
 )
 
 func TestAdminPostgres(t *testing.T) {

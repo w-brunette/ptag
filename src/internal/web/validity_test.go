@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/w-brunette/ptag/src/internal/admin"
-	"github.com/w-brunette/ptag/src/internal/tags"
+	"github.com/w-brunette/ptag/src/tags"
 )
 
 func TestPlanValidity(t *testing.T) {

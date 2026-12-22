@@ -8,12 +8,12 @@ A PTAG usa um monólito modular, com um processo Go e um banco PostgreSQL. O pri
 | --- | --- |
 | `src/cmd/ptag` | Ler a configuração, abrir o banco, montar as dependências e iniciar ou encerrar o Echo. |
 | `src/internal/web` | Adaptar HTTP para os casos de uso e renderizar HTML completo ou fragmentos HTMX. |
-| `src/internal/tags` | Expor o serviço de consulta e os dados públicos para o restante do monólito. |
-| `src/internal/tags/internal/domain` | Decidir disponibilidade e visibilidade em Go puro. |
-| `src/internal/tags/internal/application` | Coordenar a leitura, definir a interface do repositório e retornar a projeção pública. |
-| `src/internal/tags/internal/infrastructure/postgres` | Implementar o repositório com GORM e PostgreSQL. |
+| `src/tags` | Expor o serviço de consulta e os dados públicos para o restante do monólito. |
+| `src/tags/internal/domain` | Decidir disponibilidade e visibilidade em Go puro. |
+| `src/tags/internal/application` | Coordenar a leitura, definir a interface do repositório e retornar a projeção pública. |
+| `src/tags/internal/infrastructure/postgres` | Implementar o repositório com GORM e PostgreSQL. |
 
-O segundo diretório `internal` restringe os imports dos pacotes internos de tags ao próprio módulo, inclusive dentro do monólito. O domínio independe do Echo e do GORM. A aplicação recebe o repositório por injeção de dependência. O pacote `tags` monta a implementação concreta.
+O diretório `src/tags/internal` restringe os imports dos pacotes internos de tags ao próprio módulo, inclusive dentro do monólito. O domínio independe do Echo e do GORM. A aplicação recebe o repositório por injeção de dependência. O pacote `tags` monta a implementação concreta.
 
 ## Consulta pública
 

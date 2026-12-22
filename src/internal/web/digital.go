@@ -19,7 +19,7 @@ import (
 	qrcode "github.com/skip2/go-qrcode"
 	"github.com/w-brunette/ptag/src/internal/access"
 	"github.com/w-brunette/ptag/src/internal/pix"
-	"github.com/w-brunette/ptag/src/internal/tags"
+	"github.com/w-brunette/ptag/src/tags"
 )
 
 type Digital struct {

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/w-brunette/ptag/src/internal/tags/internal/domain"
+	"github.com/w-brunette/ptag/src/tags/internal/domain"
 )
 
 var ErrUnavailable = errors.New("profile unavailable")

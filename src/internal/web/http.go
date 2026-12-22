@@ -12,7 +12,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/w-brunette/ptag/src/internal/access"
 	"github.com/w-brunette/ptag/src/internal/admin"
-	"github.com/w-brunette/ptag/src/internal/tags"
+	"github.com/w-brunette/ptag/src/tags"
 )
 
 //go:embed *.html

@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/w-brunette/ptag/src/internal/tags/internal/domain"
+	"github.com/w-brunette/ptag/src/tags/internal/domain"
 )
 
 var ErrConflict = errors.New("O perfil mudou. Reabra o cadastro para conferir a versão mais recente.")

@@ -17,7 +17,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/w-brunette/ptag/src/internal/access"
-	"github.com/w-brunette/ptag/src/internal/tags"
+	"github.com/w-brunette/ptag/src/tags"
 )
 
 func TestDigitalPostgres(t *testing.T) {

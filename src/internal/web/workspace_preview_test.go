@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/w-brunette/ptag/src/internal/admin"
-	"github.com/w-brunette/ptag/src/internal/tags"
+	"github.com/w-brunette/ptag/src/tags"
 )
 
 func TestWorkspaceNavigation(t *testing.T) {
