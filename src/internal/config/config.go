@@ -188,3 +188,12 @@ func secret(get func(string) string, key string) (string, error) {
 	}
 	return strings.TrimRight(string(data), "\r\n"), nil
 }
+
+// DatabaseURL is shared by administrative commands that do not serve HTTP.
+func DatabaseURL() (string, error) {
+	dsn, err := secret(os.Getenv, "DATABASE_URL")
+	if err == nil && strings.TrimSpace(dsn) == "" {
+		return "", errors.New("defina DATABASE_URL")
+	}
+	return dsn, err
+}

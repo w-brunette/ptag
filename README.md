@@ -1,17 +1,55 @@
 # PTAG
 
-Monólito modular em Go. O fluxo de QR Code digital permite emitir, publicar e editar uma tag sem cobrança durante os testes. A compra de NFC continua em simulação. Consulte os [requisitos](docs/requisitos.md) e a [arquitetura](docs/arquitetura.md).
+Monólito modular em Go. O fluxo de QR Code digital permite emitir, publicar e editar uma tag sem cobrança durante os testes. As etiquetas físicas NFC estão previstas para uma etapa futura. Consulte os [requisitos](docs/requisitos.md) e a [arquitetura](docs/arquitetura.md).
 
 ## Testar o QR Code
 
 Com o banco migrado e o servidor ativo, abra a [página inicial](http://127.0.0.1:8080/).
 
-1. Escolha pet, produto ou outro perfil, selecione QR Code e informe o e-mail. Use dados fictícios no teste local.
+1. Escolha pet, produto ou outro perfil e informe o e-mail. Use dados fictícios no teste local.
 2. Sem `SES_FROM` e sem `SMTP_ADDR`, abra o link privado impresso no terminal ou no console de depuração do VS Code. Ele é válido por 15 minutos e só pode ser usado uma vez. Clique em **Confirmar e continuar**.
 3. Preencha o perfil, marque os campos públicos e selecione **Ver prévia da consulta** e **Publicar perfil**. O caminho avulso `/cadastro` continua sendo apenas uma demonstração.
-4. Baixe o PNG ou abra o link público. Recarregue **Minhas tags** e abra o histórico da tag. Edite o perfil e consulte a revisão da primeira leitura para comparar.
+4. Baixe o PNG ou o PDF A4 com 12 cópias do mesmo QR Code. Imprima a 100% e teste com o celular. Abra o link público. Recarregue **Minhas tags** e abra o histórico da tag. Edite o perfil e consulte a revisão da primeira leitura para comparar.
 5. Em **Minhas tags**, selecione **Criar outro QR Code** e escolha o modelo. O segundo perfil terá QR Code e histórico próprios na mesma conta.
 6. Use **Sair** e depois [Entrar ou criar conta](http://127.0.0.1:8080/entrar). Confirme o link para acessar **Minhas tags**. Com um e-mail novo, a confirmação cria a conta e abre o formulário para criar a primeira tag. A sessão dura 24 horas. Cada tag tem atalhos para **Histórico** e **Editar**.
+
+## Retiradas e devoluções
+
+Disponível nos dois planos do piloto para produtos, equipamentos e objetos pessoais. Aplique a migração 3 antes de iniciar o servidor. O controle começa desativado em cada tag.
+
+1. Em **Minhas tags**, escolha **Configurar retiradas** e depois **Ativar controle de retirada**. Para retirar, o perfil deve estar publicado e ativo.
+2. Use o atalho **Disponível para retirada** em **Minhas tags** ou leia o QR Code e escolha **Retirada ou devolução**. Se precisar entrar, confirme o link de e-mail no mesmo navegador para voltar ao item.
+3. Informe quem levou o item e, se desejar, o destino e a previsão de devolução. Clique em **Registrar retirada**. Só o titular da tag pode registrar ou consultar esses dados. A pessoa informada não precisa de conta.
+4. Abra a movimentação e clique em **Confirmar devolução** quando receber o item. Mesmo com a tag pausada, o titular pode concluir a devolução em **Minhas tags**.
+5. Para desativar o controle, encerre a retirada e abra **Configurações** na tela do item. O histórico fica disponível ao titular.
+
+O prazo usa a data de Brasília. O atraso começa no dia seguinte ao prazo e aparece em **Minhas tags**. A leitura do QR Code por si só não altera a posse. As cópias impressas do mesmo código identificam uma única unidade física.
+
+## Planos do piloto
+
+Ambos os planos permitem criar tags sem limite durante os testes. O gratuito inclui login sem senha, QR em PNG e PDF, edição, pausa e histórico. O Pessoal vale para todas as tags da conta e permite ativar alertas de leitura e mensagens privadas separadamente. O modo perdido liga ambos e exibe um aviso no perfil. Ao desligá-lo, voltam a valer as preferências individuais.
+
+### Ativação manual
+
+Com o ambiente carregado, a migração 2 aplicada e o e-mail já confirmado, execute na raiz do repositório. Substitua o e-mail e escolha uma data futura. A data representa o primeiro dia fora do plano, às 00h UTC.
+
+```sh
+# Ativar ou renovar até o início da data indicada
+go run ./src/cmd/plano cliente@example.org 2028-01-01
+
+# Para encerrar antecipadamente, use este comando separadamente
+go run ./src/cmd/plano cliente@example.org gratuito
+```
+
+O comando requer acesso de escrita ao banco e não cria clientes. Não há integração de pagamentos ou renovação automática. Depois da alteração, recarregue **Minhas tags**. Ao vencer, o QR permanece utilizável e o histórico privado fica disponível. Preferências salvas voltam a valer quando o plano é reativado.
+
+### Conferir alertas e mensagens
+
+1. Abra a tag publicada em **Minhas tags**, marque **Modo perdido** e salve. A tag deve estar ativa.
+2. Abra o perfil público em outra janela. O formulário aceita uma mensagem por leitura durante 30 minutos, com até 1.000 caracteres. Cada tag recebe até 12 mensagens por mês civil em UTC. O limite por IP é de cinco tentativas por minuto.
+3. Para compartilhar coordenadas, marque a opção de localização e autorize o navegador em HTTPS ou localhost. Desmarcar remove as coordenadas. Também é possível enviar somente texto. As mensagens são de mão única. O visitante pode incluir um meio de contato.
+4. Volte ao detalhe da tag e confira **Mensagens privadas**. O e-mail de aviso leva à área privada. Coordenadas e texto ficam no banco. Abrir o mapa compartilha as coordenadas com o OpenStreetMap. Para testes, use dados fictícios.
+5. A fila agrupa avisos por tipo e tag por cinco minutos. O servidor verifica a fila a cada cinco segundos quando ocioso. Sem SES ou SMTP, o modo local escreve os avisos no terminal.
 
 ## Configuração por ambiente
 
@@ -132,11 +170,11 @@ migrate -path migrations -database "$DATABASE_URL" version
 migrate create -ext sql -dir migrations -seq nome_da_alteracao
 ```
 
-Para reverter uma versão em um banco descartável, use `migrate -path migrations -database "$DATABASE_URL" down 1`. **Reverter a versão 1 remove todas as seis tabelas da aplicação e seus dados.**
+Para reverter uma versão em um banco descartável, use `migrate -path migrations -database "$DATABASE_URL" down 1`. **Reverter a versão 3 apaga o histórico de retiradas e devoluções. Reverter a versão 2 remove mensagens, avisos, preferências e vigências. Reverter a versão 1 remove todas as seis tabelas da aplicação e seus dados.**
 
 A versão 1 (`initial`) reúne as antigas versões 1 (`tags`) e 2 (`digital`). Antes de executar `up` em um banco existente, confira a versão e o esquema.
 
-- Se o banco já recebeu as duas migrações antigas e o esquema corresponde ao de `initial`, execute `migrate -path migrations -database "$DATABASE_URL" force 1` uma vez. Esse comando só atualiza a versão registrada.
+- Se o banco já recebeu as duas migrações antigas e o esquema corresponde ao de `initial` (sem `customers.personal_until`), execute `migrate -path migrations -database "$DATABASE_URL" force 1` uma vez. Esse comando só atualiza a versão registrada.
 - Se o banco recebeu apenas `tags` ou o antigo `001_tags.sql`, aplique primeiro o SQL da antiga `000002_digital.up.sql` usando a revisão anterior do projeto. Confira o esquema antes de registrar a versão 1.
 
 ## Verificar

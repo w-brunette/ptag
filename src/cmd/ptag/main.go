@@ -33,9 +33,9 @@ func run() error {
 		return err
 	}
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: cfg.LogLevel})))
-	delivery := access.Mailer(cfg.PublicURL, cfg.SMTP)
+	delivery := access.Mailer(cfg.SMTP)
 	if cfg.SESFrom != "" {
-		delivery, err = access.SES(context.Background(), cfg.PublicURL, cfg.SESFrom)
+		delivery, err = access.SES(context.Background(), cfg.SESFrom)
 		if err != nil {
 			return err
 		}
@@ -66,11 +66,13 @@ func run() error {
 	digital := web.Digital{
 		Origin: cfg.PublicURL, Tags: service,
 		Local:  cfg.SESFrom == "" && cfg.SMTP.Addr == "",
-		Access: access.Service{DB: db, Deliver: delivery},
+		Access: access.Service{DB: db, Deliver: delivery.Links(cfg.PublicURL)},
 	}
 	digital.Register(e)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	alerts := access.Alerts{DB: db, Origin: cfg.PublicURL, Send: delivery}
+	go alerts.Run(ctx)
 	done := make(chan error, 1)
 	go func() { done <- e.Start(cfg.HTTPAddr) }()
 	select {

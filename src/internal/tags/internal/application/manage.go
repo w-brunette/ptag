@@ -5,13 +5,22 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"github.com/w-brunette/ptag/src/internal/tags/internal/domain"
+	"math"
+	"regexp"
+	"strings"
 	"time"
+	"unicode/utf8"
+
+	"github.com/w-brunette/ptag/src/internal/tags/internal/domain"
 )
 
 var ErrConflict = errors.New("O perfil mudou. Reabra o cadastro para conferir a versão mais recente.")
 
 type Item struct {
+	LoanUnavailable              bool
+	LoansEnabled                 bool
+	Borrower                     string
+	Overdue                      bool
 	PublicID, Model, Description string
 	Revision                     int
 	Paused                       bool
@@ -21,7 +30,30 @@ type Event struct {
 	Revision int
 	Reason   string
 }
+type Plan struct {
+	Active bool
+	Until  *time.Time
+}
+type Options struct{ Lost, NotifyReads, AllowMessages bool }
+
+const MonthlyMessages = 12
+
+type Quota struct {
+	Remaining int
+	Renews    time.Time
+}
+type Message struct {
+	Revision            int
+	ReadAt              time.Time
+	Body                string
+	SentAt              time.Time
+	Latitude, Longitude string
+}
 type Details struct {
+	Options
+	Plan     Plan
+	Quota    Quota
+	Messages []Message
 	Item
 	Current domain.Revision
 	History []Event
@@ -32,6 +64,11 @@ type Edit struct {
 	KeepPhoto bool
 }
 type OwnerRepository interface {
+	Ledger(context.Context, string, string) (Ledger, error)
+	ApplyMovement(context.Context, string, string, Movement) error
+	Plan(context.Context, string) (Plan, error)
+	Configure(context.Context, string, string, Options) error
+	SaveMessage(context.Context, string, string, string, *float64, *float64) error
 	CreateQR(context.Context, string, string, string) (string, error)
 	List(context.Context, string) ([]Item, error)
 	Details(context.Context, string, string) (Details, error)
@@ -55,4 +92,20 @@ func (m Manager) IssueQR(ctx context.Context, owner, model, request string) (str
 	}
 	sum := sha256.Sum256([]byte(owner + ":" + model + ":" + request))
 	return m.CreateQR(ctx, owner, model, hex.EncodeToString(sum[:16]))
+}
+
+var UUID = regexp.MustCompile("(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
+
+func (m Manager) Contact(ctx context.Context, publicID, reading, body string, lat, lon *float64) error {
+	body = strings.TrimSpace(body)
+	if body == "" || !utf8.ValidString(body) || utf8.RuneCountInString(body) > 1000 || strings.ContainsRune(body, 0) {
+		return domain.ErrInvalid
+	}
+	if (lat == nil) != (lon == nil) || lat != nil && (math.IsNaN(*lat) || math.IsNaN(*lon) || math.Abs(*lat) > 90 || math.Abs(*lon) > 180) {
+		return domain.ErrInvalid
+	}
+	if !UUID.MatchString(reading) || !UUID.MatchString(publicID) {
+		return ErrUnavailable
+	}
+	return m.SaveMessage(ctx, publicID, reading, body, lat, lon)
 }

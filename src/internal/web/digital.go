@@ -28,6 +28,10 @@ type Digital struct {
 	Local  bool
 }
 type accountView struct {
+	Ledger                                       tags.Ledger
+	Movement                                     tags.Movement
+	Today                                        string
+	Plan                                         tags.Plan
 	Screen, Code, URL, Message, RequestID, Email string
 	Local                                        bool
 	Items                                        []tags.Item
@@ -101,11 +105,11 @@ func (d Digital) Register(e *echo.Echo) {
 		return func(c echo.Context) error {
 			cookie, err := c.Cookie("ptag_session")
 			if err != nil {
-				return c.Redirect(303, "/entrar")
+				return d.loanLogin(c)
 			}
 			owner, err := d.Access.Owner(c.Request().Context(), cookie.Value)
 			if errors.Is(err, access.ErrInvalid) {
-				return c.Redirect(303, "/entrar")
+				return d.loanLogin(c)
 			}
 			if err != nil {
 				return err
@@ -118,12 +122,18 @@ func (d Digital) Register(e *echo.Echo) {
 			return err
 		}
 	})
+	private.GET("/:id/retiradas", d.loans)
+	private.POST("/:id/retiradas", d.loans)
 	private.GET("", func(c echo.Context) error {
 		items, err := d.Tags.Manager.List(c.Request().Context(), owner(c))
 		if err != nil {
 			return err
 		}
-		return account(c, accountView{Screen: "list", Items: items, RequestID: rand.Text()})
+		plan, err := d.Tags.Manager.Plan(c.Request().Context(), owner(c))
+		if err != nil {
+			return err
+		}
+		return account(c, accountView{Screen: "list", Plan: plan, Items: items, RequestID: rand.Text()})
 	})
 	private.POST("/nova", func(c echo.Context) error {
 		id, err := d.Tags.Manager.IssueQR(c.Request().Context(), owner(c), c.FormValue("modelo"), c.FormValue("pedido"))
@@ -139,6 +149,14 @@ func (d Digital) Register(e *echo.Echo) {
 	private.GET("/:id/editar", d.details)
 	private.POST("/:id/editar", d.publish)
 	private.GET("/:id/qr.png", d.qr)
+	private.GET("/:id/etiquetas.pdf", d.qr)
+	private.POST("/:id/preferencias", func(c echo.Context) error {
+		o := tags.Options{Lost: c.FormValue("perdido") == "sim", NotifyReads: c.FormValue("alertas") == "sim", AllowMessages: c.FormValue("mensagens") == "sim"}
+		if err := d.Tags.Manager.Configure(c.Request().Context(), owner(c), c.Param("id"), o); err != nil {
+			return err
+		}
+		return c.Redirect(303, "/minhas/"+c.Param("id")+"#preferencias")
+	})
 	private.POST("/:id/pausa", func(c echo.Context) error {
 		if err := d.Tags.Manager.Pause(c.Request().Context(), owner(c), c.Param("id"), c.FormValue("pausa") == "sim"); err != nil {
 			return err
@@ -176,8 +194,12 @@ func (d Digital) confirm(c echo.Context) error {
 		return err
 	}
 	c.SetCookie(d.sessionCookie(session, 86400))
+	destination := d.loanDestination(c)
 	if id != "" {
 		return c.Redirect(303, "/minhas/"+id+"/editar")
+	}
+	if destination != "" {
+		return c.Redirect(303, destination)
 	}
 	return c.Redirect(303, "/minhas")
 }
@@ -198,6 +220,14 @@ func (d Digital) qr(c echo.Context) error {
 	png, err := qrcode.Encode(d.Origin+"/t/"+id, qrcode.Medium, 768)
 	if err != nil {
 		return err
+	}
+	if strings.HasSuffix(c.Path(), "/etiquetas.pdf") {
+		data, err := labelSheet(png, id)
+		if err != nil {
+			return err
+		}
+		c.Response().Header().Set("Content-Disposition", "attachment; filename=ptag-"+id+".pdf")
+		return c.Blob(200, "application/pdf", data)
 	}
 	if c.QueryParam("download") == "1" {
 		c.Response().Header().Set("Content-Disposition", "attachment; filename=ptag-"+id+".png")

@@ -13,9 +13,17 @@ A página inicial apresenta dois caminhos. Ambos usam o mesmo cadastro, a mesma 
 
 **Proposta para manter o cadastro flexível.** Cada caminho sugere um modelo de perfil. O cliente pode renomear, remover ou acrescentar campos e começar com um perfil em branco para qualquer outro uso. O modelo orienta o preenchimento. A contratação da rastreabilidade é opcional e separada da escolha do modelo.
 
-Para o lançamento, a proposta é oferecer uma tag por solicitação, em NFC ou QR Code, com um único plano de rastreabilidade disponível para qualquer tag.
+O lançamento oferece apenas QR Code digital. A escolha do perfil leva diretamente ao formulário de emissão. Os requisitos de etiquetas NFC, preços e envio físico abaixo ficam reservados para uma etapa futura.
 
-## Preços e serviços por tag
+## Piloto digital
+
+A emissão de tags é ilimitada durante os testes. Os dois planos incluem edição, histórico e download em PNG e PDF. O Pessoal é ativado manualmente por conta até uma data em UTC. Cada tag possui preferências de avisos de leitura e mensagens. O modo perdido exibe um aviso, recebe mensagens e ativa alertas. O visitante pode compartilhar sua localização ao enviar uma mensagem. Os preços, cotas de edição e pagamentos descritos para etapas comerciais futuras não se aplicam ao piloto.
+
+## Controle de retirada
+
+O titular pode ativar o controle por tag de produto ou objeto pessoal nos dois planos do piloto. Somente ele informa o nome do responsável pela retirada, o destino opcional e a data prevista opcional. Apenas uma retirada pode estar aberta por item. O nome informado não concede acesso. O perfil público oferece um atalho para a tela privada, sem divulgar a situação da retirada. A devolução permanece disponível na área privada mesmo se a tag for pausada. Para desativar o controle, o titular precisa concluir a devolução. A desativação mantém o histórico.
+
+## Proposta futura de preços e serviços por tag
 
 | Formato | Preço inicial | Entrega | Consultas públicas |
 | --- | --- | --- | --- |
@@ -32,19 +40,14 @@ Para o lançamento, a proposta é oferecer uma tag por solicitação, em NFC ou 
 
 ### Jornada do visitante
 
-Na página inicial, o visitante deve conseguir comparar as opções sem criar conta ou informar dados pessoais. A interface prioriza o uso pelo celular, mostra o progresso e apresenta uma decisão por etapa.
-
 1. **Escolher o uso.** Pet, produto ou perfil personalizado, com um exemplo do que será exibido.
-2. **Comparar os formatos.** Mostrar o preço da NFC, o frete à parte, os 12 meses incluídos e a mensalidade posterior. Distinguir emissão gratuita do QR Code e serviços pagos.
-3. **Revisar a escolha.** Apresentar formato, custos iniciais e recorrentes e edições incluídas. Permitir voltar mantendo o modelo escolhido.
+2. **Solicitar o QR Code.** Revisar o perfil escolhido e informar o e-mail para receber um link. A confirmação cria o QR Code. O cliente também pode emitir a tag diretamente em **Minhas tags** após entrar na conta.
 
-Após a revisão, o fluxo de contratação deve pedir somente o e-mail e, para NFC, o endereço de entrega. Exibir o total com frete antes de encaminhar ao Pix. A rastreabilidade é opcional e não deve vir pré-selecionada.
+### 1. Obter a tag
 
-### 1. Escolher o formato e obter a tag
+Cada tag recebe um link público exclusivo.
 
-O cliente escolhe o formato e confirma o e-mail por um link antes do pagamento da NFC ou da emissão do QR Code. Se o link expirar, pode solicitar outro. Cada tag recebe um link público exclusivo.
-
-**Etiqueta NFC**
+**Etiqueta NFC (etapa futura)**
 
 1. O cliente informa o endereço de entrega e confere o valor da etiqueta e do frete antes de pagar via Pix.
 2. Após a confirmação do pagamento, o administrador grava o link público na etiqueta, confere a leitura e marca o pedido como **Liberado**.
@@ -100,9 +103,9 @@ Novos campos dinâmicos começam privados. A resposta pública deve omitir seus 
 
 O histórico registra relatos dos visitantes. A leitura por si só não confirma a identidade de quem abriu o link, a localização do item ou a realização de uma inspeção.
 
-**Cota mensal.** A cota pertence à tag e não reinicia a cada revisão. Apenas mensagens gravadas com sucesso consomem a cota. A área privada mostra o consumo e a próxima renovação. Após a 12ª mensagem, o formulário fica indisponível até o próximo ciclo, sem cobrança por excedente. Os dados públicos continuam acessíveis enquanto o serviço de consultas estiver ativo.
+**Cota mensal.** A cota pertence à tag e reinicia no primeiro dia de cada mês às 00h UTC. Alterar a revisão não reinicia a cota. Apenas mensagens gravadas com sucesso consomem a cota. A área privada mostra o consumo e a próxima renovação. Após a 12ª mensagem, o formulário fica indisponível até o próximo ciclo, sem cobrança por excedente. Os dados públicos continuam acessíveis enquanto o serviço de consultas estiver ativo.
 
-## Pagamentos via Pix
+## Pagamentos via Pix (etapa futura)
 
 Para a compra da etiqueta NFC e os serviços pagos dos dois formatos, a PTAG gera uma cobrança no [Checkout Integrado da InfinitePay](https://www.infinitepay.io/checkout) com identificador único e valor esperado. Ao receber uma notificação, o servidor [confirma a transação pela API](https://www.infinitepay.io/checkout-documentacao) em `/payment_check`. Confere aprovação, conta recebedora, pedido, meio de pagamento e valor antes de liberar a compra ou o serviço uma única vez. O retorno do navegador não comprova o pagamento.
 

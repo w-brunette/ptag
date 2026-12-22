@@ -1,0 +1,174 @@
+package web
+
+import (
+	"context"
+	"errors"
+	"net/http/httptest"
+	"net/netip"
+	"net/url"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/labstack/echo/v4"
+	"github.com/w-brunette/ptag/src/internal/access"
+	"github.com/w-brunette/ptag/src/internal/tags"
+)
+
+func TestLoansPostgres(t *testing.T) {
+	db := testPool(t)
+	ctx := context.Background()
+	const origin = "http://example.test"
+	var code string
+	auth := access.Service{DB: db, Deliver: func(_ context.Context, email, token string) error { code = token; return nil }}
+	login := func(email, model string) (string, string) {
+		if err := auth.Request(ctx, email, model); err != nil {
+			t.Fatal(err)
+		}
+		token, id, err := auth.Confirm(ctx, code)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return token, id
+	}
+	session, id := login("titular@example.org", "produto")
+	other, pet := login("outro@example.org", "pet")
+	actor, err := auth.Owner(ctx, session)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := tags.New(db)
+	e := echo.New()
+	e.Use(Security(origin, netip.Addr{}))
+	Register(e, svc)
+	Digital{Access: auth, Tags: svc, Origin: origin}.Register(e)
+	path := "/minhas/" + id + "/retiradas"
+	public := "/t/" + id
+	call := func(token, path string, form url.Values, want int) *httptest.ResponseRecorder {
+		t.Helper()
+		method := "GET"
+		if form != nil {
+			method = "POST"
+		}
+		req := httptest.NewRequest(method, origin+path, strings.NewReader(form.Encode()))
+		req.Header.Set("Origin", origin)
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		if token != "" {
+			req.Header.Set("Cookie", "ptag_session="+token)
+		}
+		w := httptest.NewRecorder()
+		e.ServeHTTP(w, req)
+		if w.Code != want {
+			t.Fatalf("%s %s: %d, esperado %d: %.300s", method, path, w.Code, want, w.Body.String())
+		}
+		return w
+	}
+	toggle := url.Values{"acao": {"ativar"}}
+	call(other, path, nil, 404)
+	call(other, path, toggle, 404)
+	call(other, "/minhas/"+pet+"/retiradas", toggle, 404)
+	call(session, path, toggle, 303)
+	take := url.Values{"acao": {"retirar"}, "versao": {"0"}, "responsavel": {"Ana Silva"}, "destino": {"Obra Alfa"}}
+	call(session, path, take, 409)
+	if err := db.Exec(`INSERT INTO tag_revisions(tag_id,number,description) SELECT id,1,'Furadeira' FROM tags WHERE public_id=?`, id).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("UPDATE tags SET current_revision=1,access_until=now()+interval '1 year' WHERE public_id=?", id).Error; err != nil {
+		t.Fatal(err)
+	}
+	w := call("", path, nil, 303)
+	if w.Header().Get("Location") != "/entrar" || len(w.Result().Cookies()) != 1 || w.Result().Cookies()[0].Value != id {
+		t.Fatal("login pelo QR")
+	}
+	if err := auth.Request(ctx, "titular@example.org", ""); err != nil {
+		t.Fatal(err)
+	}
+	confirm := httptest.NewRequest("POST", origin+"/confirmar", strings.NewReader("codigo="+code))
+	confirm.Header.Set("Origin", origin)
+	confirm.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	confirm.AddCookie(w.Result().Cookies()[0])
+	logged := httptest.NewRecorder()
+	e.ServeHTTP(logged, confirm)
+	if logged.Code != 303 || logged.Header().Get("Location") != path {
+		t.Fatal("não voltou ao item após confirmar o login")
+	}
+	if !strings.Contains(call(session, path, nil, 200).Body.String(), "Registrar retirada") {
+		t.Fatal("formulário ausente")
+	}
+	take.Set("prazo", "2000-01-01")
+	call(session, path, take, 422)
+	take.Set("prazo", "2099-01-01")
+	take.Set("responsavel", "  ")
+	call(session, path, take, 422)
+	take.Set("responsavel", "Ana Silva")
+	call(other, path, take, 404)
+	call(session, path, take, 303)
+	call(session, path, take, 409)
+	call(session, path, url.Values{"acao": {"desativar"}}, 409)
+	visible := call("", public, nil, 200).Body.String()
+	if !strings.Contains(visible, path) || strings.Contains(visible, "Ana Silva") || strings.Contains(visible, "Obra Alfa") {
+		t.Fatal("dados privados no QR ou atalho ausente")
+	}
+	if err := db.Exec("UPDATE tag_loans SET due_on=current_date-2").Error; err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(call(session, "/minhas", nil, 200).Body.String(), "Em atraso · Com Ana Silva") {
+		t.Fatal("atraso ausente")
+	}
+	if !strings.Contains(call(session, path, nil, 200).Body.String(), "Obra Alfa") {
+		t.Fatal("destino ausente")
+	}
+	ledger, err := svc.Manager.Ledger(ctx, actor, id)
+	if err != nil || ledger.Current == nil {
+		t.Fatal("retirada ausente", err)
+	}
+	ret := url.Values{"acao": {"devolver"}, "versao": {strconv.FormatInt(ledger.LastID, 10)}}
+	call(other, path, ret, 404)
+	if err := svc.Manager.Pause(ctx, actor, id, true); err != nil {
+		t.Fatal(err)
+	}
+	call(session, path, ret, 303)
+	call(session, path, ret, 409)
+	if !strings.Contains(call(session, path, nil, 200).Body.String(), "Devolução em") {
+		t.Fatal("histórico ausente")
+	}
+	if err := svc.Manager.Pause(ctx, actor, id, false); err != nil {
+		t.Fatal(err)
+	}
+	call(session, path, take, 409)
+	start := make(chan struct{})
+	results := make(chan error, 2)
+	for _, name := range []string{"Bia", "Carlos"} {
+		go func() {
+			<-start
+			results <- svc.Manager.Move(ctx, actor, id, tags.Movement{Action: "retirar", Borrower: name, LastID: ledger.LastID})
+		}()
+	}
+	close(start)
+	var success, conflict int
+	for range 2 {
+		err := <-results
+		switch {
+		case err == nil:
+			success++
+		case errors.Is(err, tags.ErrConflict):
+			conflict++
+		default:
+			t.Fatal(err)
+		}
+	}
+	if success != 1 || conflict != 1 {
+		t.Fatalf("sucesso %d conflitos %d", success, conflict)
+	}
+	call(session, path, ret, 409)
+	latest, err := svc.Manager.Ledger(ctx, actor, id)
+	if err != nil || latest.Current == nil || len(latest.History) != 1 {
+		t.Fatal("histórico inconsistente", err)
+	}
+	ret.Set("versao", strconv.FormatInt(latest.LastID, 10))
+	call(session, path, ret, 303)
+	call(session, path, url.Values{"acao": {"desativar"}}, 303)
+	if strings.Contains(call("", public, nil, 200).Body.String(), path) || !strings.Contains(call(session, path, nil, 200).Body.String(), "Ana Silva") {
+		t.Fatal("desativação incorreta")
+	}
+}

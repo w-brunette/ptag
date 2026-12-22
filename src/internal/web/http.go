@@ -14,12 +14,14 @@ import (
 
 //go:embed *.html
 var templates embed.FS
-var page = template.Must(template.New("").Funcs(template.FuncMap{"photo": photoURL, "json": func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }}).ParseFS(templates, "*.html"))
+var page = template.Must(template.New("").Funcs(template.FuncMap{"loanTime": loanTime, "photo": photoURL, "json": func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }}).ParseFS(templates, "*.html"))
 
 type view struct {
+	ContactResult             string
 	Account                   accountView
 	Home, Unavailable, Editor bool
-	Model, Format             string
+	Model                     string
+	NFCUnavailable            bool
 	Step                      int
 	Profile                   tags.Profile
 }
@@ -38,14 +40,12 @@ func Register(e *echo.Echo, service tags.Service) {
 		c.Response().Header().Set("Vary", "HX-Request")
 		q := c.QueryParams()
 		data := view{Home: true, Step: 1}
-		switch q.Get("modelo") {
-		case "pet", "produto", "outro":
-			data.Model = q.Get("modelo")
-			data.Step = 2
-			switch q.Get("formato") {
-			case "nfc", "qr":
-				data.Format = q.Get("formato")
-				data.Step = 3
+		data.NFCUnavailable = q.Get("formato") == "nfc"
+		if !data.NFCUnavailable {
+			switch model := q.Get("modelo"); model {
+			case "pet", "produto", "outro":
+				data.Model = model
+				data.Step = 2
 			}
 		}
 		name := "page.html"
@@ -58,6 +58,7 @@ func Register(e *echo.Echo, service tags.Service) {
 		c.Response().Header().Set("Cache-Control", "no-store")
 		return render(c, http.StatusOK, "page.html", view{Editor: true, Model: c.QueryParam("modelo")})
 	})
+	e.POST("/t/:id/mensagem", contact(service))
 	e.GET("/t/:id", func(c echo.Context) error {
 		c.Response().Header().Set("Cache-Control", "no-store")
 		c.Response().Header().Set("Referrer-Policy", "no-referrer")
@@ -67,6 +68,10 @@ func Register(e *echo.Echo, service tags.Service) {
 		}
 		if err != nil {
 			return err
+		}
+		if p.ReadingID != "" {
+			c.Response().Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)")
+			c.Response().Header().Set("Referrer-Policy", "strict-origin")
 		}
 		return render(c, 200, "page.html", view{Profile: p})
 	})

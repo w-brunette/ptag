@@ -22,7 +22,7 @@ func (f *fakeSES) SendEmail(ctx context.Context, in *sesv2.SendEmailInput, _ ...
 
 func TestSESDelivery(t *testing.T) {
 	f := &fakeSES{}
-	send := sesDelivery(f, "https://ptag.example", "acesso@example.org")
+	send := sesDelivery(f, "acesso@example.org").Links("https://ptag.example")
 	if err := send(context.Background(), "cliente@example.org", "abc"); err != nil {
 		t.Fatal(err)
 	}

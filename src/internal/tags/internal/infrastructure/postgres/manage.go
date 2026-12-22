@@ -10,19 +10,23 @@ import (
 
 func (r Repository) List(ctx context.Context, owner string) ([]application.Item, error) {
 	var items []application.Item
-	err := r.DB.WithContext(ctx).Raw(`SELECT t.public_id,t.model,t.paused,t.current_revision AS revision,v.description
+	err := r.DB.WithContext(ctx).Raw(`SELECT t.public_id,t.model,t.paused,t.current_revision AS revision,v.description,
+ t.loans_enabled,(t.paused OR t.current_revision IS NULL OR t.access_until IS NULL OR t.access_until<=now()) AS loan_unavailable,
+ l.borrower,l.due_on < (now() AT TIME ZONE 'America/Sao_Paulo')::date AS overdue
  FROM tags t LEFT JOIN tag_revisions v ON (t.id,t.current_revision)=(v.tag_id,v.number)
- WHERE customer_id=? ORDER BY issued_at DESC`, owner).Scan(&items).Error
+ LEFT JOIN tag_loans l ON l.tag_id=t.id AND l.returned_at IS NULL
+ WHERE t.customer_id=? ORDER BY issued_at DESC`, owner).Scan(&items).Error
 	return items, err
 }
 
 func (r Repository) owned(ctx context.Context, owner, id string, lock bool) (string, application.Item, error) {
 	var row struct {
-		ID, Model string
-		Revision  int
-		Paused    bool
+		ID, Model    string
+		Revision     int
+		Paused       bool
+		LoansEnabled bool
 	}
-	query := "SELECT id,model,current_revision AS revision,paused FROM tags WHERE customer_id=? AND public_id::text=?"
+	query := "SELECT id,model,loans_enabled,current_revision AS revision,paused FROM tags WHERE customer_id=? AND public_id::text=?"
 	if lock {
 		query += " FOR UPDATE"
 	}
@@ -33,7 +37,7 @@ func (r Repository) owned(ctx context.Context, owner, id string, lock bool) (str
 	if res.RowsAffected == 0 {
 		return "", application.Item{}, application.ErrUnavailable
 	}
-	return row.ID, application.Item{PublicID: id, Model: row.Model, Revision: row.Revision, Paused: row.Paused}, nil
+	return row.ID, application.Item{PublicID: id, Model: row.Model, Revision: row.Revision, Paused: row.Paused, LoansEnabled: row.LoansEnabled}, nil
 }
 func (r Repository) Details(ctx context.Context, owner, id string) (application.Details, error) {
 	key, item, err := r.owned(ctx, owner, id, false)
@@ -46,6 +50,9 @@ func (r Repository) Details(ctx context.Context, owner, id string) (application.
 		if err != nil {
 			return d, err
 		}
+	}
+	if err = r.personalDetails(ctx, owner, key, &d); err != nil {
+		return d, err
 	}
 	err = r.DB.WithContext(ctx).Raw("SELECT read_at AS at,revision,reason FROM tag_readings WHERE tag_id=? ORDER BY read_at DESC LIMIT 100", key).Scan(&d.History).Error
 	return d, err

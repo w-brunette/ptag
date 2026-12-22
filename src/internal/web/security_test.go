@@ -58,7 +58,7 @@ func TestRequestLimits(t *testing.T) {
 	for _, tc := range []struct {
 		path  string
 		limit int
-	}{{"/entrar", 10}, {"/confirmar", 30}, {"/minhas/nova", 180}} {
+	}{{"/entrar", 10}, {"/confirmar", 30}, {"/t/:id/mensagem", 5}, {"/minhas/nova", 180}} {
 		var l requestLimits
 		for i := 0; i < tc.limit; i++ {
 			if l.check(ip, "POST", tc.path, now) != 0 {

@@ -87,7 +87,7 @@ func singleHeader(r *http.Request, name, value string) bool {
 	return len(values) == 1 && strings.EqualFold(values[0], value)
 }
 
-type counts struct{ total, links, confirm int }
+type counts struct{ total, links, confirm, messages int }
 type requestLimits struct {
 	mu      sync.Mutex
 	minute  int64
@@ -121,6 +121,11 @@ func (l *requestLimits) check(ip netip.Addr, method, path string, now time.Time)
 		case "/acesso", "/entrar":
 			n.links++
 			if n.links > 10 {
+				return retry
+			}
+		case "/t/:id/mensagem":
+			n.messages++
+			if n.messages > 5 {
 				return retry
 			}
 		case "/confirmar":

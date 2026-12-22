@@ -3,7 +3,6 @@ package tags
 
 import (
 	"context"
-	"regexp"
 
 	"github.com/w-brunette/ptag/src/internal/tags/internal/application"
 	"github.com/w-brunette/ptag/src/internal/tags/internal/domain"
@@ -14,7 +13,6 @@ import (
 type Profile = application.Profile
 
 var ErrUnavailable = application.ErrUnavailable
-var publicID = regexp.MustCompile("(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
 
 type Service struct {
 	reader  application.Reader
@@ -22,7 +20,13 @@ type Service struct {
 }
 type Edit = application.Edit
 type Details = application.Details
+type Options = application.Options
+type Plan = application.Plan
 type Item = application.Item
+type Ledger = application.Ledger
+type Movement = application.Movement
+
+func ValidID(id string) bool { return application.UUID.MatchString(id) }
 
 var ErrInvalid = domain.ErrInvalid
 var ErrConflict = application.ErrConflict
@@ -32,7 +36,7 @@ func New(db *gorm.DB) Service {
 	return Service{application.Reader{Repo: repo}, application.Manager{OwnerRepository: repo}}
 }
 func (s Service) Read(ctx context.Context, id string) (Profile, error) {
-	if !publicID.MatchString(id) {
+	if !application.UUID.MatchString(id) {
 		return Profile{}, ErrUnavailable
 	}
 	return s.reader.Read(ctx, id)

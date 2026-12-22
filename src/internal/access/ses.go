@@ -18,7 +18,7 @@ type sender interface {
 	SendEmail(context.Context, *sesv2.SendEmailInput, ...func(*sesv2.Options)) (*sesv2.SendEmailOutput, error)
 }
 
-func SES(ctx context.Context, origin, from string) (Delivery, error) {
+func SES(ctx context.Context, from string) (SendMail, error) {
 	if err := validateCredentials(os.Getenv("AWS_ACCESS_KEY_ID"), os.Getenv("AWS_SECRET_ACCESS_KEY")); err != nil {
 		return nil, err
 	}
@@ -29,11 +29,11 @@ func SES(ctx context.Context, origin, from string) (Delivery, error) {
 	if cfg.Region == "" {
 		return nil, errors.New("defina AWS_REGION para o Amazon SES")
 	}
-	return sesDelivery(sesv2.NewFromConfig(cfg), origin, from), nil
+	return sesDelivery(sesv2.NewFromConfig(cfg), from), nil
 }
 
-func sesDelivery(client sender, origin, from string) Delivery {
-	return func(ctx context.Context, email, token string) error {
+func sesDelivery(client sender, from string) SendMail {
+	return func(ctx context.Context, email, subject, body string) error {
 		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 		defer cancel()
 		text := func(s string) *types.Content {
@@ -43,8 +43,8 @@ func sesDelivery(client sender, origin, from string) Delivery {
 			FromEmailAddress: aws.String(from),
 			Destination:      &types.Destination{ToAddresses: []string{email}},
 			Content: &types.EmailContent{Simple: &types.Message{
-				Subject: text("Seu link de acesso à PTAG"),
-				Body:    &types.Body{Text: text(accessMessage(origin + "/confirmar?codigo=" + token))},
+				Subject: text(subject),
+				Body:    &types.Body{Text: text(body)},
 			}},
 		})
 		if err != nil {

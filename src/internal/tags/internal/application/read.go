@@ -13,7 +13,7 @@ var ErrUnavailable = errors.New("profile unavailable")
 type Repository interface {
 	Find(context.Context, string) (domain.Tag, error)
 	Revision(context.Context, string, int) (domain.Revision, error)
-	Record(context.Context, Reading) error
+	Record(context.Context, Reading) (Receipt, error)
 }
 
 type Reading struct {
@@ -23,7 +23,15 @@ type Reading struct {
 	At       time.Time
 }
 
+type Receipt struct {
+	Lost      bool
+	ReadingID string
+}
+
 type Profile struct {
+	LoansEnabled bool
+	Receipt
+	PublicID    string
 	Photo       []byte
 	Description string
 	Fields      []Field
@@ -52,7 +60,10 @@ func (r Reader) Read(ctx context.Context, publicID string) (Profile, error) {
 			profile.Fields = append(profile.Fields, Field{f.Label, f.Kind, f.Value})
 		}
 	}
-	if err := r.Repo.Record(ctx, reading); err != nil {
+	profile.LoansEnabled = tag.LoansEnabled
+	profile.PublicID = publicID
+	profile.Receipt, err = r.Repo.Record(ctx, reading)
+	if err != nil {
 		return Profile{}, err
 	}
 	if reading.Reason != "" {

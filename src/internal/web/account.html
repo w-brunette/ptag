@@ -31,10 +31,20 @@
   <nav class="private-nav"><a href="/minhas">Minhas tags</a><form method="post" action="/sair"><button class="btn btn-outline-primary">Sair</button></form></nav>
   {{if eq .Screen "list"}}
     <h1>Minhas tags</h1>
+    <details class="panel">
+      <summary>{{if .Plan.Active}}Plano Pessoal · ativo até {{.Plan.Until.UTC.Format "02/01/2006 15:04"}} UTC{{else}}Plano gratuito · Conheça o Pessoal{{end}}</summary>
+      <p>Tags ilimitadas durante os testes. O plano gratuito inclui QR Code, PDF, edição e histórico.</p>
+      <p>O Pessoal inclui modo perdido, alertas de leitura e até 12 mensagens privadas por tag ao mês, com localização opcional. Ativação manual pela equipe PTAG, sem renovação automática.</p>
+    </details>
     {{range .Items}}
       <article class="panel">
         <small>{{template "model" .}} · #{{slice .PublicID 0 8}} · {{if .Paused}}Em pausa{{else if .Revision}}Revisão {{.Revision}}{{else}}Aguardando cadastro{{end}}</small>
         <h2 class="tag-title"><a href="/minhas/{{.PublicID}}">{{or .Description "Perfil em branco"}}</a></h2>
+        {{if or (eq .Model "produto") (eq .Model "outro")}}
+          <a class="loan-status{{if .Overdue}} late{{end}}" href="/minhas/{{.PublicID}}/retiradas">
+            {{if .Borrower}}{{if .Overdue}}Em atraso · {{end}}Com {{.Borrower}}{{else if not .LoansEnabled}}Configurar retiradas{{else if .LoanUnavailable}}Retiradas suspensas{{else}}Disponível para retirada{{end}} →
+          </a>
+        {{end}}
         <div class="tag-actions">
           <a class="btn btn-outline-primary" href="/minhas/{{.PublicID}}#historico">Histórico</a>
           <a class="btn btn-primary" href="/minhas/{{.PublicID}}/editar">{{if .Revision}}Editar{{else}}Cadastrar{{end}}</a>
@@ -56,6 +66,8 @@
         <button class="btn btn-primary">Criar e cadastrar</button>
       </form>
     </details>
+  {{else if eq .Screen "loans"}}
+    {{template "loans" .}}
   {{else if eq .Screen "detail"}}
     {{with .Tag}}
       <h1>Seu QR Code</h1>
@@ -63,13 +75,41 @@
       <section class="panel">
         <strong>{{or .Current.Description "Perfil em branco"}}</strong>
         {{if .Paused}}Em pausa{{else if .Revision}}Publicado · Revisão {{.Revision}}{{else}}Publique para ativar as consultas.{{end}}
+        {{if or (eq .Model "produto") (eq .Model "outro")}}
+          <a class="btn btn-outline-primary" href="/minhas/{{.PublicID}}/retiradas">{{if .LoansEnabled}}Retiradas e devoluções{{else}}Configurar retiradas{{end}}</a>
+        {{end}}
         <img class="qr" src="/minhas/{{.PublicID}}/qr.png" alt="QR Code da tag">
         <a class="btn btn-primary" download href="/minhas/{{.PublicID}}/qr.png?download=1">Baixar QR Code em PNG</a>
+        <a class="btn btn-outline-primary" download href="/minhas/{{.PublicID}}/etiquetas.pdf">Baixar 12 etiquetas em PDF · A4</a>
         <a class="btn btn-outline-primary" href="/minhas/{{.PublicID}}/editar">{{if .Revision}}Editar perfil{{else}}Cadastrar perfil{{end}}</a>
         <p class="public-link">Link público · <a href="{{$.URL}}">{{$.URL}}</a></p>
         <small>Abrir o link registra uma leitura. Para usar outro celular, o endereço precisa ser acessível nele.</small>
         <form action="/minhas/{{.PublicID}}/pausa" method="post"><button class="btn btn-outline-primary" name="pausa" value="{{if .Paused}}nao{{else}}sim{{end}}">{{if .Paused}}Reativar tag{{else}}Pausar consultas{{end}}</button></form>
       </section>
+      {{if .Plan.Active}}
+      <form id="preferencias" class="panel" method="post" action="/minhas/{{.PublicID}}/preferencias">
+        <h2>Proteção da tag</h2>
+        <p>{{.Quota.Remaining}} de 12 mensagens disponíveis. A cota reinicia em {{.Quota.Renews.UTC.Format "02/01/2006"}} às 00h UTC se o plano estiver ativo.</p>
+        <label class="visibility"><input name="perdido" value="sim" type="checkbox" {{if .Lost}}checked{{end}}> Modo perdido</label>
+        <p>Exibe um aviso no perfil e ativa mensagens e alertas enquanto estiver ligado. A tag precisa estar publicada e ativa.</p>
+        <label class="visibility"><input name="alertas" value="sim" type="checkbox" {{if .NotifyReads}}checked{{end}}> Receber alertas de leitura por e-mail</label>
+        <label class="visibility"><input name="mensagens" value="sim" type="checkbox" {{if .AllowMessages}}checked{{end}}> Aceitar mensagens privadas e avisos por e-mail</label>
+        <small>Até um aviso de cada tipo a cada 5 minutos por tag.</small>
+        <button class="btn btn-primary">Salvar preferências</button>
+      </form>
+      {{end}}
+      {{if or .Plan.Active .Messages}}
+      <h2 id="mensagens">Mensagens privadas</h2>
+      <p>Últimas 100 mensagens · Horários em UTC</p>
+      {{range .Messages}}
+        <article class="panel">
+          <small>Enviada em {{.SentAt.UTC.Format "02/01/2006 15:04"}} · Leitura em {{.ReadAt.UTC.Format "02/01/2006 15:04"}}</small>
+          <a href="/minhas/{{$.Tag.PublicID}}/revisoes/{{.Revision}}">Revisão {{.Revision}}</a>
+          <p class="message-body">{{.Body}}</p>
+          {{if .Latitude}}<a href="https://www.openstreetmap.org/?mlat={{.Latitude}}&amp;mlon={{.Longitude}}" rel="noreferrer" target="_blank">Ver localização compartilhada no OpenStreetMap ↗</a>{{end}}
+        </article>
+      {{else}}<p>Nenhuma mensagem recebida.</p>{{end}}
+      {{end}}
       <h2 id="historico" tabindex="-1">Histórico de leituras</h2>
       <p>Últimas 100 consultas · Horários em UTC</p>
       {{range .History}}

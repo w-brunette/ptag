@@ -3,10 +3,11 @@ package domain
 import "time"
 
 type Tag struct {
-	ID          string
-	Paused      bool
-	AccessUntil time.Time
-	Revision    int
+	LoansEnabled bool
+	ID           string
+	Paused       bool
+	AccessUntil  time.Time
+	Revision     int
 }
 
 func (t Tag) UnavailableAt(now time.Time) string {

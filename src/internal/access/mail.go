@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"fmt"
 	"log"
+	"mime"
 	"net"
 	"net/smtp"
 	"time"
@@ -16,12 +17,19 @@ func accessMessage(link string) string {
 	return "Use o link abaixo para acessar ou criar sua conta na PTAG. Ele vale por 15 minutos e só pode ser usado uma vez.\r\n\r\n" + link + "\r\n\r\nNão compartilhe este link. Se não solicitou o acesso, ignore esta mensagem.\r\n"
 }
 
-func Mailer(origin string, cfg config.SMTP) Delivery {
-	return func(_ context.Context, email, code string) error {
-		link := origin + "/confirmar?codigo=" + code
+type SendMail func(ctx context.Context, email, subject, body string) error
+
+func (send SendMail) Links(origin string) Delivery {
+	return func(ctx context.Context, email, code string) error {
+		return send(ctx, email, "Seu link de acesso à PTAG", accessMessage(origin+"/confirmar?codigo="+code))
+	}
+}
+
+func Mailer(cfg config.SMTP) SendMail {
+	return func(_ context.Context, email, subject, body string) error {
 		addr := cfg.Addr
 		if addr == "" {
-			log.Printf("PTAG local | link privado de uso único (15 min): %s", link)
+			log.Printf("PTAG local | %s: %s", subject, body)
 			return nil
 		}
 		host, _, err := net.SplitHostPort(addr)
@@ -58,7 +66,7 @@ func Mailer(origin string, cfg config.SMTP) Delivery {
 		if err != nil {
 			return err
 		}
-		if _, err = fmt.Fprintf(w, "From: %s\r\nTo: %s\r\nSubject: Acesso PTAG\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n%s", from, email, accessMessage(link)); err != nil {
+		if _, err = fmt.Fprintf(w, "From: %s\r\nTo: %s\r\nSubject: %s\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n%s", from, email, mime.QEncoding.Encode("utf-8", subject), body); err != nil {
 			return err
 		}
 		return w.Close()

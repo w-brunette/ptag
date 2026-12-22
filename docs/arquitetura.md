@@ -35,6 +35,16 @@ O pacote `internal/access` usa links de 15 minutos e sessões de 24 horas. Somen
 
 No piloto, as consultas e edições digitais ficam liberadas sem Pix. O formulário autenticado usa Fetch API com dados multipart. O editor de demonstração continua sem persistência.
 
+## Retiradas
+
+A migração `000003_loans` adiciona a opção por tag e a tabela `tag_loans`. Cada linha representa uma retirada e sua eventual devolução. O índice único parcial impede duas retiradas abertas da mesma tag. A transação verifica o titular, bloqueia a tag e compara a última movimentação com a versão do formulário. O QR Code não carrega dados de movimentação. O cookie temporário `ptag_loan` guarda apenas o identificador público para voltar ao item após o login. A autorização é conferida de novo em cada requisição.
+
+## Mensagens e avisos
+
+A migração `000002_personal` acrescenta vigência por conta, preferências por tag, mensagens e uma fila de e-mails. O operador gerencia a vigência com `src/cmd/plano`. A leitura autorizada expõe o identificador aleatório daquela leitura para o formulário por 30 minutos. O servidor confere a tag, a validade, as preferências e o saldo novamente no envio. A transação bloqueia a tag para serializar a contagem mensal e vincula cada mensagem a uma única leitura.
+
+O servidor grava o aviso na mesma transação da leitura ou mensagem. O consumidor usa `SKIP LOCKED` e libera a conexão antes de chamar o provedor. Há até cinco tentativas em 24 horas. Uma interrupção após o envio e antes da confirmação no banco pode duplicar um aviso. Os registros não têm expurgo automático. O histórico mostra as 100 mensagens mais recentes. O visitante só compartilha coordenadas ao optar pelo envio.
+
 ## Interface
 
 HTML renderizado por Go e Bootstrap 5 compilado com Sass. Apenas os estilos básicos e botões foram importados. A troca dos exemplos usa HTMX com links que também funcionam sem JavaScript. Usar JavaScript puro e Fetch API para interações que precisem tratar dados no navegador. Evitar duplicar chamadas que o HTMX já atende. Alpine.js fica reservado para casos que exijam estado local mais complexo.
@@ -43,4 +53,4 @@ HTML renderizado por Go e Bootstrap 5 compilado com Sass. Apenas os estilos bás
 
 1. Administração de pedidos e preparação de NFC.
 2. Pagamentos, vigência comercial e cobrança de edições.
-3. Mensagens vinculadas à leitura e controle de cota.
+3. Definição de retenção e expurgo de mensagens, localizações e avisos.

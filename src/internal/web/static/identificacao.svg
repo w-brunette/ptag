@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 400" fill="none">
+  <title>Mala de viagem, câmera e chaves com etiqueta de identificação</title>
+  <defs>
+    <linearGradient id="shell" x2=".85" y2="1">
+      <stop stop-color="#ffbd62"/><stop offset="1" stop-color="#ed8237"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".8" y2="1">
+      <stop stop-color="#49998c"/><stop offset=".55" stop-color="#163e40"/><stop offset="1" stop-color="#071f27"/>
+    </linearGradient>
+    <g id="corner" fill="#103f3a">
+      <rect width="21" height="21" rx="3"/><rect x="4" y="4" width="13" height="13" rx="1" fill="white"/>
+      <rect x="7" y="7" width="7" height="7" rx="1"/>
+    </g>
+    <g id="rib" stroke-linecap="round">
+      <path d="M0 0v142" stroke="#ce6428" stroke-width="12" opacity=".55"/>
+      <path d="M4 1v141" stroke="#ffc373" stroke-width="5"/>
+    </g>
+  </defs>
+  <circle cx="220" cy="195" r="175" fill="#c3ead9"/>
+  <ellipse cx="222" cy="332" rx="185" ry="16" fill="#92cbb7" opacity=".58"/>
+  <path d="M67 178C-1 133 71 64 205 69s223 62 196 123" stroke="white" stroke-width="3" stroke-dasharray="6 9" stroke-linecap="round"/>
+  <path d="M74 56q2 21 21 23-19 2-21 23-2-21-21-23 19-2 21-23M365 113q2 13 14 16-12 1-14 16-2-15-14-16 12-3 14-16" fill="white"/>
+  <!-- Mala -->
+  <g transform="rotate(-7 172 200)">
+    <path d="M134 120V47h77v73" stroke="#46877b" stroke-width="10"/>
+    <path d="M134 57V44q0-6 6-6h65q6 0 6 6v13" stroke="#133f3b" stroke-width="17" stroke-linejoin="round"/>
+    <path d="M117 311v15m134-15v15" stroke="#173f3b" stroke-width="23" stroke-linecap="round"/>
+    <rect x="77" y="101" width="209" height="214" rx="35" fill="#af5126"/>
+    <rect x="65" y="101" width="206" height="214" rx="35" fill="url(#shell)"/>
+    <path d="M77 163v-24q0-26 28-26h123" stroke="#ffda91" stroke-width="5" stroke-linecap="round"/>
+    <use href="#rib" x="102" y="138"/><use href="#rib" x="135" y="138"/><use href="#rib" x="168" y="138"/>
+    <use href="#rib" x="201" y="138"/><use href="#rib" x="234" y="138"/>
+    <path d="M79 279q1 22 26 22h122" stroke="#e17330" stroke-width="6" stroke-linecap="round"/>
+    <g transform="translate(113 175) rotate(-12)">
+      <circle r="31" fill="#fffbe9"/><circle r="26" fill="#68bfac"/>
+      <circle cx="9" cy="-9" r="8" fill="#ffda76"/>
+      <path d="m-24 7 16-18L4 4l7-6L24 9Q3 37-24 7" fill="#146258"/>
+      <path d="m-16-2 8-9 7 9-7-3Z" fill="white"/>
+    </g>
+  </g>
+  <!-- Etiqueta com QR ilustrativo -->
+  <g transform="translate(244 90) rotate(12)">
+    <rect x="4" y="6" width="92" height="116" rx="13" fill="#193630" opacity=".17"/>
+    <rect width="92" height="116" rx="13" fill="#086356"/>
+    <rect x="8" y="32" width="76" height="76" rx="6" fill="white"/>
+    <circle cx="46" cy="16" r="8" fill="#073e36" stroke="#a8e8d0" stroke-width="3"/>
+    <path d="M46 16C11-79-96-51-54-4" stroke="#163c37" stroke-width="5" stroke-linecap="round"/>
+    <g transform="translate(15 39)">
+      <use href="#corner"/><use href="#corner" x="41"/><use href="#corner" y="41"/>
+      <path fill="#103f3a" d="M25 0h5v9h-5zM33 5h5v12h-9v5h-5V12h9zM0 25h9v5H0zM13 25h13v9h-6v-4h-7zM3 33h12v5H3zM30 25h9v5h-4v8h-7v-5h2zM43 25h5v9h-5zM52 25h10v6h-5v5h-5zM25 42h11v5h-6v6h-5zM40 39h13v14H40zM57 40h5v8h-5zM25 57h7v5h-7zM35 51h5v6h10v5H35zM55 53h7v9h-7z"/>
+      <path fill="white" d="M44 43h5v6h-5z"/>
+    </g>
+  </g>
+  <!-- Câmera -->
+  <g transform="translate(214 220)">
+    <rect x="17" y="-9" width="31" height="14" rx="4" fill="#244541"/>
+    <path d="m55 5 11-21h49l11 21" fill="#224645"/>
+    <rect width="179" height="111" rx="19" fill="#102f32"/>
+    <rect width="179" height="103" rx="17" fill="#266b61"/>
+    <path d="M0 32V17Q0 0 17 0h145q17 0 17 17v15" fill="#fff5dc"/>
+    <rect x="12" y="40" width="24" height="53" rx="8" fill="#164741"/>
+    <rect x="133" y="10" width="31" height="13" rx="3" fill="#173f3e"/>
+    <circle cx="22" cy="17" r="6" fill="#f47241"/>
+    <circle cx="91" cy="56" r="51" fill="#0e3738"/>
+    <circle cx="91" cy="54" r="43" stroke="#98cbbb" stroke-width="5"/>
+    <circle cx="91" cy="54" r="33" fill="url(#glass)"/>
+    <circle cx="91" cy="54" r="15" fill="#09262d"/>
+    <path d="M71 49q4-14 18-15" stroke="#d5fff5" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="108" cy="70" r="4" fill="#81c3b4"/>
+  </g>
+  <!-- Chaveiro -->
+  <g transform="translate(63 270) rotate(46)">
+    <circle r="29" stroke="#235449" stroke-width="7"/>
+    <path d="M23 19v61l9 8 10-10-6-7 6-7-6-7 6-6V19" fill="#71968f" stroke="#21423f" stroke-width="3"/>
+    <rect x="9" y="5" width="45" height="34" rx="12" fill="#f9d067" stroke="#234b45" stroke-width="3"/>
+    <circle cx="31" cy="16" r="5" fill="#18433d"/>
+    <path d="M24-15q13 10 7 31" stroke="#244b42" stroke-linecap="round" stroke-width="6"/>
+  </g>
+</svg>

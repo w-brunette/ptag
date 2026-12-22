@@ -33,7 +33,7 @@ func TestExamples(t *testing.T) {
 	}
 }
 
-func testDB(t *testing.T) *gorm.DB {
+func testPool(t *testing.T) *gorm.DB {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("defina TEST_DATABASE_URL para testar com PostgreSQL")
@@ -68,11 +68,21 @@ func testDB(t *testing.T) *gorm.DB {
 		t.Fatalf("migrate up: %v: %s", err, out)
 	}
 
-	tx := db.Begin()
-	t.Cleanup(func() { tx.Rollback() })
-	if err := tx.Exec("SET LOCAL search_path TO " + schema).Error; err != nil {
+	isolated, err := gorm.Open(postgres.Open(u.String()), &gorm.Config{})
+	if err != nil {
 		t.Fatal(err)
 	}
+	conn, err := isolated.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	return isolated
+}
+
+func testDB(t *testing.T) *gorm.DB {
+	tx := testPool(t).Begin()
+	t.Cleanup(func() { tx.Rollback() })
 	return tx
 }
 
@@ -119,40 +129,48 @@ func TestPostgresReading(t *testing.T) {
 func TestGuestSteps(t *testing.T) {
 	e := echo.New()
 	Register(e, tags.Service{})
-	for _, model := range []string{"pet", "produto", "outro"} {
-		for _, format := range []string{"nfc", "qr"} {
-			for _, partial := range []bool{false, true} {
-				get := func(path string) string {
-					t.Helper()
-					req := httptest.NewRequest("GET", path, nil)
-					if partial {
-						req.Header.Set("HX-Request", "true")
-					}
-					w := httptest.NewRecorder()
-					e.ServeHTTP(w, req)
-					body := w.Body.String()
-					if w.Code != 200 || strings.Contains(body, "<main>") == partial {
-						t.Fatalf("%s: %s", path, body)
-					}
-					return body
+	for _, partial := range []bool{false, true} {
+		get := func(path string) string {
+			t.Helper()
+			req := httptest.NewRequest("GET", path, nil)
+			if partial {
+				req.Header.Set("HX-Request", "true")
+			}
+			w := httptest.NewRecorder()
+			e.ServeHTTP(w, req)
+			body := w.Body.String()
+			if w.Code != 200 || strings.Contains(body, "<main>") == partial {
+				t.Fatalf("%s: %s", path, body)
+			}
+			return body
+		}
+		home := get("/")
+		if !strings.Contains(home, "/static/identificacao.svg") || strings.Contains(home, "/static/pet.svg") || strings.Contains(home, "Megui") {
+			t.Fatal("a página inicial deve apresentar os usos gerais da tag")
+		}
+		if !strings.Contains(home, "Passo 1 de 2") || strings.Contains(home, "NFC") || strings.Contains(home, "39,99") {
+			t.Fatal(home)
+		}
+		for model, illustration := range map[string]string{"pet": "pet", "produto": "produto", "outro": "objeto"} {
+			step2 := "/?modelo=" + model
+			if !strings.Contains(home, `href="`+step2+`"`) {
+				t.Fatal("modelo ausente", model)
+			}
+			review := get(step2)
+			if !strings.Contains(review, "/static/"+illustration+".svg") {
+				t.Fatal("ilustração incorreta para", model)
+			}
+			for _, part := range []string{"Passo 2 de 2", "QR Code digital", "Solicitar link", `action="/acesso"`, `name="modelo" value="` + model + `"`, `href="/">← Voltar`} {
+				if !strings.Contains(review, part) {
+					t.Fatalf("%s sem %s", step2, part)
 				}
-				home := get("/")
-				step2 := "/?modelo=" + model
-				if !strings.Contains(home, `href="`+step2+`"`) {
-					t.Fatal("modelo ausente", model)
-				}
-				options := get(step2)
-				if !strings.Contains(options, step2+"&amp;formato="+format) || !strings.Contains(options, "Passo 2 de 3") {
-					t.Fatal(options)
-				}
-				review := get(step2 + "&formato=" + format)
-				want := "Emissão gratuita, sem frete"
-				if format == "nfc" {
-					want = "R$ 39,99 + frete"
-				}
-				if !strings.Contains(review, want) || (format == "nfc" && !strings.Contains(review, "Simulação")) || (format == "qr" && !strings.Contains(review, "Solicitar link")) || !strings.Contains(review, `href="`+step2+`">← Voltar`) {
-					t.Fatal(review)
-				}
+			}
+			if strings.Contains(review, "NFC") || get(step2+"&formato=qr") != review {
+				t.Fatal("fluxo digital incorreto", model)
+			}
+			legacy := get(step2 + "&formato=nfc")
+			if !strings.Contains(legacy, "etiquetas NFC estão indisponíveis") || strings.Contains(legacy, `action="/acesso"`) || strings.Contains(legacy, "39,99") {
+				t.Fatal(legacy)
 			}
 		}
 	}
