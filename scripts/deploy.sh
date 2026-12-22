@@ -13,12 +13,11 @@ APP_DIR=/opt/ptag
 
 cd "$(dirname "$0")/.."
 
-SSH_OPTS=(-i "$DEPLOY_KEY" -o BatchMode=yes -o ControlPath="/tmp/ptag-deploy-%C")
 remote() { ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "$@"; }
 step() { printf '\n==> %s\n' "$*"; }
 
 step "Verificando ambiente de deploy"
-for cmd in git go npm migrate ssh scp tar curl; do
+for cmd in git go npm migrate ssh scp tar curl sed; do
   command -v "$cmd" >/dev/null || { echo "Comando ausente: $cmd" >&2; exit 1; }
 done
 
@@ -30,7 +29,10 @@ if [ -n "$STATUS" ]; then
 fi
 step "Preparando versão $VERSION"
 
-BUILD_DIR="$(mktemp -d)"
+[[ "$TUNNEL_PORT" =~ ^[1-9][0-9]{0,4}$ ]] && (( TUNNEL_PORT <= 65535 )) || { echo "Porta inválida" >&2; exit 1; }
+[[ "$DEPLOY_DOMAIN" =~ ^[a-zA-Z0-9.-]+$ ]] || { echo "Domínio inválido" >&2; exit 1; }
+BUILD_DIR="$(mktemp -d /tmp/ptag-deploy.XXXXXXXX)"
+SSH_OPTS=(-i "$DEPLOY_KEY" -o BatchMode=yes -o ControlPath="$BUILD_DIR/control")
 cleanup() {
   ssh "${SSH_OPTS[@]}" -O exit "$DEPLOY_HOST" 2>/dev/null || true
   rm -rf "$BUILD_DIR"
@@ -43,6 +45,7 @@ npm run build
 
 if [ "${SKIP_TESTS:-0}" != "1" ]; then
   step "Executando testes"
+  go vet ./...
   go test ./...
 fi
 
@@ -58,10 +61,18 @@ COPYFILE_DISABLE=1 tar --no-xattrs -C migrations -cf - . | remote "tar -C $APP_D
 step "Aplicando migrações pendentes"
 remote "rm -rf $APP_DIR/migrations && cp -r $APP_DIR/.next/migrations $APP_DIR/migrations"
 ssh "${SSH_OPTS[@]}" -M -f -N -o ExitOnForwardFailure=yes -L "$TUNNEL_PORT:127.0.0.1:5432" "$DEPLOY_HOST"
-DB_PASSWORD="$(remote cat /etc/ptag/db_password)"
-migrate -path migrations -database "postgres://ptag:${DB_PASSWORD}@127.0.0.1:${TUNNEL_PORT}/ptag?sslmode=disable" up 2>&1 \
-  | sed "s/${DB_PASSWORD}/***/g"
-unset DB_PASSWORD
+# Keep the password out of arguments, environment variables, shell tracing and logs.
+# The private directory is also removed on failure by the EXIT trap.
+(
+  umask 077
+  unset PGPASSWORD
+  export PGPASSFILE="$BUILD_DIR/pgpass"
+  printf '127.0.0.1:%s:ptag:ptag:' "$TUNNEL_PORT" > "$PGPASSFILE"
+  remote 'cat /etc/ptag/db_password' | sed 's/[\\:]/\\&/g' >> "$PGPASSFILE"
+  chmod 600 "$PGPASSFILE"
+  migrate -path migrations -database "postgres://ptag@127.0.0.1:${TUNNEL_PORT}/ptag?sslmode=disable" up
+)
+rm -f "$BUILD_DIR/pgpass"
 ssh "${SSH_OPTS[@]}" -O exit "$DEPLOY_HOST" 2>/dev/null || true
 
 step "Trocando a versão e reiniciando o serviço"
@@ -69,10 +80,11 @@ remote "set -e
   cd $APP_DIR
   rm -rf .prev && mkdir -p .prev/src/internal/web
   cp -p ptag .prev/ptag
+  cp -p VERSION .prev/VERSION
   cp -r src/internal/web/static .prev/src/internal/web/static
   chmod 755 .next/ptag && mv .next/ptag ptag
   rm -rf src/internal/web/static && mv .next/static src/internal/web/static
-  chmod -R a+rX $APP_DIR
+  chmod -R a+rX src/internal/web/static
   echo '$VERSION' > VERSION
   rm -rf .next
   systemctl restart ptag"
@@ -92,9 +104,9 @@ if [ "$CODE" != "200" ]; then
   remote "set -e
     cd $APP_DIR
     cp -p .prev/ptag ptag
+    cp -p .prev/VERSION VERSION
     rm -rf src/internal/web/static && cp -r .prev/src/internal/web/static src/internal/web/static
-    systemctl restart ptag
-    journalctl -u ptag -n 30 --no-pager" >&2
+    systemctl restart ptag" >&2
   echo "Migrações aplicadas NÃO foram revertidas; verifique o banco se necessário." >&2
   exit 1
 fi
