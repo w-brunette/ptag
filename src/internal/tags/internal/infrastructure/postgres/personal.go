@@ -31,14 +31,16 @@ func (r Repository) personalDetails(ctx context.Context, owner, key string, d *a
 	if err != nil {
 		return err
 	}
+	// Keep saved settings and messages for renewal, but never load them for a free account.
+	if !d.Plan.Active {
+		return nil
+	}
 	if err = db.Raw("SELECT lost,notify_reads,allow_messages FROM tags WHERE id=?", key).Scan(&d.Options).Error; err != nil {
 		return err
 	}
-	if d.Plan.Active {
-		d.Quota, err = monthlyQuota(db, key)
-		if err != nil {
-			return err
-		}
+	d.Quota, err = monthlyQuota(db, key)
+	if err != nil {
+		return err
 	}
 	return db.Raw(`SELECT r.revision,r.read_at,body,sent_at,latitude::text,longitude::text FROM tag_messages m JOIN tag_readings r ON r.id=m.reading_id
  WHERE r.tag_id=? ORDER BY sent_at DESC LIMIT 100`, key).Scan(&d.Messages).Error

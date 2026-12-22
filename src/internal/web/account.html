@@ -111,7 +111,7 @@
       <h1>Seu QR Code</h1>
       <nav class="section-links" aria-label="Nesta tag">
         <a href="#preferencias">Proteção</a>
-        {{if or .Plan.Active .Messages}}<a href="#mensagens">Mensagens</a>{{end}}
+        {{if .Plan.Active}}<a href="#mensagens">Mensagens</a>{{end}}
         <a href="#historico">Histórico</a>
       </nav>
       <small>{{template "model" .}} · #{{slice .PublicID 0 8}}</small>
@@ -140,6 +140,12 @@
         <small>Até um aviso de cada tipo a cada 5 minutos por tag.</small>
         <button class="btn btn-primary">Salvar preferências</button>
       </form>
+      {{else if .Plan.Until}}
+      <section id="preferencias" class="panel">
+        <h2>Proteção da tag suspensa</h2>
+        <p>Seu plano venceu. O modo perdido, os alertas e as mensagens privadas com localização ficam indisponíveis até a renovação.</p>
+        <a class="btn btn-primary" href="/minhas/assinatura#renovar">Renovar plano</a>
+      </section>
       {{else}}
       <section id="preferencias" class="panel">
         <h2>Proteção da tag · Plano Pessoal</h2>
@@ -152,7 +158,7 @@
         <a class="btn btn-outline-primary" href="/minhas/assinatura">Conhecer o Pessoal · {{brl monthly}} por mês</a>
       </section>
       {{end}}
-      {{if or .Plan.Active .Messages}}
+      {{if .Plan.Active}}
       <h2 id="mensagens">Mensagens privadas</h2>
       <p>Últimas 100 mensagens · Horários em UTC</p>
       {{range .Messages}}

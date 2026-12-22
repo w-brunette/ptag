@@ -70,7 +70,7 @@ go run ./src/cmd/plano cliente@example.org 2028-01-01
 go run ./src/cmd/plano cliente@example.org gratuito
 ```
 
-O comando requer acesso de escrita ao banco e não cria clientes. Não há integração de pagamentos ou renovação automática. Depois da alteração, recarregue **Minhas tags**. Ao vencer, o QR permanece utilizável e o histórico privado fica disponível. Preferências salvas voltam a valer quando o plano é reativado.
+O comando requer acesso de escrita ao banco e não cria clientes. Não há integração de pagamentos ou renovação automática. Depois da alteração, recarregue **Minhas tags**. No vencimento, todas as tags da conta perdem o modo perdido, os alertas e o acesso às mensagens privadas e localizações. Os QR Codes, a edição, as retiradas e o histórico de leituras continuam disponíveis. A reativação restaura as preferências e o acesso às mensagens anteriores.
 
 ### Conferir alertas e mensagens
 

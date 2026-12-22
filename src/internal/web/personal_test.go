@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/skip2/go-qrcode"
@@ -61,7 +62,8 @@ func TestPersonalPostgres(t *testing.T) {
 	sql("INSERT INTO tag_revisions(tag_id,number,description) SELECT id,1,'Megui' FROM tags")
 	sql("UPDATE tags SET current_revision=1")
 	e := echo.New()
-	e.Use(Security(origin, netip.Addr{}))
+	limitClock := time.Now()
+	e.Use(security(origin, netip.Addr{}, func() time.Time { return limitClock }))
 	Register(e, svc)
 	Digital{Access: auth, Tags: svc, Origin: origin}.Register(e)
 	call := func(session, path string, form url.Values, status int) string {
@@ -168,11 +170,44 @@ func TestPersonalPostgres(t *testing.T) {
 	if !strings.Contains(call(owner, base, nil, 200), "12 de 12") {
 		t.Fatal("renovação da cota")
 	}
+	// Leave an unused reading and an undelivered alert from the paid period.
+	form.Set("leitura", read())
+	form.Set("compartilhar", "sim")
+	sql("INSERT INTO tag_notifications(tag_id,kind) SELECT id,'read' FROM tags")
 	sql("UPDATE customers SET personal_until=now()")
-	if strings.Contains(call("", public, nil, 200), "Modo perdido") || !strings.Contains(call(owner, base, nil, 200), "recado secreto") {
-		t.Fatal("expiração incorreta")
+	// Reset the request window so the expired plan, not the rate limit, blocks the stale form.
+	limitClock = limitClock.Add(time.Minute)
+	profile := call("", public, nil, 200)
+	if !strings.Contains(profile, "Megui") || strings.Contains(profile, "Modo perdido") || strings.Contains(profile, `name="leitura"`) {
+		t.Fatal("perfil público incorreto após vencimento")
 	}
-	if err := svc.Manager.Contact(ctx, id, form.Get("leitura"), "mensagem", nil, nil); !errors.Is(err, tags.ErrUnavailable) {
-		t.Fatal("plano expirado", err)
+	expired := call(owner, base, nil, 200)
+	for _, hidden := range []string{"recado secreto", "-23.50000", `id="mensagens"`, `name="perdido"`, `name="alertas"`, `name="mensagens"`} {
+		if strings.Contains(expired, hidden) {
+			t.Fatalf("recurso pago ainda disponível: %s", hidden)
+		}
 	}
+	if !strings.Contains(expired, "Histórico de leituras") || !strings.Contains(expired, "Renovar plano") {
+		t.Fatal("histórico ou renovação indisponível")
+	}
+	ownerID, err := auth.Owner(ctx, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	details, err := svc.Manager.Details(ctx, ownerID, id)
+	if err != nil || details.Plan.Active || details.Lost || details.NotifyReads || details.AllowMessages || len(details.Messages) != 0 {
+		t.Fatal("dados pagos disponíveis no servidor após o vencimento", err)
+	}
+	call(owner, base+"/preferencias", lost, 404)
+	call("", public+"/mensagem", form, 410)
+	if ok, err := alerts.Next(ctx); err != nil || ok || sent != 2 {
+		t.Fatal("alerta enviado com plano vencido", err)
+	}
+	call(owner, base+"/etiquetas.pdf", nil, 200)
+	sql("UPDATE customers SET personal_until=now()+interval '1 month'")
+	restored := call(owner, base, nil, 200)
+	if !strings.Contains(restored, "recado secreto") || !strings.Contains(restored, "-23.50000") || !strings.Contains(restored, "12 de 12") {
+		t.Fatal("renovação não restaurou o acesso aos dados preservados")
+	}
+	read()
 }
