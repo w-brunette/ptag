@@ -31,6 +31,16 @@ func TestPlanValidity(t *testing.T) {
 					t.Errorf("%s: faltou %s", screen, want)
 				}
 			}
+			if screen == "subscription" {
+				cards := strings.Split(body, `<article class="plan-card`)
+				active := 1
+				if tc.active {
+					active = 2
+				}
+				if len(cards) != 3 || strings.Count(body, `class="active-badge"`) != 1 || strings.Count(body, " current-plan") != 1 || !strings.HasPrefix(cards[active], " current-plan") || !strings.Contains(cards[active], `class="active-badge"`) {
+					t.Fatal("apenas o cartão do plano vigente deve ter destaque e selo", tc)
+				}
+			}
 			if strings.Contains(body, "validity ending") != (tc.active && tc.days <= 7) {
 				t.Error("destaque incorreto", tc)
 			}
