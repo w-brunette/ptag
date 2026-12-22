@@ -18,10 +18,12 @@ import (
 	"github.com/labstack/echo/v4"
 	qrcode "github.com/skip2/go-qrcode"
 	"github.com/w-brunette/ptag/src/internal/access"
+	"github.com/w-brunette/ptag/src/internal/pix"
 	"github.com/w-brunette/ptag/src/internal/tags"
 )
 
 type Digital struct {
+	Pix        pix.Recipient
 	AdminEmail string
 	Access     access.Service
 	Tags       tags.Service
@@ -29,6 +31,7 @@ type Digital struct {
 	Local      bool
 }
 type accountView struct {
+	Checkout                                     checkout
 	Admin                                        bool
 	Ledger                                       tags.Ledger
 	Movement                                     tags.Movement
@@ -107,11 +110,11 @@ func (d Digital) Register(e *echo.Echo) {
 		return func(c echo.Context) error {
 			cookie, err := c.Cookie("ptag_session")
 			if err != nil {
-				return d.loanLogin(c)
+				return d.redirectToLogin(c)
 			}
 			owner, err := d.Access.Owner(c.Request().Context(), cookie.Value)
 			if errors.Is(err, access.ErrInvalid) {
-				return d.loanLogin(c)
+				return d.redirectToLogin(c)
 			}
 			if err != nil {
 				return err
@@ -128,6 +131,8 @@ func (d Digital) Register(e *echo.Echo) {
 	if d.AdminEmail != "" {
 		d.registerAdmin(g.Group("/admin", authenticated, d.requireAdmin))
 	}
+	private.GET("/assinatura", d.subscription)
+	private.POST("/assinatura", d.subscription)
 	private.GET("/:id/retiradas", d.loans)
 	private.POST("/:id/retiradas", d.loans)
 	private.GET("", func(c echo.Context) error {
@@ -204,7 +209,7 @@ func (d Digital) confirm(c echo.Context) error {
 		return err
 	}
 	c.SetCookie(d.sessionCookie(session, 86400))
-	destination := d.loanDestination(c)
+	destination := d.loginDestination(c)
 	if id != "" {
 		return c.Redirect(303, "/minhas/"+id+"/editar")
 	}
@@ -282,4 +287,41 @@ func (d Digital) publish(c echo.Context) error {
 		return err
 	}
 	return c.NoContent(204)
+}
+
+func (d Digital) redirectToLogin(c echo.Context) error {
+	if c.Request().Method == http.MethodGet {
+		target := ""
+		switch c.Path() {
+		case "/minhas/assinatura":
+			target = "assinatura"
+		case "/minhas/:id/retiradas":
+			if tags.ValidID(c.Param("id")) {
+				target = c.Param("id")
+			}
+		}
+		if target != "" {
+			cookie := d.sessionCookie(target, 900)
+			cookie.Name = "ptag_destination"
+			c.SetCookie(cookie)
+		}
+	}
+	return c.Redirect(http.StatusSeeOther, "/entrar")
+}
+
+func (d Digital) loginDestination(c echo.Context) string {
+	cookie, err := c.Cookie("ptag_destination")
+	if err != nil {
+		return ""
+	}
+	cleared := d.sessionCookie("", -1)
+	cleared.Name = "ptag_destination"
+	c.SetCookie(cleared)
+	if cookie.Value == "assinatura" {
+		return "/minhas/assinatura"
+	}
+	if !tags.ValidID(cookie.Value) {
+		return ""
+	}
+	return "/minhas/" + strings.ToLower(cookie.Value) + "/retiradas"
 }

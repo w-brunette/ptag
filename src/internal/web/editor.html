@@ -5,6 +5,9 @@
     <h1>Cadastre sua tag</h1>
     {{if .Account.Tag.PublicID}}
     <a href="/minhas/{{.Account.Tag.PublicID}}">← Meu QR Code</a>
+    {{if and (not .Account.Tag.Revision) (not .Account.Tag.Plan.Active)}}
+      <p class="notice">Seu QR Code está pronto. Continue gratuitamente ou <a href="/minhas/assinatura" target="_blank" rel="noopener">conheça o Pessoal em outra aba</a> para receber alertas e mensagens.</p>
+    {{end}}
     <p>Confira a prévia antes de publicar. Nesta etapa, as edições são gratuitas.</p>
     {{else}}<p>Experimente o perfil neste navegador. Os dados ficam apenas nesta página e se perdem ao sair.</p>{{end}}
     <noscript>Ative o JavaScript para editar os campos e ver a prévia.</noscript>

@@ -11,9 +11,12 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/w-brunette/ptag/src/internal/pix"
 )
 
 type Config struct {
+	Pix          pix.Recipient
 	AdminEmail   string
 	Environment  string
 	TrustedProxy netip.Addr
@@ -45,6 +48,11 @@ func load(get func(string) string) (Config, error) {
 		SESFrom: get("SES_FROM"),
 		SMTP:    SMTP{Addr: get("SMTP_ADDR"), From: get("SMTP_FROM"), User: get("SMTP_USER")},
 	}
+	recipient, pixErr := pix.New(get("PIX_KEY"), get("PIX_NAME"), get("PIX_CITY"))
+	if pixErr != nil {
+		return Config{}, pixErr
+	}
+	c.Pix = recipient
 	if c.AdminEmail != "" {
 		a, err := mail.ParseAddress(c.AdminEmail)
 		if err != nil || a.Address != c.AdminEmail || len(c.AdminEmail) > 254 {

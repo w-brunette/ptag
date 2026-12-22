@@ -64,7 +64,7 @@ func run() error {
 	service := tags.New(db)
 	web.Register(e, service)
 	digital := web.Digital{
-		Origin: cfg.PublicURL, Tags: service, AdminEmail: cfg.AdminEmail,
+		Origin: cfg.PublicURL, Tags: service, AdminEmail: cfg.AdminEmail, Pix: cfg.Pix,
 		Local:  cfg.SESFrom == "" && cfg.SMTP.Addr == "",
 		Access: access.Service{DB: db, Deliver: delivery.Links(cfg.PublicURL)},
 	}

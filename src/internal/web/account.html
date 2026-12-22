@@ -29,14 +29,22 @@
   <form action="/confirmar" method="post"><input type="hidden" name="codigo" value="{{.Code}}"><button class="btn btn-primary">Confirmar e continuar</button></form>
 {{else}}
   <nav class="private-nav"><a href="/minhas">Minhas tags</a><form method="post" action="/sair"><button class="btn btn-outline-primary">Sair</button></form></nav>
-  {{if eq .Screen "list"}}
+  {{if eq .Screen "subscription"}}
+    {{template "subscription" .}}
+  {{else if eq .Screen "list"}}
     {{if .Admin}}<a class="btn btn-outline-primary" href="/admin">Painel administrativo →</a>{{end}}
     <h1>Minhas tags</h1>
-    <details class="panel">
-      <summary>{{if .Plan.Active}}Plano Pessoal · ativo até {{.Plan.Until.UTC.Format "02/01/2006 15:04"}} UTC{{else}}Plano gratuito · Conheça o Pessoal{{end}}</summary>
-      <p>Tags ilimitadas durante os testes. O plano gratuito inclui QR Code, PDF, edição e histórico.</p>
-      <p>O Pessoal inclui modo perdido, alertas de leitura e até 12 mensagens privadas por tag ao mês, com localização opcional. Ativação manual pela equipe PTAG, sem renovação automática.</p>
-    </details>
+    <section class="panel">
+      {{if .Plan.Active}}
+        <h2>Plano Pessoal</h2>
+        <p>Ativo até {{.Plan.Until.UTC.Format "02/01/2006"}} às 00h UTC em todas as tags.</p>
+        <a href="/minhas/assinatura">Ver assinatura ou renovar</a>
+      {{else}}
+        <h2>Plano gratuito</h2>
+        <p>Tags ilimitadas durante os testes. Com o Pessoal, receba alertas de leitura e mensagens privadas em todas as tags.</p>
+        <a href="/minhas/assinatura">Conhecer o Pessoal a partir de {{brl monthly}} por mês</a>
+      {{end}}
+    </section>
     {{range .Items}}
       <article class="panel">
         <small>{{template "model" .}} · #{{slice .PublicID 0 8}} · {{if .Paused}}Em pausa{{else if .Revision}}Revisão {{.Revision}}{{else}}Aguardando cadastro{{end}}</small>
@@ -98,6 +106,17 @@
         <small>Até um aviso de cada tipo a cada 5 minutos por tag.</small>
         <button class="btn btn-primary">Salvar preferências</button>
       </form>
+      {{else}}
+      <section class="panel">
+        <h2>Proteção da tag · Plano Pessoal</h2>
+        <p>{{if not .Revision}}Seu QR Code está pronto. Publique o perfil gratuitamente. {{end}}Uma assinatura libera os recursos abaixo para todas as suas tags.</p>
+        <ul class="perks">
+          <li><a href="/minhas/assinatura">Ativar modo perdido</a></li>
+          <li><a href="/minhas/assinatura">Receber alertas de leitura</a></li>
+          <li><a href="/minhas/assinatura">Receber mensagens com localização opcional</a></li>
+        </ul>
+        <a class="btn btn-outline-primary" href="/minhas/assinatura">Conhecer o Pessoal · {{brl monthly}} por mês</a>
+      </section>
       {{end}}
       {{if or .Plan.Active .Messages}}
       <h2 id="mensagens">Mensagens privadas</h2>

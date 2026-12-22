@@ -204,27 +204,33 @@ func (s Store) Record(ctx context.Context, actor, id, amount, method, ref, date,
 	if err != nil {
 		return err
 	}
+	_, err = s.record(ctx, actor, id, n, method, ref, date, today)
+	return err
+}
+
+func (s Store) record(ctx context.Context, actor, id string, n int64, method, ref, date, today string) (int64, error) {
 	ref = strings.TrimSpace(ref)
 	if ref == "" || !utf8.ValidString(ref) || utf8.RuneCountInString(ref) > 100 || strings.ContainsAny(ref, "\x00\n\r") {
-		return ErrInvalid
+		return 0, ErrInvalid
 	}
 	switch method {
 	case "Pix", "Transferência", "Dinheiro", "Outro":
 	default:
-		return ErrInvalid
+		return 0, ErrInvalid
 	}
-	if _, err = time.Parse("2006-01-02", date); err != nil || date > today || date < "2000-01-01" {
-		return ErrInvalid
+	if _, err := time.Parse("2006-01-02", date); err != nil || date > today || date < "2000-01-01" {
+		return 0, ErrInvalid
 	}
-	res := s.DB.WithContext(ctx).Exec(`INSERT INTO manual_payments(customer_id,admin_id,amount_cents,method,reference,paid_on)
- SELECT id,?::uuid,?,?,?,?::date FROM customers WHERE id=? ON CONFLICT DO NOTHING`, actor, n, method, ref, date, id)
+	var payment int64
+	res := s.DB.WithContext(ctx).Raw(`INSERT INTO manual_payments(customer_id,admin_id,amount_cents,method,reference,paid_on)
+ SELECT id,?::uuid,?,?,?,?::date FROM customers WHERE id=? ON CONFLICT DO NOTHING RETURNING id`, actor, n, method, ref, date, id).Scan(&payment)
 	if res.Error != nil {
-		return res.Error
+		return 0, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return ErrConflict
+		return 0, ErrConflict
 	}
-	return nil
+	return payment, nil
 }
 func (s Store) Void(ctx context.Context, actor, id string, payment int64) error {
 	res := s.DB.WithContext(ctx).Exec("UPDATE manual_payments SET voided_at=now(),voided_by=? WHERE id=? AND customer_id=? AND voided_at IS NULL", actor, payment, id)

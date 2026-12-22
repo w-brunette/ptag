@@ -1,0 +1,55 @@
+{{define "subscription"}}
+  <small>Assinatura da conta</small>
+  <h1>Plano Pessoal</h1>
+  {{if .Plan.Active}}
+    <p class="notice">Ativo até {{.Plan.Until.UTC.Format "02/01/2006"}} às 00h UTC. Ao renovar, você mantém o tempo já pago.</p>
+  {{end}}
+  <p>Uma assinatura para todas as suas tags, inclusive as que você criar depois.</p>
+  <ul>
+    <li>Modo perdido com aviso no perfil público</li>
+    <li>Alertas de leitura por e-mail</li>
+    <li>Até 12 mensagens privadas por tag ao mês com localização opcional</li>
+  </ul>
+  {{with .Checkout}}
+  <section class="panel">
+    {{if .Order.Txid}}
+      <h2>{{if eq .Order.Months 12}}Anual{{else}}Mensal{{end}} · {{brl .Order.AmountCents}}</h2>
+      <small>Pedido {{.Order.Txid}}</small>
+      {{if .Order.ReportedAt}}
+        <p role="status" class="notice">Pagamento informado. Aguarde a conferência da equipe PTAG. Não pague novamente.</p>
+        <a href="/minhas/assinatura">Atualizar situação</a>
+        <details><summary>Avisei por engano</summary>
+          <form method="post" action="/minhas/assinatura">
+            <input type="hidden" name="pedido" value="{{.Order.Txid}}">
+            <button class="btn btn-outline-primary" name="acao" value="corrigir">Ainda não paguei · retirar aviso</button>
+          </form>
+        </details>
+      {{else}}
+        {{if .Enabled}}
+          <p>Use o aplicativo do banco para ler o QR Code ou colar o código. Confira o recebedor <strong>{{.Recipient}}</strong> e o valor antes de pagar.</p>
+          <img class="qr" src="{{.QR}}" alt="QR Code Pix de {{brl .Order.AmountCents}}">
+          <label>Pix Copia e Cola<textarea id="pix-code" readonly rows="4">{{.Code}}</textarea></label>
+          <button type="button" id="copy-pix" class="btn btn-outline-primary" hidden>Copiar código Pix</button>
+          <small id="copy-status" role="status"></small>
+        {{else}}<p>Pix temporariamente indisponível.</p>{{end}}
+        <form method="post" action="/minhas/assinatura">
+          <input type="hidden" name="pedido" value="{{.Order.Txid}}">
+          <button class="btn btn-primary" name="acao" value="informar">Já paguei · avisar a equipe</button>
+          <button class="btn btn-outline-primary" name="acao" value="cancelar">Ainda não paguei · cancelar pedido</button>
+        </form>
+      {{end}}
+    {{else}}
+      <h2>{{if $.Plan.Active}}Renovar assinatura{{else}}Escolha o período{{end}}</h2>
+      <form method="post" action="/minhas/assinatura">
+        <label class="period"><input type="radio" name="periodo" value="mensal" checked> Mensal · {{brl monthly}}</label>
+        <label class="period"><input type="radio" name="periodo" value="anual"> Anual · {{brl annual}} <small>Economize {{brl savings}} por ano</small></label>
+        {{if .Enabled}}<button class="btn btn-primary" name="acao" value="assinar">{{if $.Plan.Active}}Renovar{{else}}Assinar{{end}} com Pix</button>
+        {{else}}<p role="status" class="notice">Pagamento via Pix indisponível no momento. Você pode continuar usando seu plano atual.</p>{{end}}
+      </form>
+    {{end}}
+    <p>Ativação manual após conferência do Pix, com confirmação por e-mail. Sem renovação automática.</p>
+  </section>
+  {{end}}
+  <p>Ao vencer, seus QR Codes e históricos continuam disponíveis no plano gratuito.</p>
+  <a href="/minhas">{{if or .Plan.Active .Checkout.Order.Txid}}Voltar às minhas tags{{else}}Continuar gratuitamente{{end}}</a>
+{{end}}

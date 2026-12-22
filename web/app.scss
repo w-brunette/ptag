@@ -203,3 +203,19 @@ article.tag-profile {
     td[data-label]::before { content:attr(data-label); color:#48635d; }
   }
 }
+
+.plans {
+  width:min(90%,66rem); margin:0 auto 3rem; display:grid; gap:1rem;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));
+  article { padding:1.5rem; border:1px solid #d9e2dd; border-radius:1rem; }
+  article:last-child { background:#e3f5ee; border-color:#a8dace; }
+  h2 { font-size:1.4rem; }
+  p { margin:.75rem 0; }
+}
+.tag-editor {
+  .period { padding:1rem; margin:.65rem 0; border:1px solid #d9e2dd; border-radius:.8rem; cursor:pointer; }
+  .period:has(:checked) { border-color:$primary; background:#e3f5ee; }
+  .period input[type=radio] { display:inline-block; width:1rem; margin:0 .4rem 0 0; accent-color:$primary; vertical-align:middle; }
+  .period small { display:block; margin-left:1.65rem; color:$primary; }
+  .perks li { margin:.65rem 0; }
+}

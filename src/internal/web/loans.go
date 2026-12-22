@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 	_ "time/tzdata"
 
@@ -21,15 +20,6 @@ var saoPaulo = func() *time.Location {
 }()
 
 func loanTime(t time.Time) string { return t.In(saoPaulo).Format("02/01/2006 15:04") }
-
-func (d Digital) loanLogin(c echo.Context) error {
-	if c.Request().Method == http.MethodGet && c.Path() == "/minhas/:id/retiradas" && tags.ValidID(c.Param("id")) {
-		cookie := d.sessionCookie(c.Param("id"), 900)
-		cookie.Name = "ptag_loan"
-		c.SetCookie(cookie)
-	}
-	return c.Redirect(http.StatusSeeOther, "/entrar")
-}
 
 func (d Digital) loans(c echo.Context) error {
 	id := c.Param("id")
@@ -71,18 +61,4 @@ func (d Digital) loans(c echo.Context) error {
 		return err
 	}
 	return render(c, status, "page.html", view{Account: accountView{Screen: "loans", Ledger: ledger, Movement: input, Message: msg, Today: time.Now().In(saoPaulo).Format("2006-01-02")}})
-}
-
-func (d Digital) loanDestination(c echo.Context) string {
-	cookie, err := c.Cookie("ptag_loan")
-	if err != nil {
-		return ""
-	}
-	cleared := d.sessionCookie("", -1)
-	cleared.Name = "ptag_loan"
-	c.SetCookie(cleared)
-	if !tags.ValidID(cookie.Value) {
-		return ""
-	}
-	return "/minhas/" + strings.ToLower(cookie.Value) + "/retiradas"
 }

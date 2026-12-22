@@ -21,6 +21,7 @@ type adminPage struct {
 	Metrics                                               admin.Metrics
 	Customers                                             []admin.Customer
 	Payments                                              []admin.Payment
+	Orders                                                []admin.Order
 	Detail                                                admin.Details
 }
 
@@ -57,6 +58,8 @@ func (d Digital) requireAdmin(next echo.HandlerFunc) echo.HandlerFunc {
 func (d Digital) registerAdmin(g *echo.Group) {
 	store := admin.Store{DB: d.Access.DB}
 	g.GET("", adminList(store, "clientes"))
+	g.GET("/assinaturas", adminList(store, "assinaturas"))
+	g.POST("/clientes/:id/pix", adminCustomer(store))
 	g.GET("/pagamentos", adminList(store, "pagamentos"))
 	g.POST("/convites", func(c echo.Context) error {
 		err := d.Access.Request(c.Request().Context(), c.Request().PostForm.Get("email"), "")
@@ -92,7 +95,9 @@ func adminList(store admin.Store, screen string) echo.HandlerFunc {
 			p.Page = n
 		}
 		params := url.Values{}
-		if screen == "pagamentos" {
+		if screen == "assinaturas" {
+			p.Today = time.Now().In(saoPaulo).Format("2006-01-02")
+		} else if screen == "pagamentos" {
 			if raw := c.QueryParam("mes"); raw != "" {
 				if _, err := time.Parse("2006-01", raw); err != nil || raw < "2000-01" {
 					return echo.ErrBadRequest
@@ -117,7 +122,13 @@ func adminList(store admin.Store, screen string) echo.HandlerFunc {
 		}
 		offset := (p.Page - 1) * admin.PageSize
 		more := false
-		if screen == "clientes" {
+		if screen == "assinaturas" {
+			p.Orders, err = store.Pending(ctx, offset)
+			if len(p.Orders) > admin.PageSize {
+				more = true
+				p.Orders = p.Orders[:admin.PageSize]
+			}
+		} else if screen == "clientes" {
 			p.Customers, err = store.Customers(ctx, p.Search, p.Filter, offset)
 			if len(p.Customers) > admin.PageSize {
 				more = true
@@ -162,6 +173,15 @@ func adminCustomer(store admin.Store) echo.HandlerFunc {
 			f := c.Request().PostForm
 			var done string
 			switch c.Path() {
+			case "/admin/clientes/:id/pix":
+				done = "pix"
+				err = store.ConfirmPix(ctx, owner(c), id, f.Get("pedido"), f.Get("referencia"), f.Get("data"), p.Today)
+				if errors.Is(err, admin.ErrConflict) {
+					return renderAdminError(c, 409, "Pedido já processado, cancelado ou referência em uso. Confira os pedidos Pix e os recebimentos.")
+				}
+				if errors.Is(err, admin.ErrInvalid) {
+					return renderAdminError(c, 422, "Confira a data e a referência do Pix recebido.")
+				}
 			case "/admin/clientes/:id/plano":
 				done = "plano"
 				date := f.Get("ate")
@@ -205,7 +225,7 @@ func adminCustomer(store admin.Store) echo.HandlerFunc {
 				return err
 			}
 		} else {
-			p.Notice = map[string]string{"plano": "Plano atualizado.", "recebido": "Recebimento registrado. A vigência do plano não mudou.", "anulado": "Registro anulado. Nenhum estorno bancário foi realizado."}[c.QueryParam("feito")]
+			p.Notice = map[string]string{"pix": "Pix registrado e plano atualizado. Confirmação por e-mail agendada.", "plano": "Plano atualizado.", "recebido": "Recebimento registrado. A vigência do plano não mudou.", "anulado": "Registro anulado. Nenhum estorno bancário foi realizado."}[c.QueryParam("feito")]
 		}
 		p.Detail, err = store.Details(ctx, id)
 		if errors.Is(err, admin.ErrMissing) {

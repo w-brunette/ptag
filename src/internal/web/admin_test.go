@@ -12,6 +12,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/w-brunette/ptag/src/internal/access"
 	"github.com/w-brunette/ptag/src/internal/admin"
+	"github.com/w-brunette/ptag/src/internal/pix"
 	"github.com/w-brunette/ptag/src/internal/tags"
 )
 
@@ -34,10 +35,11 @@ func TestAdminPostgres(t *testing.T) {
 		return session
 	}
 	operatorSession := login(operator)
+	var recipient pix.Recipient
 	server := func(address string) *echo.Echo {
 		e := echo.New()
 		e.Use(Security(origin, netip.Addr{}))
-		Digital{Access: auth, Tags: tags.New(db), AdminEmail: address}.Register(e)
+		Digital{Pix: recipient, Access: auth, Tags: tags.New(db), AdminEmail: address}.Register(e)
 		return e
 	}
 	e := server(operator)
@@ -158,6 +160,72 @@ func TestAdminPostgres(t *testing.T) {
 	if sent != 3 || !strings.Contains(get(path), "Retorno ao gratuito") {
 		t.Fatal("cancelamento incorreto")
 	}
+	t.Run("AssinaturaPix", func(t *testing.T) {
+		const checkout = "/minhas/assinatura"
+		create := url.Values{"acao": {"assinar"}, "periodo": {"mensal"}, "valor": {"0,01"}}
+		if !strings.Contains(request(session, checkout, nil, 200), "indisponível") {
+			t.Fatal("Pix sem configuração")
+		}
+		request(session, checkout, create, 503)
+		recipient, err = pix.New("pix@example.org", "Loja", "Sao Paulo")
+		if err != nil {
+			t.Fatal(err)
+		}
+		e = server(operator)
+		request("", checkout, nil, 303)
+		request(session, "/admin/assinaturas", nil, 403)
+		request(session, checkout, url.Values{"acao": {"assinar"}, "periodo": {"outro"}}, 400)
+		request(session, checkout, create, 303)
+		request(session, checkout, create, 303)
+		order, err := store.Order(ctx, id)
+		if err != nil || order.AmountCents != 990 || order.Months != 1 {
+			t.Fatal(order, err)
+		}
+		body := request(session, checkout, nil, 200)
+		if !strings.Contains(body, recipient.Payload(order.Txid, 990)) || !strings.Contains(body, "data:image/png;base64,") {
+			t.Fatal("Pix ausente")
+		}
+		update := url.Values{"acao": {"cancelar"}, "pedido": {order.Txid}}
+		request(operatorSession, checkout, update, 404)
+		request(session, checkout, update, 303)
+		create.Set("periodo", "anual")
+		request(session, checkout, create, 303)
+		order, err = store.Order(ctx, id)
+		if err != nil || order.AmountCents != 9990 || order.Months != 12 {
+			t.Fatal(order, err)
+		}
+		update.Set("pedido", order.Txid)
+		update.Set("acao", "informar")
+		request(session, checkout, update, 303)
+		if !strings.Contains(get("/admin/assinaturas"), order.Txid) || !strings.Contains(request(session, checkout, nil, 200), "Não pague novamente") {
+			t.Fatal("status do pedido")
+		}
+		if plan, err := tags.New(db).Manager.Plan(ctx, id); err != nil || plan.Active {
+			t.Fatal("ativação indevida", err)
+		}
+		confirm := url.Values{"pedido": {order.Txid}, "referencia": {"PIX-01"}, "data": {today}}
+		request(session, path+"/pix", confirm, 403)
+		request(operatorSession, path+"/pix", confirm, 303)
+		request(operatorSession, path+"/pix", confirm, 409)
+		plan, err := tags.New(db).Manager.Plan(ctx, id)
+		if err != nil || !plan.Active || !strings.Contains(get("/admin/pagamentos"), "R$ 99,90 recebidos") {
+			t.Fatal(plan, err)
+		}
+		create.Set("periodo", "mensal")
+		request(session, checkout, create, 303)
+		order, err = store.Order(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		confirm.Set("pedido", order.Txid)
+		request(operatorSession, path+"/pix", confirm, 409)
+		confirm.Set("referencia", "PIX-02")
+		request(operatorSession, path+"/pix", confirm, 303)
+		renewed, err := tags.New(db).Manager.Plan(ctx, id)
+		if err != nil || !renewed.Until.After(*plan.Until) || !strings.Contains(get("/admin/pagamentos"), "R$ 109,80 recebidos") {
+			t.Fatal(renewed, err)
+		}
+	})
 	e = server("")
 	request(operatorSession, "/admin", nil, 404)
 }

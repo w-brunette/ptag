@@ -34,6 +34,9 @@ func modelLabel(id string) string {
 }
 
 var page = template.Must(template.New("").Funcs(template.FuncMap{
+	"monthly":    func() int64 { return admin.Monthly },
+	"annual":     func() int64 { return admin.Annual },
+	"savings":    func() int64 { return admin.Monthly*12 - admin.Annual },
 	"tagModels":  func() []tagModel { return tagModels },
 	"modelLabel": modelLabel,
 	"brl":        admin.BRL,

@@ -8,6 +8,7 @@
   <title>PTAG · Identificação digital</title>
   <link rel="stylesheet" href="/static/app.css">
   {{if .Profile.ReadingID}}<script src="/static/contact.js" defer></script>{{end}}
+  {{if eq .Account.Screen "subscription"}}<script src="/static/pix.js" defer></script>{{end}}
   {{if .Editor}}<script src="/static/editor.js" defer></script>{{end}}
   {{if .Home}}<script src="/static/htmx.min.js" defer></script>{{end}}
 </head>
@@ -22,6 +23,16 @@
   {{if .Admin}}{{template "admin" .Admin}}
   {{else if .Home}}
     <div id="journey" hx-boost="true" hx-target="#journey" hx-swap="innerHTML show:window:top" aria-live="polite">{{template "journey" .}}</div>
+    <section class="plans" aria-label="Planos">
+      <article><h2>Gratuito</h2><strong>R$ 0</strong>
+        <p>Crie e edite tags, baixe QR Codes e etiquetas em PDF e acompanhe o histórico e as retiradas.</p>
+        <a href="#journey">Criar minha tag</a>
+      </article>
+      <article><h2>Pessoal</h2><strong>{{brl monthly}} por mês ou {{brl annual}} por ano</strong>
+        <p>Tudo do gratuito, mais modo perdido, alertas e até 12 mensagens privadas por tag ao mês, com localização opcional.</p>
+        <a href="/minhas/assinatura">Conhecer a assinatura</a>
+      </article>
+    </section>
     <section id="ajuda">
       <h2>Como funciona?</h2>
       <details><summary>Como uso o QR Code?</summary><p>Depois de publicar o perfil, baixe o QR Code em Minhas tags. Você pode imprimi-lo e fixá-lo no item que quer identificar.</p></details>

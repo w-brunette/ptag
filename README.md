@@ -29,9 +29,23 @@ O prazo usa a data de Brasília. O atraso começa no dia seguinte ao prazo e apa
 
 Ambos os planos permitem criar tags sem limite durante os testes. O gratuito inclui login sem senha, QR em PNG e PDF, edição, pausa e histórico. O Pessoal vale para todas as tags da conta e permite ativar alertas de leitura e mensagens privadas separadamente. O modo perdido liga ambos e exibe um aviso no perfil. Ao desligá-lo, voltam a valer as preferências individuais.
 
+### Assinatura por Pix manual
+
+Aplique a migração 5 com `migrate -path migrations -database "$DATABASE_URL" up`. Em **Minhas tags → Conhecer o Pessoal** ou `/minhas/assinatura`, o titular escolhe a assinatura mensal de R$ 9,90 ou anual de R$ 99,90. O valor cobre a conta inteira. Não há débito automático.
+
+Para habilitar a geração de Pix, configure `ADMIN_EMAIL` e as três variáveis abaixo no ambiente do servidor e reinicie a aplicação. Deixe as três vazias para manter a comparação dos planos sem receber pagamentos.
+
+- `PIX_KEY` recebe a chave cadastrada no banco. Prefira uma chave aleatória, pois o código expõe a chave ao pagador. Use letras minúsculas para e-mail ou chave aleatória, somente dígitos para CPF ou CNPJ e o formato internacional com + para telefone.
+- `PIX_NAME` recebe o nome do recebedor, com até 25 caracteres sem acentos.
+- `PIX_CITY` recebe a cidade, com até 15 caracteres sem acentos.
+
+Confira o recebedor e o valor no aplicativo bancário antes de divulgar a cobrança. Cada conta pode ter um pedido aberto. O cliente pode copiar o código ou ler o QR estático, avisar que pagou e acompanhar a situação. Um aviso não concede acesso. O cancelamento encerra o pedido no PTAG, mas o código estático já copiado ainda pode ser pago no banco.
+
+Em **Administração → Pedidos Pix**, confira o crédito no extrato, o valor e o identificador do pedido (txid). Informe o identificador bancário único e a data. A confirmação registra o pagamento, atualiza a vigência e agenda os avisos em uma transação. Não registre o mesmo Pix também em Pagamentos. Uma nova assinatura inclui o restante do dia da confirmação e um ou doze meses a partir da próxima meia-noite UTC. Uma renovação antecipada soma o período ao vencimento atual. A anulação contábil não desfaz a vigência nem estorna o Pix.
+
 ### Painel administrativo
 
-Aplique a migração 4 e configure `ADMIN_EMAIL` com um único endereço de sua confiança no ambiente do servidor. Reinicie a aplicação, entre com esse endereço pelo link de uso único e abra **Minhas tags → Painel administrativo** ou [acesse /admin localmente](http://127.0.0.1:8080/admin). Em produção, configure a variável separadamente. Vazia, ela desabilita as rotas. Quem tiver acesso a uma sessão ativa dessa conta terá acesso administrativo.
+Aplique as migrações até a versão 5 e configure `ADMIN_EMAIL` com um único endereço de sua confiança no ambiente do servidor. Reinicie a aplicação, entre com esse endereço pelo link de uso único e abra **Minhas tags → Painel administrativo** ou [acesse /admin localmente](http://127.0.0.1:8080/admin). Em produção, configure a variável separadamente. Vazia, ela desabilita as rotas. Quem tiver acesso a uma sessão ativa dessa conta terá acesso administrativo.
 
 - **Clientes** permite procurar e-mails, filtrar planos, consultar as tags emitidas e identificar vencimentos nos próximos sete dias. Para cadastrar alguém, use **Convidar cliente**. A conta só aparece depois que o destinatário confirmar o e-mail.
 - **Assinatura** permite ativar, renovar, alterar a data final ou cancelar o Pessoal. A validade termina às 00h UTC da data indicada. O cancelamento mantém os QR Codes. O histórico mostra o operador e as últimas 25 alterações realizadas pelo painel.
@@ -232,7 +246,7 @@ migrate -path migrations -database "$DATABASE_URL" version
 migrate create -ext sql -dir migrations -seq nome_da_alteracao
 ```
 
-Para reverter uma versão em um banco descartável, use `migrate -path migrations -database "$DATABASE_URL" down 1`. **Reverter a versão 4 apaga os lançamentos manuais, o histórico de alterações e os avisos de plano. Reverter a versão 3 apaga o histórico de retiradas e devoluções. Reverter a versão 2 remove mensagens, avisos, preferências e vigências. Reverter a versão 1 remove todas as seis tabelas da aplicação e seus dados.**
+Para reverter uma versão em um banco descartável, use `migrate -path migrations -database "$DATABASE_URL" down 1`. **Reverter a versão 5 apaga os pedidos de assinatura. Reverter a versão 4 apaga os lançamentos manuais, o histórico de alterações e os avisos de plano. Reverter a versão 3 apaga o histórico de retiradas e devoluções. Reverter a versão 2 remove mensagens, avisos, preferências e vigências. Reverter a versão 1 remove todas as seis tabelas da aplicação e seus dados.**
 
 A versão 1 (`initial`) reúne as antigas versões 1 (`tags`) e 2 (`digital`). Antes de executar `up` em um banco existente, confira a versão e o esquema.
 
