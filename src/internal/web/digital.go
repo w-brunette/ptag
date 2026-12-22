@@ -73,10 +73,6 @@ func (d Digital) Register(e *echo.Echo) {
 			switch {
 			case errors.Is(err, access.ErrInvalid):
 				message = "Confira o endereço de e-mail."
-			case errors.Is(err, access.ErrUnknownCustomer):
-				message = "Usuário não encontrado. Confira o e-mail ou solicite sua primeira tag."
-			case errors.Is(err, access.ErrNoTags):
-				message = "Esta conta ainda não tem tags. Solicite sua primeira tag para entrar."
 			case errors.Is(err, access.ErrTooManyLinks):
 				return render(c, http.StatusTooManyRequests, "page.html", view{Account: accountView{Screen: "limit"}})
 			default:

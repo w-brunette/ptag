@@ -14,10 +14,8 @@ import (
 )
 
 var (
-	ErrInvalid         = errors.New("invalid access")
-	ErrUnknownCustomer = errors.New("customer not found")
-	ErrNoTags          = errors.New("customer has no tags")
-	ErrTooManyLinks    = errors.New("too many access links")
+	ErrInvalid      = errors.New("invalid access")
+	ErrTooManyLinks = errors.New("too many access links")
 )
 
 type Delivery func(ctx context.Context, email, token string) error
@@ -45,20 +43,6 @@ func (s Service) Request(ctx context.Context, email, model string) error {
 		return ErrInvalid
 	}
 	db := s.DB.WithContext(ctx)
-	if model == "" {
-		var hasTags bool
-		customer := db.Raw(`SELECT EXISTS (SELECT 1 FROM tags WHERE customer_id = customers.id)
- FROM customers WHERE email = ?`, email).Scan(&hasTags)
-		if customer.Error != nil {
-			return customer.Error
-		}
-		if customer.RowsAffected == 0 {
-			return ErrUnknownCustomer
-		}
-		if !hasTags {
-			return ErrNoTags
-		}
-	}
 	code := token()
 	result := db.Exec(`INSERT INTO access_links(digest,email,model)
  SELECT ?,?,NULLIF(?, '') WHERE

@@ -3,28 +3,29 @@
 {{if eq .Screen "request"}}
   <section class="panel">
     <small>Área do cliente</small>
-    <h1>Entrar sem senha</h1>
-    <p>Use o e-mail das suas tags para consultar as leituras e editar os perfis.</p>
+    <h1>Entrar ou criar conta</h1>
+    <p>Informe seu e-mail para receber um link de acesso sem senha. Se for seu primeiro acesso, criaremos sua conta quando você confirmar o e-mail.</p>
     {{if .Message}}<p role="alert" class="notice">{{.Message}}</p>{{end}}
     <form method="post" action="/entrar">
       <label>Seu e-mail<input type="email" name="email" value="{{.Email}}" autocomplete="email" required maxlength="254" placeholder="voce@exemplo.com"></label>
       <button class="btn btn-primary">Enviar link de acesso</button>
     </form>
   </section>
-  <a href="/">Solicitar minha primeira tag</a>
+  <a href="/">Voltar ao início</a>
 {{else if eq .Screen "limit"}}
   <h1>Limite de solicitações atingido</h1>
   <p role="alert">Confira os links que já recebeu ou aguarde 15 minutos antes de tentar novamente.</p>
   <a href="/">Voltar ao início</a>
 {{else if eq .Screen "sent"}}
-  <h1>Confirme seu acesso</h1>
-  {{if .Local}}<p>Modo local. Abra o link no terminal ou no console de depuração do VS Code. Para entrar, use um e-mail já cadastrado.</p>
-  {{else}}<p>Enviamos um link para o e-mail informado. Confira também a pasta de spam.</p>{{end}}
+  {{if .Local}}<h1>Confirme seu acesso</h1>
+  <p>Modo local. Abra o link no terminal ou no console de depuração do VS Code.</p>
+  {{else}}<h1>Confira seu e-mail</h1>
+  <p>Enviamos um link para você acessar ou criar sua conta. Confira também a pasta de spam.</p>{{end}}
   <p>O link é de uso único e vale por 15 minutos.</p>
   <a href="/entrar">Solicitar outro link para entrar</a>
 {{else if eq .Screen "confirm"}}
   <h1>Confirmar meu e-mail</h1>
-  <p>Continue para acessar suas tags. Se você solicitou um novo QR Code, ele será gerado agora.</p>
+  <p>Confirme seu e-mail para acessar ou criar sua conta. Se você solicitou um novo QR Code, ele será gerado agora.</p>
   <form action="/confirmar" method="post"><input type="hidden" name="codigo" value="{{.Code}}"><button class="btn btn-primary">Confirmar e continuar</button></form>
 {{else}}
   <nav class="private-nav"><a href="/minhas">Minhas tags</a><form method="post" action="/sair"><button class="btn btn-outline-primary">Sair</button></form></nav>
@@ -40,8 +41,8 @@
         </div>
       </article>
     {{else}}<p>Você ainda não tem tags.</p>{{end}}
-    <details class="panel">
-      <summary>+ Criar outro QR Code</summary>
+    <details class="panel"{{if not .Items}} open{{end}}>
+      <summary>{{if .Items}}+ Criar outro QR Code{{else}}Criar minha primeira tag{{end}}</summary>
       <p>A nova tag ficará nesta conta, com perfil e histórico próprios. Emissão gratuita.</p>
       <form method="post" action="/minhas/nova">
         <input type="hidden" name="pedido" value="{{.RequestID}}">

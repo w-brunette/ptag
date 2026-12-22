@@ -13,7 +13,7 @@ import (
 )
 
 func accessMessage(link string) string {
-	return "Confirme seu acesso à PTAG pelo link abaixo. Ele vale por 15 minutos e só pode ser usado uma vez.\r\n\r\n" + link + "\r\n\r\nNão compartilhe este link. Se não solicitou o acesso, ignore esta mensagem.\r\n"
+	return "Use o link abaixo para acessar ou criar sua conta na PTAG. Ele vale por 15 minutos e só pode ser usado uma vez.\r\n\r\n" + link + "\r\n\r\nNão compartilhe este link. Se não solicitou o acesso, ignore esta mensagem.\r\n"
 }
 
 func Mailer(origin string, cfg config.SMTP) Delivery {

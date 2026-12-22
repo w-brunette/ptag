@@ -70,19 +70,31 @@ func TestDigitalPostgres(t *testing.T) {
 		cookie = w.Result().Cookies()[0]
 		return w.Header().Get("Location")
 	}
-	if !strings.Contains(get("/", 200), `href="/entrar"`) || !strings.Contains(get("/entrar", 200), `action="/entrar"`) {
+	if !strings.Contains(get("/", 200), `href="/entrar">Entrar ou criar conta`) || !strings.Contains(get("/entrar", 200), `action="/entrar"`) {
 		t.Fatal("entrada ausente")
 	}
-	unknown := post("/entrar", "email=novo@example.org&modelo=pet", 200).Body.String()
-	if code != "" || !strings.Contains(unknown, "Usuário não encontrado") || !strings.Contains(unknown, "Solicitar minha primeira tag") || !strings.Contains(unknown, `value="novo@example.org"`) {
-		t.Fatal("login sem cadastro deve orientar a primeira emissão sem enviar link")
+	firstResponse := post("/entrar", "email=novo@example.org&modelo=pet", 200).Body.String()
+	if code == "" || !strings.Contains(firstResponse, "Confira seu e-mail") {
+		t.Fatal("primeiro acesso sem link")
 	}
-	if err := tx.Exec("INSERT INTO customers(email) VALUES ('semtag@example.org')").Error; err != nil {
-		t.Fatal(err)
+	get("/confirmar?codigo="+code, 200)
+	var count int
+	if err := tx.Raw("SELECT count(*) FROM customers WHERE email='novo@example.org'").Scan(&count).Error; err != nil || count != 0 {
+		t.Fatalf("conta criada antes da confirmação: %d, %v", count, err)
 	}
-	if body := post("/entrar", "email=semtag@example.org", 200).Body.String(); code != "" || !strings.Contains(body, "ainda não tem tags") {
-		t.Fatal("conta sem tags")
+	confirmed := post("/confirmar", "codigo="+code, 303)
+	if confirmed.Header().Get("Location") != "/minhas" {
+		t.Fatal("login não deve emitir tag")
 	}
+	cookie = confirmed.Result().Cookies()[0]
+	if body := get("/minhas", 200); !strings.Contains(body, "Criar minha primeira tag") || !strings.Contains(body, `<details class="panel" open>`) {
+		t.Fatal("primeira emissão indisponível")
+	}
+	post("/sair", "", 303)
+	if login("novo@example.org", "") != "/minhas" {
+		t.Fatal("conta sem tags não conseguiu entrar")
+	}
+	post("/sair", "", 303)
 	if err := tx.Exec(`INSERT INTO access_links(digest,email)
  SELECT uuid_send(gen_random_uuid()), 'limite@example.org' FROM generate_series(1,5)`).Error; err != nil {
 		t.Fatal(err)
@@ -184,7 +196,7 @@ func TestDigitalPostgres(t *testing.T) {
 	save("2", "Alheia", 404)
 	post("/sair", "", 303)
 	code = ""
-	if body := post("/entrar", "email=teste@example.org", 200).Body.String(); !strings.Contains(body, "Confirme seu acesso") || code == "" {
+	if body := post("/entrar", "email=teste@example.org", 200).Body.String(); body != firstResponse || code == "" {
 		t.Fatal("login cadastrado deve enviar link")
 	}
 	if err := tx.Exec("UPDATE access_links SET expires_at=now() WHERE used_at IS NULL").Error; err != nil {
