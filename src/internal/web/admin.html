@@ -1,17 +1,36 @@
 {{define "admin"}}
 <div class="admin">
-  <nav aria-label="Administração">
-    <a href="/admin" {{if or (eq .Screen "clientes") (eq .Screen "cliente")}}aria-current="page"{{end}}>Clientes</a>
-    <a href="/admin/pagamentos" {{if eq .Screen "pagamentos"}}aria-current="page"{{end}}>Pagamentos</a>
-    <a href="/admin/assinaturas" {{if eq .Screen "assinaturas"}}aria-current="page"{{end}}>Pedidos Pix</a>
-    <a class="admin-home" href="/minhas">Minhas tags</a>
-    <form action="/sair" method="post"><button class="btn btn-outline-primary">Sair</button></form>
-  </nav>
   {{if .Problem}}<p class="notice" role="alert">{{.Problem}}</p>{{end}}
   {{if .Notice}}<p class="admin-ok" role="status">{{.Notice}}</p>{{end}}
-  {{if eq .Screen "clientes"}}
+  {{if eq .Screen "overview"}}
+    <small>Administração</small><h1>Visão geral</h1>
+    <div class="admin-stats">
+      <a href="/admin/clientes"><span>Clientes</span><strong>{{.Metrics.Customers}}</strong>{{.Metrics.Free}} no gratuito</a>
+      <a href="/admin/clientes?plano=pessoal"><span>Plano Pessoal</span><strong>{{.Metrics.Personal}}</strong>Contas ativas</a>
+      <a class="admin-warn" href="/admin/clientes?plano=vencendo"><span>Vencendo</span><strong>{{.Metrics.Expiring}}</strong>Nos próximos 7 dias</a>
+      <div><span>Tags emitidas</span><strong>{{.Metrics.Tags}}</strong>{{.Metrics.Reads}} leituras registradas</div>
+      <a class="admin-revenue" href="/admin/pagamentos"><span>Recebido no mês</span><strong>{{brl .Metrics.Revenue}}</strong>{{.Metrics.Payers}} clientes com pagamento</a>
+    </div>
+    <h2>Acompanhamento</h2>
+    <div class="admin-panel follow-up">
+      <a href="/admin/assinaturas">
+        <span class="counter">{{.Metrics.ReportedPix}}</span>
+        <span><strong>Pix para conferir</strong>Pagamentos informados pelos clientes · {{.Metrics.OpenPix}} pedidos em aberto no total</span>
+        <span aria-hidden="true">→</span>
+      </a>
+      <a href="/admin/clientes?plano=vencendo">
+        <span class="counter">{{.Metrics.Expiring}}</span>
+        <span><strong>Assinaturas a vencer</strong>Clientes com vencimento nos próximos 7 dias</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+    <form class="admin-filters" action="/admin/clientes">
+      <label>Localizar cliente<input type="search" name="q" maxlength="254" placeholder="E-mail ou domínio"></label>
+      <button class="btn btn-primary">Buscar clientes</button>
+    </form>
+  {{else if eq .Screen "clientes"}}
     <div class="admin-heading">
-      <div><small>Administração</small><h1>Visão geral</h1></div>
+      <div><small>Administração</small><h1>Clientes</h1></div>
       <details class="admin-invite">
         <summary>+ Convidar cliente</summary>
         <form action="/admin/convites" method="post">
@@ -21,16 +40,8 @@
         </form>
       </details>
     </div>
-    <div class="admin-stats">
-      <a href="/admin"><span>Clientes</span><strong>{{.Metrics.Customers}}</strong>{{.Metrics.Free}} no gratuito</a>
-      <a href="/admin?plano=pessoal"><span>Plano Pessoal</span><strong>{{.Metrics.Personal}}</strong>Contas ativas</a>
-      <a class="admin-warn" href="/admin?plano=vencendo"><span>Vencendo</span><strong>{{.Metrics.Expiring}}</strong>Nos próximos 7 dias</a>
-      <div><span>Tags emitidas</span><strong>{{.Metrics.Tags}}</strong>{{.Metrics.Reads}} leituras registradas</div>
-      <a class="admin-revenue" href="/admin/pagamentos"><span>Recebido no mês</span><strong>{{brl .Metrics.Revenue}}</strong>{{.Metrics.Payers}} clientes com pagamento</a>
-    </div>
     <section class="admin-panel">
-      <h2>Clientes</h2>
-      <form class="admin-filters" method="get" action="/admin">
+      <form class="admin-filters" method="get" action="/admin/clientes">
         <label>Buscar por e-mail<input name="q" type="search" maxlength="254" value="{{.Search}}" placeholder="E-mail ou domínio"></label>
         <label>Plano e vigência<select name="plano">
           <option value="">Todos</option>
@@ -40,7 +51,7 @@
           <option value="vencido" {{if eq .Filter "vencido"}}selected{{end}}>Pessoal vencido</option>
         </select></label>
         <button class="btn btn-primary">Filtrar</button>
-        {{if or .Search .Filter}}<a href="/admin">Limpar</a>{{end}}
+        {{if or .Search .Filter}}<a href="/admin/clientes">Limpar</a>{{end}}
       </form>
       {{if .Customers}}
       <div class="admin-scroll"><table>
@@ -63,7 +74,7 @@
       <a href="/admin/clientes/{{.CustomerID}}">{{.Email}}</a>
       <h2>Pessoal {{if eq .Months 12}}anual{{else}}mensal{{end}} · {{brl .AmountCents}}</h2>
       <p>Pedido <strong>{{.Txid}}</strong> · {{loanTime .CreatedAt}} (Brasília)</p>
-      <p>{{with .ReportedAt}}Pagamento informado em {{loanTime .}} (Brasília){{else}}Aguardando pagamento{{end}}</p>
+      <p>{{with .ReportedAt}}<span class="plan-badge soon">Conferir Pix</span> Informado em {{loanTime .}} (Brasília){{else}}<span class="plan-badge">Aguardando pagamento</span>{{end}}</p>
       <details><summary>Conferir recebimento</summary>
         <form method="post" action="/admin/clientes/{{.CustomerID}}/pix">
           <input type="hidden" name="pedido" value="{{.Txid}}">
@@ -89,7 +100,7 @@
       {{template "admin-pager" .}}
     </section>
   {{else if eq .Screen "cliente"}}
-    <a href="/admin">← Clientes</a>
+    <a href="/admin/clientes">← Clientes</a>
     {{with .Detail}}
     <h1>{{.Email}}</h1>
     <div class="admin-pair">
@@ -113,8 +124,8 @@
         </details>{{end}}
       </section>
       <section class="admin-panel">
-        <h2>Registrar pagamento</h2>
-        <p>Confirme o recebimento antes de lançar. A assinatura é atualizada separadamente.</p>
+        <h2>Registro manual</h2>
+        <p>Para confirmar um <a href="/admin/assinaturas">pedido Pix</a>, use a fila de pedidos. Este formulário apenas registra outros recebimentos.</p>
         <form method="post" action="/admin/clientes/{{.ID}}/pagamentos">
           <div class="admin-fields">
             <label>Valor (R$)<input inputmode="decimal" placeholder="0,00" name="valor" maxlength="10" required></label>
@@ -137,7 +148,7 @@
     </section>
     <section class="admin-panel"><h2>Últimos 25 pagamentos</h2>{{template "admin-payments" .Payments}}</section>
     <section class="admin-panel">
-      <h2>Últimas 25 alterações pelo painel</h2>
+      <h2>Histórico da assinatura</h2>
       {{range .Changes}}
         <div class="admin-line">
           <div><strong>{{with .NewUntil}}Pessoal até {{.UTC.Format "02/01/2006"}} UTC{{else}}Retorno ao gratuito{{end}}</strong>

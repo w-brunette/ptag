@@ -23,6 +23,7 @@ var (
 type Store struct{ DB *gorm.DB }
 
 type Metrics struct {
+	OpenPix, ReportedPix                                              int64
 	Customers, Free, Personal, Expiring, Payers, Tags, Reads, Revenue int64
 }
 type Customer struct {
@@ -65,6 +66,8 @@ func (s Store) Overview(ctx context.Context, month string) (Metrics, error) {
  count(*) FILTER (WHERE personal_until>now()) AS personal,
  count(*) FILTER (WHERE personal_until>now() AND personal_until<=now()+interval '7 days') AS expiring,
  (SELECT count(*) FROM tags) AS tags,(SELECT count(*) FROM tag_readings) AS reads,
+ (SELECT count(*) FROM subscription_orders WHERE `+openOrder+`) AS open_pix,
+ (SELECT count(*) FROM subscription_orders WHERE `+openOrder+` AND reported_at IS NOT NULL) AS reported_pix,
  p.revenue,p.payers
  FROM customers RIGHT JOIN (
  SELECT coalesce(sum(amount_cents),0) AS revenue,count(DISTINCT customer_id) AS payers FROM manual_payments

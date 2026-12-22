@@ -1,5 +1,5 @@
 {{define "account"}}
-<section class="tag-editor">
+<section class="tag-editor{{if eq .Screen "list" "inventory"}} inventory{{end}}">
 {{if eq .Screen "request"}}
   <section class="panel">
     <small>Área do cliente</small>
@@ -28,38 +28,15 @@
   <p>Confirme seu e-mail para acessar ou criar sua conta. Se você solicitou um novo QR Code, ele será gerado agora.</p>
   <form action="/confirmar" method="post"><input type="hidden" name="codigo" value="{{.Code}}"><button class="btn btn-primary">Confirmar e continuar</button></form>
 {{else}}
-  <nav class="private-nav"><a href="/minhas">Minhas tags</a><form method="post" action="/sair"><button class="btn btn-outline-primary">Sair</button></form></nav>
   {{if eq .Screen "subscription"}}
     {{template "subscription" .}}
-  {{else if eq .Screen "list"}}
-    {{if .Admin}}<a class="btn btn-outline-primary" href="/admin">Painel administrativo →</a>{{end}}
-    <h1>Minhas tags</h1>
-    <section class="panel">
-      {{if .Plan.Active}}
-        <h2>Plano Pessoal</h2>
-        <p>Ativo até {{.Plan.Until.UTC.Format "02/01/2006"}} às 00h UTC em todas as tags.</p>
-        <a href="/minhas/assinatura">Ver assinatura ou renovar</a>
-      {{else}}
-        <h2>Plano gratuito</h2>
-        <p>Tags ilimitadas durante os testes. Com o Pessoal, receba alertas de leitura e mensagens privadas em todas as tags.</p>
-        <a href="/minhas/assinatura">Conhecer o Pessoal a partir de {{brl monthly}} por mês</a>
-      {{end}}
-    </section>
-    {{range .Items}}
-      <article class="panel">
-        <small>{{template "model" .}} · #{{slice .PublicID 0 8}} · {{if .Paused}}Em pausa{{else if .Revision}}Revisão {{.Revision}}{{else}}Aguardando cadastro{{end}}</small>
-        <h2 class="tag-title"><a href="/minhas/{{.PublicID}}">{{or .Description "Perfil em branco"}}</a></h2>
-        {{if or (eq .Model "produto") (eq .Model "outro")}}
-          <a class="loan-status{{if .Overdue}} late{{end}}" href="/minhas/{{.PublicID}}/retiradas">
-            {{if .Borrower}}{{if .Overdue}}Em atraso · {{end}}Com {{.Borrower}}{{else if not .LoansEnabled}}Configurar retiradas{{else if .LoanUnavailable}}Retiradas suspensas{{else}}Disponível para retirada{{end}} →
-          </a>
-        {{end}}
-        <div class="tag-actions">
-          <a class="btn btn-outline-primary" href="/minhas/{{.PublicID}}#historico">Histórico</a>
-          <a class="btn btn-primary" href="/minhas/{{.PublicID}}/editar">{{if .Revision}}Editar{{else}}Cadastrar{{end}}</a>
-        </div>
-      </article>
-    {{else}}<p>Você ainda não tem tags.</p>{{end}}
+  {{else if eq .Screen "list" "inventory"}}
+    {{if eq .Screen "list"}}
+      <div class="inventory-heading">
+        <div><small>Área do cliente</small><h1>Minhas tags</h1></div>
+        <a class="plan-link" href="/minhas/assinatura">{{if .Plan.Active}}Plano Pessoal · até {{.Plan.Until.UTC.Format "02/01/2006"}}{{else}}Plano gratuito · Conhecer o Pessoal{{end}} →</a>
+      </div>
+      <div class="create-tag">
     <details class="panel"{{if not .Items}} open{{end}}>
       <summary>{{if .Items}}+ Criar outro QR Code{{else}}Criar minha primeira tag{{end}}</summary>
       <p>A nova tag ficará nesta conta, com perfil e histórico próprios. Emissão gratuita.</p>
@@ -75,11 +52,67 @@
         <button class="btn btn-primary">Criar e cadastrar</button>
       </form>
     </details>
+      </div>
+    {{else}}
+      <small>Área do cliente</small><h1>Retiradas</h1>
+      <p>Controle de produtos, equipamentos e objetos pessoais. As devoluções em atraso aparecem primeiro.</p>
+      <div class="loan-totals">
+        <span>{{len .Items}} itens</span><span>{{.Inventory.Borrowed}} em uso</span>
+        <span {{if .Inventory.Overdue}}class="attention"{{end}}>{{.Inventory.Overdue}} em atraso</span>
+      </div>
+    {{end}}
+    {{if .Items}}
+      <div id="tag-filter" hidden>
+        <label>Buscar <input type="search" placeholder="Descrição, código ou responsável" autocomplete="off"></label>
+        <label>Situação
+          <select>
+            <option value="">Todas</option>
+            {{if eq .Screen "inventory"}}
+              <option value="late">Em atraso</option><option value="borrowed">Em uso</option>
+              <option value="available">Disponível</option><option value="setup">Configurar retiradas</option>
+              <option value="suspended">Retiradas suspensas</option>
+            {{else}}
+              <option value="published">Publicada</option><option value="draft">Aguardando cadastro</option><option value="paused">Em pausa</option>
+            {{end}}
+          </select>
+        </label>
+        <output aria-live="polite"></output>
+      </div>
+      <p hidden id="no-matches">Nenhum item encontrado. Experimente outro termo ou mude a situação.</p>
+      <div class="tag-grid">
+        {{range .Items}}
+        <article class="panel" data-status="{{if .Paused}}paused{{else if .Revision}}published{{else}}draft{{end}} {{if .Borrower}}borrowed{{if .Overdue}} late{{end}}{{else if not .LoansEnabled}}setup{{else if .LoanUnavailable}}suspended{{else}}available{{end}}">
+          <div class="tag-meta">
+            <small>{{template "model" .}} · #{{slice .PublicID 0 8}}</small>
+            <span class="tag-state{{if and .Revision (not .Paused)}} published{{end}}">{{if .Paused}}Em pausa{{else if .Revision}}Publicada{{else}}Aguardando cadastro{{end}}</span>
+          </div>
+          <h2 class="tag-title"><a href="/minhas/{{.PublicID}}">{{or .Description "Perfil em branco"}}</a></h2>
+          {{if or (eq .Model "produto") (eq .Model "outro")}}
+            <a class="loan-status{{if .Overdue}} late{{end}}" href="/minhas/{{.PublicID}}/retiradas">
+              {{if .Borrower}}{{if .Overdue}}Em atraso · {{end}}Com {{.Borrower}}{{else if not .LoansEnabled}}Configurar retiradas{{else if .LoanUnavailable}}Retiradas suspensas{{else}}Disponível para retirada{{end}} →
+            </a>
+          {{end}}
+          <div class="tag-actions">
+            <a class="btn btn-outline-primary" href="/minhas/{{.PublicID}}">QR Code</a>
+            <a class="btn btn-outline-primary" href="/minhas/{{.PublicID}}#historico">Histórico</a>
+            <a class="btn btn-primary" href="/minhas/{{.PublicID}}/editar">{{if .Revision}}Editar{{else}}Cadastrar{{end}}</a>
+          </div>
+        </article>
+        {{end}}
+      </div>
+    {{else if eq .Screen "inventory"}}
+      <p>Você ainda não tem itens para retirada. <a href="/minhas">Criar uma tag</a></p>
+    {{end}}
   {{else if eq .Screen "loans"}}
     {{template "loans" .}}
   {{else if eq .Screen "detail"}}
     {{with .Tag}}
       <h1>Seu QR Code</h1>
+      <nav class="section-links" aria-label="Nesta tag">
+        <a href="#preferencias">Proteção</a>
+        {{if or .Plan.Active .Messages}}<a href="#mensagens">Mensagens</a>{{end}}
+        <a href="#historico">Histórico</a>
+      </nav>
       <small>{{template "model" .}} · #{{slice .PublicID 0 8}}</small>
       <section class="panel">
         <strong>{{or .Current.Description "Perfil em branco"}}</strong>
@@ -107,7 +140,7 @@
         <button class="btn btn-primary">Salvar preferências</button>
       </form>
       {{else}}
-      <section class="panel">
+      <section id="preferencias" class="panel">
         <h2>Proteção da tag · Plano Pessoal</h2>
         <p>{{if not .Revision}}Seu QR Code está pronto. Publique o perfil gratuitamente. {{end}}Uma assinatura libera os recursos abaixo para todas as suas tags.</p>
         <ul class="perks">
@@ -144,7 +177,7 @@
       </div>
       <dl>{{range .Tag.Current.Fields}}<dt>{{.Label}}</dt><dd>{{.Value}}</dd>{{end}}</dl>
     </article>
-    <a href="/minhas/{{.Tag.PublicID}}">← Voltar ao histórico</a>
+    <a href="/minhas/{{.Tag.PublicID}}#historico">← Voltar ao histórico</a>
   {{end}}
 {{end}}
 </section>

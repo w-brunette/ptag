@@ -57,7 +57,19 @@ func (d Digital) requireAdmin(next echo.HandlerFunc) echo.HandlerFunc {
 
 func (d Digital) registerAdmin(g *echo.Group) {
 	store := admin.Store{DB: d.Access.DB}
-	g.GET("", adminList(store, "clientes"))
+	customers := adminList(store, "clientes")
+	g.GET("/clientes", customers)
+	g.GET("", func(c echo.Context) error {
+		// Preserve existing search and filter links.
+		if len(c.QueryParams()) != 0 {
+			return customers(c)
+		}
+		m, err := store.Overview(c.Request().Context(), time.Now().In(saoPaulo).Format("2006-01")+"-01")
+		if err != nil {
+			return err
+		}
+		return render(c, 200, "page.html", view{Admin: &adminPage{Screen: "overview", Metrics: m}})
+	})
 	g.GET("/assinaturas", adminList(store, "assinaturas"))
 	g.POST("/clientes/:id/pix", adminCustomer(store))
 	g.GET("/pagamentos", adminList(store, "pagamentos"))
@@ -71,7 +83,7 @@ func (d Digital) registerAdmin(g *echo.Group) {
 		case err != nil:
 			return renderAdminError(c, 503, "Não foi possível enviar o convite.")
 		}
-		return c.Redirect(303, "/admin?feito=convite")
+		return c.Redirect(303, "/admin/clientes?feito=convite")
 	})
 	g.GET("/clientes/:id", adminCustomer(store))
 	g.POST("/clientes/:id/plano", adminCustomer(store))
@@ -116,10 +128,6 @@ func adminList(store admin.Store, screen string) echo.HandlerFunc {
 		}
 		var err error
 		month := p.Month + "-01"
-		p.Metrics, err = store.Overview(ctx, month)
-		if err != nil {
-			return err
-		}
 		offset := (p.Page - 1) * admin.PageSize
 		more := false
 		if screen == "assinaturas" {
@@ -135,6 +143,10 @@ func adminList(store admin.Store, screen string) echo.HandlerFunc {
 				p.Customers = p.Customers[:admin.PageSize]
 			}
 		} else {
+			p.Metrics, err = store.Overview(ctx, month)
+			if err != nil {
+				return err
+			}
 			p.Payments, err = store.Payments(ctx, month, offset)
 			if len(p.Payments) > admin.PageSize {
 				more = true

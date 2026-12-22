@@ -31,6 +31,7 @@ type Digital struct {
 	Local      bool
 }
 type accountView struct {
+	Inventory                                    inventory
 	Checkout                                     checkout
 	Admin                                        bool
 	Ledger                                       tags.Ledger
@@ -148,7 +149,13 @@ func (d Digital) Register(e *echo.Echo) {
 		if err != nil {
 			return err
 		}
-		return account(c, accountView{Screen: "list", Admin: allowed, Plan: plan, Items: items, RequestID: rand.Text()})
+		inventory := summarize(items)
+		screen := "list"
+		if c.QueryParam("aba") == "retiradas" {
+			screen = "inventory"
+			items = inventory.Loans
+		}
+		return account(c, accountView{Screen: screen, Inventory: inventory, Admin: allowed, Plan: plan, Items: items, RequestID: rand.Text()})
 	})
 	private.POST("/nova", func(c echo.Context) error {
 		id, err := d.Tags.Manager.IssueQR(c.Request().Context(), owner(c), c.FormValue("modelo"), c.FormValue("pedido"))

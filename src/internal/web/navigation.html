@@ -1,0 +1,21 @@
+{{define "workspace-nav"}}
+  <nav class="workspace-nav" aria-label="{{if .Admin}}Administração{{else}}Área do cliente{{end}}">
+    {{with .Admin}}
+      <a href="/admin" {{if eq .Screen "overview"}}aria-current="page"{{end}}>Visão geral</a>
+      <a href="/admin/clientes" {{if eq .Screen "clientes" "cliente"}}aria-current="page"{{end}}>Clientes</a>
+      <a href="/admin/assinaturas" {{if eq .Screen "assinaturas"}}aria-current="page"{{end}}>Pedidos Pix</a>
+      <a href="/admin/pagamentos" {{if eq .Screen "pagamentos"}}aria-current="page"{{end}}>Pagamentos</a>
+    {{else}}
+      {{with .Account}}
+      <a href="/minhas" {{if eq .Screen "list" "detail" "snapshot"}}aria-current="page"{{end}}>Minhas tags</a>
+      <a href="/minhas?aba=retiradas" {{if eq .Screen "inventory" "loans"}}aria-current="page"{{end}}>Retiradas</a>
+      <a href="/minhas/assinatura" {{if eq .Screen "subscription"}}aria-current="page"{{end}}>Assinatura</a>
+      {{end}}
+    {{end}}
+  </nav>
+  <div class="workspace-actions">
+    {{if .Admin}}<a href="/minhas">Área do cliente</a>
+    {{else if .Account.Admin}}<a href="/admin">Painel administrativo</a>{{end}}
+    <form action="/sair" method="post"><button class="btn btn-outline-primary">Sair</button></form>
+  </div>
+{{end}}
