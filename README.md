@@ -79,9 +79,20 @@ O [.env.example](.env.example) usa o banco descartável da seção **Executar lo
 
 **Produção** exige definir `APP_ENV=production` explicitamente, informar `PUBLIC_URL` com HTTPS e configurar um único provedor de e-mail. Configure o TLS no proxy ou balanceador à frente do servidor HTTP. Sem provedor, apenas o ambiente de desenvolvimento permite links no console.
 
+### Produção em `ptag.wevb.com.br`
+
+A URL pública do PTAG é `https://ptag.wevb.com.br`. Use o [modelo de produção](.env.production.example) nas variáveis do serviço. O servidor lê o ambiente do processo e não carrega `.env.production` automaticamente.
+
+1. No provedor DNS de `wevb.com.br`, aponte `ptag` para o servidor ou balanceador. Mantenha os registros de verificação do SES.
+2. No proxy, configure o certificado para `ptag.wevb.com.br`. O exemplo abaixo considera Nginx e Go na mesma máquina. Em outra topologia, ajuste `HTTP_ADDR` e `TRUSTED_PROXY_IP`.
+3. Forneça a conexão do PostgreSQL e as credenciais do SES pelo ambiente de hospedagem. Aplique as migrações e inicie o serviço.
+4. Confira se os links de acesso e os alertas usam esse domínio. Antes de imprimir, leia uma etiqueta de teste e confirme que o endereço começa com `https://ptag.wevb.com.br/t/`.
+
+Os códigos antigos continuam apontando para a URL usada na geração. Para substituir um endereço local, baixe novamente o PNG ou PDF no ambiente de produção com a mesma tag cadastrada.
+
 ### Proxy HTTPS e segurança
 
-Em produção, defina `TRUSTED_PROXY_IP` com o IP do único proxy que se conecta diretamente ao Go. O servidor HTTP deve ficar acessível apenas ao proxy. Para um Nginx na mesma máquina, com o Go em `127.0.0.1:8080`, use `TRUSTED_PROXY_IP=127.0.0.1`. No bloco HTTPS do domínio de `PUBLIC_URL`, sobrescreva os cabeçalhos recebidos do cliente.
+Em produção, defina `TRUSTED_PROXY_IP` com o IP do único proxy que se conecta diretamente ao Go. O servidor HTTP deve ficar acessível apenas ao proxy. Para um Nginx na mesma máquina, com o Go em `127.0.0.1:8080`, use `TRUSTED_PROXY_IP=127.0.0.1`. No bloco HTTPS com `server_name ptag.wevb.com.br;`, sobrescreva os cabeçalhos recebidos do cliente.
 
 ```nginx
 location / {
@@ -116,8 +127,8 @@ Para usar a API do Amazon SES, configure o ambiente local ou o serviço de hospe
 
 ```dotenv
 AWS_REGION=us-east-1
-SES_FROM=acesso@example.org
-PUBLIC_URL=https://ptag.example.org
+SES_FROM=suporte@wevb.com.br
+PUBLIC_URL=https://ptag.wevb.com.br
 ```
 
 O SDK Go usa as credenciais do ambiente AWS. Para selecionar um perfil local, defina `AWS_PROFILE`. Na hospedagem, use uma função IAM com permissão `ses:SendEmail`. O link de confirmação deve ser acessível pelo destinatário. No terminal, exporte as variáveis antes de executar o Go. O VS Code carrega o arquivo `.env` pelo perfil PTAG.
