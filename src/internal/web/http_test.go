@@ -16,6 +16,36 @@ import (
 	"gorm.io/gorm"
 )
 
+func TestTagModelChoices(t *testing.T) {
+	renderTemplate := func(name string, data any) string {
+		t.Helper()
+		var body strings.Builder
+		if err := page.ExecuteTemplate(&body, name, data); err != nil {
+			t.Fatal(err)
+		}
+		return body.String()
+	}
+	home := renderTemplate("journey", view{Step: 1})
+	account := renderTemplate("account", accountView{Screen: "list"})
+	for _, model := range tagModels {
+		link := `href="/?modelo=` + model.ID + `"`
+		option := `<option value="` + model.ID + `">` + model.Label + "</option>"
+		var found bool
+		_, home, found = strings.Cut(home, link)
+		card, _, _ := strings.Cut(home, "</a>")
+		if !found || !strings.Contains(card, "<strong>"+model.Label+"</strong>") {
+			t.Errorf("Opção incorreta na página inicial para %s", model.ID)
+		}
+		_, account, found = strings.Cut(account, option)
+		if !found {
+			t.Errorf("Opção ausente ou fora de ordem em Minhas tags: %s", option)
+		}
+		if label := renderTemplate("model", view{Model: model.ID}); label != model.Label {
+			t.Errorf("Perfil %s exibido como %q", model.ID, label)
+		}
+	}
+}
+
 func TestExamples(t *testing.T) {
 	e := echo.New()
 	Register(e, tags.Service{})

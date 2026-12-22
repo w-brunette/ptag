@@ -86,18 +86,18 @@
       {{if .NFCUnavailable}}<p class="notice" role="status">As etiquetas NFC estão indisponíveis no momento. Se preferir um QR Code digital, escolha um perfil abaixo.</p>{{end}}
       <h1>O que você quer identificar?</h1>
       <p>Crie um QR Code gratuito para baixar e imprimir. Qualquer pessoa pode consultar o perfil pelo celular.</p>
-      <a class="choice" href="/?modelo=produto">
+      {{range tagModels}}
+      <a class="choice" href="/?modelo={{.ID}}">
+        {{if eq .ID "produto"}}
         <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16 3 29 10V23L16 30 3 23V10ZM3 10 16 17 29 10M16 17V30M10 7 22 13V18"/></svg>
-        <span><strong>Produto ou equipamento</strong>Compartilhe dados e acompanhe registros.</span>
-      </a>
-      <a class="choice" href="/?modelo=outro">
+        {{else if eq .ID "outro"}}
         <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="8" width="20" height="20" rx="4"/><path d="M12 8V3h8v5M11 13v10m5-10v10m5-10v10M10 28v2m12-2v2"/></svg>
-        <span><strong>Objeto pessoal</strong>Identifique malas, chaves e outros itens.</span>
-      </a>
-      <a class="choice" href="/?modelo=pet">
+        {{else if eq .ID "pet"}}
         <svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><ellipse cx="6" cy="14" rx="3" ry="4"/><ellipse cx="13" cy="8" rx="3" ry="4"/><ellipse cx="21" cy="8" rx="3" ry="4"/><ellipse cx="27" cy="15" rx="3" ry="4"/><path d="M7 24Q7 21 13 16Q17 12 21 16Q29 24 24 27C21 29 19 26 16 26S7 30 7 24"/></svg>
-        <span><strong>Meu pet</strong>Facilite o contato com você.</span>
+        {{end}}
+        <span><strong>{{.Label}}</strong>{{.Description}}</span>
       </a>
+      {{end}}
     {{else}}
       <h1>Crie seu QR Code</h1>
       <dl class="review">
@@ -128,4 +128,4 @@
   </figure>
 </div>
 {{end}}
-{{define "model"}}{{if eq .Model "pet"}}Pet{{else if eq .Model "produto"}}Produto{{else}}Personalizado{{end}}{{end}}
+{{define "model"}}{{modelLabel .Model}}{{end}}

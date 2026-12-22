@@ -59,9 +59,9 @@
         <input type="hidden" name="pedido" value="{{.RequestID}}">
         <label>O que você quer identificar?
           <select name="modelo" required>
-            <option value="pet">Meu pet</option>
-            <option value="produto">Um produto</option>
-            <option value="outro">Outra coisa</option>
+            {{range tagModels}}
+            <option value="{{.ID}}">{{.Label}}</option>
+            {{end}}
           </select>
         </label>
         <button class="btn btn-primary">Criar e cadastrar</button>

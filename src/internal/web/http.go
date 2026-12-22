@@ -15,7 +15,32 @@ import (
 
 //go:embed *.html
 var templates embed.FS
-var page = template.Must(template.New("").Funcs(template.FuncMap{"brl": admin.BRL, "loanTime": loanTime, "photo": photoURL, "json": func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }}).ParseFS(templates, "*.html"))
+
+type tagModel struct{ ID, Label, Description string }
+
+var tagModels = []tagModel{
+	{"produto", "Produto ou equipamento", "Compartilhe dados e acompanhe registros."},
+	{"outro", "Objeto pessoal", "Identifique malas, chaves e outros itens."},
+	{"pet", "Meu pet", "Facilite o contato com você."},
+}
+
+func modelLabel(id string) string {
+	for _, model := range tagModels {
+		if model.ID == id {
+			return model.Label
+		}
+	}
+	return "Personalizado"
+}
+
+var page = template.Must(template.New("").Funcs(template.FuncMap{
+	"tagModels":  func() []tagModel { return tagModels },
+	"modelLabel": modelLabel,
+	"brl":        admin.BRL,
+	"loanTime":   loanTime,
+	"photo":      photoURL,
+	"json":       func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err },
+}).ParseFS(templates, "*.html"))
 
 type view struct {
 	Admin                     *adminPage
@@ -44,10 +69,12 @@ func Register(e *echo.Echo, service tags.Service) {
 		data := view{Home: true, Step: 1}
 		data.NFCUnavailable = q.Get("formato") == "nfc"
 		if !data.NFCUnavailable {
-			switch model := q.Get("modelo"); model {
-			case "pet", "produto", "outro":
-				data.Model = model
-				data.Step = 2
+			for _, model := range tagModels {
+				if model.ID == q.Get("modelo") {
+					data.Model = model.ID
+					data.Step = 2
+					break
+				}
 			}
 		}
 		name := "page.html"
