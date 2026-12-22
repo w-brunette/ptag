@@ -15,8 +15,10 @@ func TestWorkspaceNavigation(t *testing.T) {
 		want   []string
 		absent string
 	}{
+		{"gratuito", view{Account: accountView{Screen: "subscription"}},
+			[]string{"Meu plano", "Plano gratuito · R$ 0", "Sem vencimento", "Plano Pessoal", "Mensal · R$ 9,90", "Anual · R$ 99,90"}, "Renovar assinatura"},
 		{"tags", view{Account: accountView{Screen: "list", Items: []tags.Item{{PublicID: "12345678", Model: "produto", Description: "Furadeira", Revision: 2}}}},
-			[]string{"Minhas tags", "Retiradas", "Assinatura", `href="/minhas/12345678">QR Code`, `id="tag-filter"`}, "Painel administrativo"},
+			[]string{"Minhas tags", "Retiradas", "Meu plano", `href="/minhas/12345678">QR Code`, `id="tag-filter"`}, "Painel administrativo"},
 		{"admin", view{Admin: &adminPage{Screen: "overview", Metrics: admin.Metrics{ReportedPix: 2, OpenPix: 7}}},
 			[]string{"Visão geral", "Clientes", "Pedidos Pix", "Pagamentos", "Área do cliente", `<span class="counter">2</span>`}, "Criar minha primeira tag"},
 		{"login", view{Account: accountView{Screen: "request"}}, []string{"Entrar ou criar conta"}, "workspace-nav"},

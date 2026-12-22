@@ -1,9 +1,22 @@
 {{define "subscription"}}
-  <small>Assinatura da conta</small>
-  <h1>Plano Pessoal</h1>
-  {{template "plan-validity" .}}
-  {{if .Plan.Active}}<p>Ao renovar antes do vencimento, o novo período começa quando o atual terminar.</p>{{end}}
-  <p>Uma assinatura para todas as suas tags, inclusive as que você criar depois.</p>
+  <small>Área do cliente</small>
+  <h1>Meu plano</h1>
+  {{if .Plan.Active}}
+    {{template "plan-validity" .}}
+    <p>Ao renovar antes do vencimento, o novo período começa quando o atual terminar.</p>
+    <h2>Benefícios do seu plano</h2>
+  {{else}}
+    <section class="validity" aria-label="Plano atual">
+      <div>
+        <strong>Plano gratuito · R$ 0</strong>
+        <p>Sem vencimento. Você pode consultar e editar tags, baixar QR Codes e etiquetas em PDF e controlar retiradas.</p>
+        {{with .Plan.Until}}<p>Plano Pessoal vencido em {{localTime .}} (Brasília).</p>{{end}}
+      </div>
+      {{if .Checkout.Order.Txid}}<a href="#renovar">Ver pedido Pix</a>{{end}}
+    </section>
+    <h2>Plano Pessoal{{template "paid-lock"}}</h2>
+    <p>Inclui tudo do gratuito e libera os recursos abaixo em todas as suas tags.</p>
+  {{end}}
   <ul>
     <li>Histórico das últimas 100 leituras por tag e acesso às revisões consultadas</li>
     <li>Modo perdido com aviso no perfil público</li>
@@ -13,7 +26,7 @@
   {{with .Checkout}}
   <section id="renovar" class="panel">
     {{if .Order.Txid}}
-      <h2>{{if eq .Order.Months 12}}Anual{{else}}Mensal{{end}} · {{brl .Order.AmountCents}}</h2>
+      <h2>Pedido Pix · {{if eq .Order.Months 12}}Anual{{else}}Mensal{{end}} · {{brl .Order.AmountCents}}</h2>
       <small>Pedido {{.Order.Txid}}</small>
       {{if .Order.ReportedAt}}
         <p role="status" class="notice">Pagamento informado. Aguarde a conferência da equipe PTAG. Não pague novamente.</p>
@@ -50,7 +63,7 @@
     <p>Ativação manual após conferência do Pix, com confirmação por e-mail. Sem renovação automática.</p>
   </section>
   {{end}}
-  <p>Ao vencer, seus QR Codes continuam funcionando e você pode editar as informações. O acesso ao histórico de leituras, às mensagens e às localizações fica suspenso até a renovação.</p>
+  {{if .Plan.Active}}<p>Ao vencer, seus QR Codes continuam funcionando e você pode editar as informações. O acesso ao histórico de leituras, às mensagens e às localizações fica suspenso até a renovação.</p>{{end}}
   <a href="/minhas">{{if or .Plan.Active .Checkout.Order.Txid}}Voltar às minhas tags{{else}}Continuar gratuitamente{{end}}</a>
 {{end}}
 

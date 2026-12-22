@@ -9,7 +9,7 @@
       {{with .Account}}
       <a href="/minhas" {{if eq .Screen "list" "detail" "snapshot"}}aria-current="page"{{end}}>Minhas tags</a>
       <a href="/minhas?aba=retiradas" {{if eq .Screen "inventory" "loans"}}aria-current="page"{{end}}>Retiradas</a>
-      <a href="/minhas/assinatura" {{if eq .Screen "subscription"}}aria-current="page"{{end}}>Assinatura</a>
+      <a href="/minhas/assinatura" {{if eq .Screen "subscription"}}aria-current="page"{{end}}>Meu plano</a>
       {{end}}
     {{end}}
   </nav>

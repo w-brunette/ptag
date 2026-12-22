@@ -31,7 +31,7 @@ Ambos os planos permitem criar tags sem limite durante os testes. O gratuito inc
 
 ### Assinatura por Pix manual
 
-Aplique a migração 5 com `migrate -path migrations -database "$DATABASE_URL" up`. Em **Minhas tags → Conhecer o Pessoal** ou `/minhas/assinatura`, o titular escolhe a assinatura mensal de R$ 9,90 ou anual de R$ 99,90. O valor cobre a conta inteira. Não há débito automático.
+Aplique a migração 5 com `migrate -path migrations -database "$DATABASE_URL" up`. Em **Minhas tags → Meu plano** ou `/minhas/assinatura`, o titular escolhe a assinatura mensal de R$ 9,90 ou anual de R$ 99,90. O valor cobre a conta inteira. Não há débito automático.
 
 Para habilitar a geração de Pix, configure `ADMIN_EMAIL` e as três variáveis abaixo no ambiente do servidor e reinicie a aplicação. Deixe as três vazias para manter a comparação dos planos sem receber pagamentos.
 
@@ -45,7 +45,7 @@ Em **Administração → Pedidos Pix**, confira o crédito no extrato, o valor e
 
 ### Área do cliente
 
-Em **Minhas tags**, crie um QR Code ou use a busca por descrição, código ou responsável. A busca e os filtros funcionam no navegador. **Retiradas** reúne produtos e objetos pessoais, priorizando devoluções em atraso. **Assinatura** mostra o plano e o pedido Pix da conta.
+Em **Minhas tags**, crie um QR Code ou use a busca por descrição, código ou responsável. A busca e os filtros funcionam no navegador. **Retiradas** reúne produtos e objetos pessoais, priorizando devoluções em atraso. **Meu plano** mostra a vigência, as opções mensal e anual e o pedido Pix da conta.
 
 ### Painel administrativo
 
