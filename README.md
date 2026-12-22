@@ -9,7 +9,7 @@ Com o banco migrado e o servidor ativo, abra a [página inicial](http://127.0.0.
 1. Escolha pet, produto ou outro perfil e informe o e-mail. Use dados fictícios no teste local.
 2. Sem `SES_FROM` e sem `SMTP_ADDR`, abra o link privado impresso no terminal ou no console de depuração do VS Code. Ele é válido por 15 minutos e só pode ser usado uma vez. No primeiro acesso, preencha seu nome e clique em **Criar conta e continuar**. Para uma conta existente, confirme a emissão em **Criar QR Code**.
 3. Preencha o perfil, marque os campos públicos e selecione **Ver prévia da consulta** e **Publicar perfil**. O caminho avulso `/cadastro` continua sendo apenas uma demonstração.
-4. Baixe o PNG ou o PDF A4 com 12 cópias do mesmo QR Code. Imprima a 100% e teste com o celular. Abra o link público. Com o plano Pessoal ativo, recarregue **Minhas tags** e abra o histórico da tag. Edite o perfil e consulte a revisão da primeira leitura para comparar.
+4. Baixe o PNG ou o PDF A4 com 12 cópias do mesmo QR Code. Imprima a 100% e teste com o celular. Abra o link público. Com o plano Proteção ativo, recarregue **Minhas tags** e abra o histórico da tag. Edite o perfil e consulte a revisão da primeira leitura para comparar.
 5. Em **Minhas tags**, selecione **Criar outro QR Code** e escolha o modelo. O segundo perfil terá QR Code e histórico próprios na mesma conta.
 6. Use **Sair** e depois [Entrar ou criar conta](http://127.0.0.1:8080/entrar). Abra o link para acessar **Minhas tags** diretamente. No primeiro acesso, informe o nome para concluir o cadastro. Contas antigas podem adicionar o nome em **Minhas tags**. O nome aparece na navegação privada e na página inicial durante a sessão. A sessão dura 24 horas. O atalho **Histórico** abre a assinatura para contas gratuitas.
 
@@ -27,7 +27,7 @@ O prazo usa a data de Brasília. O atraso começa no dia seguinte ao prazo e apa
 
 ## Planos do piloto
 
-Ambos os planos permitem criar tags sem limite durante os testes. O gratuito inclui login sem senha, QR em PNG e PDF, consulta, edição, pausa e controle de retiradas. O histórico de leituras e as revisões exigem o Pessoal ativo. O Pessoal vale para todas as tags da conta e permite ativar alertas de leitura e mensagens privadas separadamente. O modo perdido liga ambos e exibe um aviso no perfil. Ao desligá-lo, voltam a valer as preferências individuais.
+Ambos os planos permitem criar tags sem limite durante os testes. O gratuito inclui login sem senha, QR em PNG e PDF, consulta, edição, pausa e controle de retiradas. O histórico de leituras e as revisões exigem o plano Proteção ativo. O plano Proteção vale para todas as tags da conta e permite ativar alertas de leitura e mensagens privadas separadamente. O modo perdido liga ambos e exibe um aviso no perfil. Ao desligá-lo, voltam a valer as preferências individuais.
 
 ### Assinatura por Pix manual
 
@@ -53,7 +53,7 @@ Aplique as migrações até a versão 6 e configure `ADMIN_EMAIL` com um único 
 
 - **Visão geral** resume as contas e os recebimentos. Em **Acompanhamento**, confira os avisos de Pix e as assinaturas que vencem nos próximos sete dias.
 - **Clientes** em `/admin/clientes` permite procurar e-mails, filtrar planos, consultar as tags emitidas e identificar vencimentos nos próximos sete dias. Para cadastrar alguém, use **Convidar cliente**. A conta só aparece depois que o destinatário confirmar o e-mail.
-- **Assinatura** permite ativar, renovar, alterar a data final ou cancelar o Pessoal. A validade termina às 00h UTC da data indicada. O cancelamento mantém os QR Codes. O histórico mostra o operador e as últimas 25 alterações realizadas pelo painel.
+- **Assinatura** permite ativar, renovar, alterar a data final ou cancelar o plano Proteção. A validade termina às 00h UTC da data indicada. O cancelamento mantém os QR Codes. O histórico mostra o operador e as últimas 25 alterações realizadas pelo painel.
 - **Avisos** são opcionais. Ao marcar a opção, a fila envia uma confirmação da mudança e, para vigências superiores a sete dias, agenda um lembrete sete dias antes do fim. A fila ignora avisos substituídos por uma mudança mais recente.
 - **Pagamentos** registra recebimentos já conferidos fora do PTAG. Informe o valor em reais sem separador de milhar, a data, o meio e uma referência única. A anulação preserva o histórico e não efetua estorno. Registrar ou anular não altera o plano. Após registrar um pagamento, ajuste a vigência do cliente na mesma tela.
 - **Recebido no mês** soma os lançamentos válidos pela data de recebimento, usando o calendário de Brasília. Os clientes com pagamento são contados uma vez por mês. A tabela inclui lançamentos anulados para conferência.

@@ -95,7 +95,7 @@ func TestPersonalPostgres(t *testing.T) {
 		t.Fatal("contato gratuito")
 	}
 	sql("UPDATE customers SET personal_until=now()+interval '1 year'")
-	if !strings.Contains(call(owner, "/minhas", nil, 200), "Plano Pessoal") {
+	if !strings.Contains(call(owner, "/minhas", nil, 200), "Plano Proteção") {
 		t.Fatal("plano não exibido")
 	}
 	call(other, base+"/preferencias", lost, 404)

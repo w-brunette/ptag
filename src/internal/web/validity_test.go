@@ -17,7 +17,7 @@ func TestPlanValidity(t *testing.T) {
 		days    int
 		message string
 	}{
-		{true, 8, "Faltam 8 dias"}, {true, 7, "Faltam 7 dias"}, {true, 1, "Vence amanhã"}, {true, 0, "Vence hoje"}, {false, 0, "Plano Pessoal vencido"},
+		{true, 8, "Faltam 8 dias"}, {true, 7, "Faltam 7 dias"}, {true, 1, "Vence amanhã"}, {true, 0, "Vence hoje"}, {false, 0, "Plano Proteção vencido"},
 	} {
 		for _, screen := range []string{"list", "subscription"} {
 			a := accountView{Screen: screen, Plan: tags.Plan{Active: tc.active, Until: &until, DaysLeft: tc.days}}

@@ -337,3 +337,32 @@ form[aria-busy="true"] button { cursor:progress; opacity:.7; }
   justify-content:space-around;
   a { padding-inline:.3rem; white-space:nowrap; }
 }
+
+// Comparação de planos da conta
+.tag-editor.subscription {
+  width:min(calc(100% - 2rem),58rem);
+  #renovar { padding:clamp(1rem,3vw,1.6rem); }
+  #renovar > p:last-child { margin:1rem 0 0; font-size:.92rem; }
+}
+.plan-comparison {
+  display:grid; gap:1rem; margin:1.5rem 0;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  @media(max-width:760px) { grid-template-columns:1fr; }
+}
+.plan-card {
+  display:flex; flex-direction:column; padding:clamp(1rem,3vw,1.5rem);
+  header,.plan-price { display:flex; align-items:center; flex-wrap:wrap; gap:.55rem; }
+  header { justify-content:space-between; min-height:1.85rem; }
+  header h2 { margin:0; }
+  .paid-lock { color:#55746d; width:1.25rem; height:1.25rem; }
+  .plan-price { margin:1rem 0; color:#48635d; font-size:.92rem; }
+  .plan-price strong { font-size:1.8rem; letter-spacing:-.05em; }
+  ul { list-style:none; padding:1rem 0 0; border-top:1px solid #cbded5; }
+  li { display:flex; gap:.65rem; line-height:1.4; padding:.32rem 0; }
+  li::before { content:"✓"; font-weight:700; color:$primary; }
+  &.current-plan { background:#dff6e8; border-color:#359375; }
+  .active-badge { background:$primary; color:white; padding:.3rem .75rem; font-size:.83rem; font-weight:700; border-radius:2rem; }
+  .btn { margin-top:auto; }
+  .validity { margin-bottom:1rem; padding:.85rem; background:#fff9; border-radius:.75rem; }
+  .validity.ending { background:#fff1d9; }
+}

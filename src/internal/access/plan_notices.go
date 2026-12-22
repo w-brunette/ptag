@@ -27,15 +27,15 @@ func (a Alerts) NextPlanNotice(ctx context.Context) (bool, error) {
 	if err != nil || notice.ID == 0 {
 		return false, err
 	}
-	subject := "Seu plano Pessoal está ativo"
+	subject := "Seu plano Proteção está ativo"
 	body := "Sua conta voltou ao plano gratuito. Seus QR Codes continuam funcionando."
 	if notice.Until != nil {
 		if notice.Kind == "expiring" {
-			subject = "Seu plano Pessoal está perto do vencimento"
+			subject = "Seu plano Proteção está perto do vencimento"
 		}
-		body = "Seu plano Pessoal fica ativo até " + notice.Until.UTC().Format("02/01/2006") + " às 00h UTC. Não há renovação automática."
+		body = "Seu plano Proteção fica ativo até " + notice.Until.UTC().Format("02/01/2006") + " às 00h UTC. Não há renovação automática."
 	} else {
-		subject = "Cancelamento do plano Pessoal"
+		subject = "Cancelamento do plano Proteção"
 	}
 	if err = a.Send(ctx, notice.Email, "PTAG | "+subject, body+"\r\n\r\nMinhas tags: "+a.Origin+"/minhas\r\n"); err != nil {
 		return false, err

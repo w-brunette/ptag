@@ -6,7 +6,7 @@
     <small>Administração</small><h1>Visão geral</h1>
     <div class="admin-stats">
       <a href="/admin/clientes"><span>Clientes</span><strong>{{.Metrics.Customers}}</strong>{{.Metrics.Free}} no gratuito</a>
-      <a href="/admin/clientes?plano=pessoal"><span>Plano Pessoal</span><strong>{{.Metrics.Personal}}</strong>Contas ativas</a>
+      <a href="/admin/clientes?plano=pessoal"><span>Plano Proteção</span><strong>{{.Metrics.Personal}}</strong>Contas ativas</a>
       <a class="admin-warn" href="/admin/assinaturas"><span>Pedidos Pix</span><strong>{{.Metrics.OpenPix}}</strong>Em aberto</a>
       <div><span>Tags emitidas</span><strong>{{.Metrics.Tags}}</strong>{{.Metrics.Reads}} leituras registradas</div>
       <a class="admin-revenue" href="/admin/pagamentos"><span>Recebido no mês</span><strong>{{brl .Metrics.Revenue}}</strong>{{.Metrics.Payers}} clientes com pagamento</a>
@@ -46,9 +46,9 @@
         <label>Plano e vigência<select name="plano">
           <option value="">Todos</option>
           <option value="gratuito" {{if eq .Filter "gratuito"}}selected{{end}}>Gratuito</option>
-          <option value="pessoal" {{if eq .Filter "pessoal"}}selected{{end}}>Pessoal ativo</option>
+          <option value="pessoal" {{if eq .Filter "pessoal"}}selected{{end}}>Plano Proteção ativo</option>
           <option value="vencendo" {{if eq .Filter "vencendo"}}selected{{end}}>Vence em até 7 dias</option>
-          <option value="vencido" {{if eq .Filter "vencido"}}selected{{end}}>Pessoal vencido</option>
+          <option value="vencido" {{if eq .Filter "vencido"}}selected{{end}}>Plano Proteção vencido</option>
         </select></label>
         <button class="btn btn-primary">Filtrar</button>
         {{if or .Search .Filter}}<a href="/admin/clientes">Limpar</a>{{end}}
@@ -72,7 +72,7 @@
     {{range .Orders}}
     <section class="admin-panel">
       <a href="/admin/clientes/{{.CustomerID}}">{{.Email}}</a>
-      <h2>Pessoal {{if eq .Months 12}}anual{{else}}mensal{{end}} · {{brl .AmountCents}}</h2>
+      <h2>Proteção {{if eq .Months 12}}anual{{else}}mensal{{end}} · {{brl .AmountCents}}</h2>
       <p>Pedido <strong>{{.Txid}}</strong> · {{loanTime .CreatedAt}} (Brasília)</p>
       <p>{{with .ReportedAt}}<span class="plan-badge soon">Conferir Pix</span> Informado em {{loanTime .}} (Brasília){{else}}<span class="plan-badge">Aguardando pagamento</span>{{end}}</p>
       <details><summary>Conferir recebimento</summary>
@@ -111,7 +111,7 @@
           <input type="hidden" name="anterior" value="{{.Version}}">
           <label>Novo vencimento (UTC)<input type="date" name="ate" required></label>
           <label class="admin-check"><input type="checkbox" name="avisar" value="sim">Enviar confirmação por e-mail. Se faltarem mais de 7 dias, enviar também um lembrete uma semana antes do vencimento.</label>
-          <button class="btn btn-primary">{{if .Active}}Alterar vigência{{else}}Ativar plano Pessoal{{end}}</button>
+          <button class="btn btn-primary">{{if .Active}}Alterar vigência{{else}}Ativar plano Proteção{{end}}</button>
         </form>
         {{if .Active}}
         <details><summary>Cancelar assinatura</summary>
@@ -151,7 +151,7 @@
       <h2>Histórico da assinatura</h2>
       {{range .Changes}}
         <div class="admin-line">
-          <div><strong>{{with .NewUntil}}Pessoal até {{.UTC.Format "02/01/2006"}} UTC{{else}}Retorno ao gratuito{{end}}</strong>
+          <div><strong>{{with .NewUntil}}Proteção até {{.UTC.Format "02/01/2006"}} UTC{{else}}Retorno ao gratuito{{end}}</strong>
           {{with .PreviousUntil}}Vencimento anterior em {{.UTC.Format "02/01/2006"}} UTC{{end}}</div>
           <small>{{.Admin}} · {{loanTime .ChangedAt}} (Brasília)</small>
         </div>
@@ -163,9 +163,9 @@
 {{end}}
 
 {{define "admin-plan"}}
-  {{if .Expiring}}<span class="plan-badge soon">Pessoal · vencendo</span>
-  {{else if .Active}}<span class="plan-badge active">Pessoal</span>
-  {{else if .Until}}<span class="plan-badge">Gratuito · Pessoal vencido</span>
+  {{if .Expiring}}<span class="plan-badge soon">Proteção · vencendo</span>
+  {{else if .Active}}<span class="plan-badge active">Proteção</span>
+  {{else if .Until}}<span class="plan-badge">Gratuito · Proteção vencida</span>
   {{else}}<span class="plan-badge">Gratuito</span>{{end}}
 {{end}}
 

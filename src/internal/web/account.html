@@ -1,5 +1,5 @@
 {{define "account"}}
-<section class="tag-editor{{if eq .Screen "list" "inventory"}} inventory{{end}}">
+<section class="tag-editor{{if eq .Screen "list" "inventory"}} inventory{{else if eq .Screen "subscription"}} subscription{{end}}">
 {{if eq .Screen "request"}}
   <section class="panel">
     <small>Área do cliente</small>
@@ -48,7 +48,7 @@
     {{if eq .Screen "list"}}
       <div class="inventory-heading">
         <div><small>Área do cliente</small><h1>Minhas tags</h1></div>
-        {{if not .Plan.Until}}<a class="plan-link" href="/minhas/assinatura">Plano gratuito · Conhecer o Pessoal{{template "paid-lock"}}</a>{{end}}
+        {{if not .Plan.Until}}<a class="plan-link" href="/minhas/assinatura">Plano gratuito · Conhecer o plano Proteção{{template "paid-lock"}}</a>{{end}}
       </div>
       {{if not .DisplayName}}
         <form class="panel" method="post" action="/minhas/nome">
@@ -119,7 +119,7 @@
             {{if $.Plan.Active}}
               <a class="btn btn-outline-primary" href="/minhas/{{.PublicID}}#historico">Histórico</a>
             {{else}}
-              <a class="btn btn-outline-primary" href="/minhas/assinatura" aria-label="Histórico de leituras disponível no plano Pessoal">Histórico{{template "paid-lock"}}</a>
+              <a class="btn btn-outline-primary" href="/minhas/assinatura" aria-label="Histórico de leituras disponível no plano Proteção">Histórico{{template "paid-lock"}}</a>
             {{end}}
             <a class="btn btn-primary" href="/minhas/{{.PublicID}}/editar">{{if .Revision}}Editar{{else}}Cadastrar{{end}}</a>
           </div>
@@ -179,7 +179,7 @@
       </section>
       {{else}}
       <section id="preferencias" class="panel">
-        <h2>Proteção da tag · Plano Pessoal</h2>
+        <h2>Recursos do plano Proteção</h2>
         <p>{{if not .Revision}}Seu QR Code está pronto. Publique o perfil gratuitamente. {{end}}Uma assinatura libera os recursos abaixo para todas as suas tags.</p>
         <ul class="perks">
           <li><a href="/minhas/assinatura">Consultar o histórico de leituras e as revisões{{template "paid-lock"}}</a></li>
@@ -187,7 +187,7 @@
           <li><a href="/minhas/assinatura">Receber alertas de leitura{{template "paid-lock"}}</a></li>
           <li><a href="/minhas/assinatura">Receber mensagens com localização opcional{{template "paid-lock"}}</a></li>
         </ul>
-        <a class="btn btn-outline-primary" href="/minhas/assinatura">Conhecer o Pessoal · {{brl monthly}} por mês{{template "paid-lock"}}</a>
+        <a class="btn btn-outline-primary" href="/minhas/assinatura">Conhecer o plano Proteção · {{brl monthly}} por mês{{template "paid-lock"}}</a>
       </section>
       {{end}}
       {{if .Plan.Active}}

@@ -1,28 +1,42 @@
 {{define "subscription"}}
   <small>Área do cliente</small>
   <h1>Meu plano</h1>
-  {{if .Plan.Active}}
-    {{template "plan-validity" .}}
-    <p>Ao renovar antes do vencimento, o novo período começa quando o atual terminar.</p>
-    <h2>Benefícios do seu plano</h2>
-  {{else}}
-    <section class="validity" aria-label="Plano atual">
-      <div>
-        <strong>Plano gratuito · R$ 0</strong>
-        <p>Sem vencimento. Você pode consultar e editar tags, baixar QR Codes e etiquetas em PDF e controlar retiradas.</p>
-        {{with .Plan.Until}}<p>Plano Pessoal vencido em {{localTime .}} (Brasília).</p>{{end}}
-      </div>
-      {{if .Checkout.Order.Txid}}<a href="#renovar">Ver pedido Pix</a>{{end}}
-    </section>
-    <h2>Plano Pessoal{{template "paid-lock"}}</h2>
-    <p>Inclui tudo do gratuito e libera os recursos abaixo em todas as suas tags.</p>
-  {{end}}
-  <ul>
-    <li>Histórico das últimas 100 leituras por tag e acesso às revisões consultadas</li>
-    <li>Modo perdido com aviso no perfil público</li>
-    <li>Alertas de leitura por e-mail</li>
-    <li>Até 12 mensagens privadas por tag ao mês com localização opcional</li>
-  </ul>
+  <p>O plano escolhido vale para todas as tags da sua conta.</p>
+  <div class="plan-comparison">
+    <article class="plan-card{{if not .Plan.Active}} current-plan{{end}}">
+      <header>
+        <h2>Plano gratuito</h2>
+        {{if not .Plan.Active}}{{template "active-badge"}}{{end}}
+      </header>
+      <div class="plan-price"><strong>R$ 0</strong> <span>Sem vencimento</span></div>
+      <ul>
+        <li>Cadastro e edição de tags</li>
+        <li>Consulta pública pelo celular</li>
+        <li>QR Codes em PNG e etiquetas em PDF</li>
+        <li>Controle de retiradas e devoluções</li>
+      </ul>
+      {{if not .Plan.Active}}<a class="btn btn-outline-primary" href="/minhas">Continuar gratuitamente</a>{{end}}
+    </article>
+    <article class="plan-card{{if .Plan.Active}} current-plan{{end}}">
+      <header>
+        <h2>Plano Proteção</h2>
+        {{if .Plan.Active}}{{template "active-badge"}}{{else}}{{template "paid-lock"}}{{end}}
+      </header>
+      <div class="plan-price"><strong>{{brl monthly}}</strong> <span>por mês ou {{brl annual}} por ano</span></div>
+      <ul>
+        <li>Tudo do plano gratuito</li>
+        <li>Últimas 100 leituras por tag e revisões consultadas</li>
+        <li>Modo perdido e alertas de leitura por e-mail</li>
+        <li>Até 12 mensagens privadas por tag ao mês com localização opcional</li>
+      </ul>
+      {{if .Plan.Active}}
+        {{template "plan-validity" .}}
+      {{else}}
+        {{with .Plan.Until}}<p>Plano Proteção vencido em {{localTime .}} (Brasília).</p>{{end}}
+      {{end}}
+      <a class="btn btn-primary" href="#renovar">{{if .Checkout.Order.Txid}}Ver pedido Pix{{else if .Plan.Until}}Renovar plano{{else}}Assinar Proteção{{end}}</a>
+    </article>
+  </div>
   {{with .Checkout}}
   <section id="renovar" class="panel">
     {{if .Order.Txid}}
@@ -52,7 +66,8 @@
         </form>
       {{end}}
     {{else}}
-      <h2>{{if $.Plan.Until}}Renovar assinatura{{else}}Escolha o período{{end}}</h2>
+      <h2>{{if $.Plan.Until}}Renovar assinatura{{else}}Assinar o plano Proteção{{end}}</h2>
+      {{if $.Plan.Active}}<p>Ao renovar, o novo período começa quando o atual terminar.</p>{{end}}
       <form method="post" action="/minhas/assinatura">
         <label class="period"><input type="radio" name="periodo" value="mensal" checked> Mensal · {{brl monthly}}</label>
         <label class="period"><input type="radio" name="periodo" value="anual"> Anual · {{brl annual}} <small>Economize {{brl savings}} por ano</small></label>
@@ -64,7 +79,7 @@
   </section>
   {{end}}
   {{if .Plan.Active}}<p>Ao vencer, seus QR Codes continuam funcionando e você pode editar as informações. O acesso ao histórico de leituras, às mensagens e às localizações fica suspenso até a renovação.</p>{{end}}
-  <a href="/minhas">{{if or .Plan.Active .Checkout.Order.Txid}}Voltar às minhas tags{{else}}Continuar gratuitamente{{end}}</a>
+  {{if .Plan.Active}}<a href="/minhas">Voltar às minhas tags</a>{{end}}
 {{end}}
 
 {{define "plan-validity"}}
@@ -72,20 +87,18 @@
     <section class="validity{{if not .Plan.Active}} expired{{else if le .Plan.DaysLeft 7}} ending{{end}}" aria-label="Vigência do plano">
       <div>
         {{if .Plan.Active}}
-          <strong>Plano Pessoal · {{if eq .Plan.DaysLeft 0}}Vence hoje{{else if eq .Plan.DaysLeft 1}}Vence amanhã{{else}}Faltam {{.Plan.DaysLeft}} dias{{end}}</strong>
+          <strong>{{if eq .Screen "list"}}Plano Proteção · {{end}}{{if eq .Plan.DaysLeft 0}}Vence hoje{{else if eq .Plan.DaysLeft 1}}Vence amanhã{{else}}Faltam {{.Plan.DaysLeft}} dias{{end}}</strong>
           <p>{{with .Plan.StartedAt}}Ativo desde {{localDate .}} · {{end}}Válido até {{localTime .Plan.Until}} (Brasília)</p>
         {{else}}
-          <strong>Plano Pessoal vencido</strong>
+          <strong>Plano Proteção vencido</strong>
           <p>Venceu em {{localTime .Plan.Until}} (Brasília). Sua conta está no plano gratuito.</p>
         {{end}}
       </div>
       {{if eq .Screen "list"}}
         <a class="btn btn-primary" href="/minhas/assinatura#renovar">Renovar plano{{if not .Plan.Active}}{{template "paid-lock"}}{{end}}</a>
-      {{else if .Checkout.Order.Txid}}
-        <a href="#renovar">Ver pedido Pix</a>
-      {{else}}
-        <a href="#renovar">Escolher período</a>
       {{end}}
     </section>
   {{end}}
 {{end}}
+
+{{define "active-badge"}}<span class="active-badge"><span aria-hidden="true">✓</span> Ativo</span>{{end}}
