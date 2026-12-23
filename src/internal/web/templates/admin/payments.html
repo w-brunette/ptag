@@ -1,0 +1,11 @@
+<small>Administração</small><h1>Pagamentos</h1>
+<section class="admin-panel">
+  <form class="admin-filters" action="/admin/pagamentos">
+    <label>Mês do recebimento<input type="month" name="mes" value="{{.Month}}" min="2000-01" required></label>
+    <button class="btn btn-primary">Consultar</button>
+  </form>
+  <h2>{{brl .Metrics.Revenue}} recebidos</h2>
+  <p>{{.Metrics.Payers}} clientes com pagamento no mês. Lançamentos anulados ficam fora do total.</p>
+  {{template "admin/payment-list" .Payments}}
+  {{template "components/pagination" .}}
+</section>

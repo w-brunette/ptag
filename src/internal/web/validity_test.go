@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/w-brunette/ptag/src/internal/admin"
+	"github.com/w-brunette/ptag/src/internal/web/views"
 	"github.com/w-brunette/ptag/src/tags"
 )
 
@@ -20,9 +21,13 @@ func TestPlanValidity(t *testing.T) {
 		{true, 8, "Faltam 8 dias"}, {true, 7, "Faltam 7 dias"}, {true, 1, "Vence amanhã"}, {true, 0, "Vence hoje"}, {false, 0, "Plano Proteção vencido"},
 	} {
 		for _, screen := range []string{"dashboard", "subscription"} {
-			a := accountView{Screen: screen, Plan: tags.Plan{Active: tc.active, Until: &until, DaysLeft: tc.days}}
+			a := views.Subscription{Plan: tags.Plan{Active: tc.active, Until: &until, DaysLeft: tc.days}}
+			var data any = a
+			if screen == "dashboard" {
+				data = views.Dashboard{Subscription: a}
+			}
 			var b strings.Builder
-			if err := page.ExecuteTemplate(&b, "account", a); err != nil {
+			if err := pages.execute(&b, "customer/"+screen, data, views.Session{}); err != nil {
 				t.Fatal(err)
 			}
 			body := b.String()

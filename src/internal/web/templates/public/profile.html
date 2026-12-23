@@ -1,0 +1,17 @@
+<article class="tag-profile">
+  {{if .Lost}}<p class="notice"><strong>Modo perdido</strong> · O responsável está procurando este item ou pet. {{if .ReadingID}}Envie uma mensagem abaixo.{{else}}O formulário está indisponível no momento.{{end}}</p>{{end}}
+  <div class="tag-heading">{{with .Photo}}<img src="{{photo .}}" alt="Foto da tag">{{end}}<small>Perfil da tag</small><h1>{{.Description}}</h1></div>
+  <dl>
+  {{range .Fields}}
+    <dt>{{.Label}}</dt>
+    <dd>{{if eq .Kind "phone"}}<a class="btn btn-primary" href="tel:{{dialNumber .Value}}">Ligar · {{.Value}}</a>
+    {{else if eq .Kind "url"}}<a href="{{.Value}}" rel="noreferrer">{{.Value}}</a>
+    {{else}}{{.Value}}{{end}}</dd>
+  {{end}}
+  </dl>
+  {{if .LoansEnabled}}
+    <a class="btn btn-primary" href="/minhas/{{.PublicID}}/retiradas">Retirada ou devolução</a>
+    <p><small>Apenas o titular da tag pode registrar movimentações.</small></p>
+  {{end}}
+</article>
+{{if .ReadingID}}{{template "public/contact-form" .}}{{end}}

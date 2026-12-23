@@ -1,0 +1,46 @@
+<div class="chooser">
+  <section class="choices">
+    <div class="steps">
+      {{if gt .Step 1}}<a href="/">← Voltar</a>{{end}}
+      <span>Passo {{.Step}} de 2</span>
+      <span class="meter" aria-hidden="true"><i></i><i {{if ge .Step 2}}class="on"{{end}}></i></span>
+    </div>
+    {{if eq .Step 1}}
+      {{if .NFCUnavailable}}<p class="notice" role="status">As etiquetas NFC estão indisponíveis no momento. Se preferir um QR Code digital, escolha um perfil abaixo.</p>{{end}}
+      <h1>Um QR Code pra recuperar o que você perdeu e lembrar o que emprestou</h1>
+      <p>Escolha o que você quer identificar e crie sua etiqueta grátis para baixar e imprimir.</p>
+      {{range tagModels}}
+      <a class="choice" href="/?modelo={{.ID}}">
+        {{template "components/model-icon" .}}
+        <span><strong>{{.Label}}</strong>{{.Description}}</span>
+      </a>
+      {{end}}
+    {{else}}
+      <h1>Crie seu QR Code</h1>
+      <dl class="review">
+        <dt>Perfil</dt><dd>{{template "components/model" .}}</dd>
+        <dt>QR Code digital</dt><dd>Emissão gratuita</dd>
+      </dl>
+      <p>Confirme seu e-mail para criar o perfil e baixar o QR Code. Durante os testes, você pode publicar e editar sem cobrança.</p>
+      <form class="issue" method="post" action="/acesso" hx-boost="false">
+        <input type="hidden" name="modelo" value="{{.Model}}">
+        {{template "components/email"}}
+      </form>
+    {{end}}
+  </section>
+  <figure>
+    {{if eq .Model "pet"}}
+      <img src="/static/pet.svg" alt="Cachorro com uma tag na coleira" width="440" height="400">
+      <figcaption><small>Exemplo de perfil</small><strong>Megui</strong>Se me encontrar, ligue para minha família.</figcaption>
+    {{else if eq .Model "produto"}}
+      <img src="/static/produto.svg" alt="Furadeira de bancada" width="440" height="400">
+      <figcaption><small>Exemplo de perfil</small><strong>Furadeira de bancada</strong>Modelo FB 20 · Série 004892</figcaption>
+    {{else if eq .Model "outro"}}
+      <img src="/static/objeto.svg" alt="Mochila de viagem" width="440" height="400">
+      <figcaption><small>Exemplo de perfil</small><strong>Mochila de viagem</strong>Se encontrar, entre em contato.</figcaption>
+    {{else}}
+      <img src="/static/identificacao.svg" alt="Mala de viagem com etiqueta QR, câmera e chaves" width="440" height="400">
+      <figcaption><small>Identificação digital</small><strong>Um QR Code para cada item</strong>Escolha o que mostrar e atualize o perfil sem trocar a etiqueta.</figcaption>
+    {{end}}
+  </figure>
+</div>

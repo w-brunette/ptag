@@ -1,0 +1,15 @@
+{{range .}}
+  <div class="admin-line">
+    <div><a href="/admin/clientes/{{.CustomerID}}">{{.Email}}</a>
+      <strong>{{brl .AmountCents}} · {{.Method}}</strong>
+      {{.PaidOn.Format "02/01/2006"}} · {{.Reference}}<br><small>Registrado por {{.Admin}}</small>
+    </div>
+    {{if .VoidedAt}}<small>Anulado por {{.VoidedBy}} em {{loanTime .VoidedAt}} (Brasília)</small>
+    {{else}}<details><summary>Anular registro</summary>
+      <form method="post" action="/admin/clientes/{{.CustomerID}}/anular">
+        <p>Remove o valor do total. Sem estorno bancário.</p>
+        <button class="btn btn-outline-primary" name="pagamento" value="{{.ID}}">Confirmar anulação</button>
+      </form>
+    </details>{{end}}
+  </div>
+{{else}}<p>Nenhum pagamento registrado.</p>{{end}}

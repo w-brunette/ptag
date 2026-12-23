@@ -5,28 +5,31 @@ import (
 	"testing"
 
 	"github.com/w-brunette/ptag/src/internal/admin"
+	"github.com/w-brunette/ptag/src/internal/web/views"
 	"github.com/w-brunette/ptag/src/tags"
 )
 
 func TestWorkspaceNavigation(t *testing.T) {
 	for _, tc := range []struct {
-		name   string
-		data   view
-		want   []string
-		absent string
+		name    string
+		screen  string
+		data    any
+		session views.Session
+		want    []string
+		absent  string
 	}{
-		{"gratuito", view{Account: accountView{Screen: "subscription"}},
+		{"gratuito", "customer/subscription", views.Subscription{}, views.Session{},
 			[]string{"Meu plano", "Plano gratuito", "R$ 0", "Ativo", "Sem vencimento", "Plano Proteção", "Mensal · R$ 9,90", "Anual · R$ 99,90"}, "Renovar assinatura"},
-		{"tags", view{SignedIn: true, Account: accountView{Screen: "list", Items: []tags.Item{{PublicID: "12345678", Model: "produto", Description: "Furadeira", Revision: 2}}}},
+		{"tags", "tags/list", views.TagList{Items: []tags.Item{{PublicID: "12345678", Model: "produto", Description: "Furadeira", Revision: 2}}}, views.Session{SignedIn: true},
 			[]string{"Minhas tags", "Retiradas", "Meu plano", `href="/minhas/12345678">QR Code`, `id="tag-filter"`}, "Painel administrativo"},
-		{"protecao", view{SignedIn: true, ProtectionActive: true, Account: accountView{Screen: "list"}}, []string{"Minhas tags"}, `class="plan-link"`},
-		{"admin", view{SignedIn: true, Admin: &adminPage{Screen: "overview", Metrics: admin.Metrics{ReportedPix: 2, OpenPix: 7}}},
+		{"protecao", "tags/list", views.TagList{}, views.Session{SignedIn: true, ProtectionActive: true}, []string{"Minhas tags"}, `class="plan-link"`},
+		{"admin", "admin/dashboard", views.AdminDashboard{Metrics: admin.Metrics{ReportedPix: 2, OpenPix: 7}}, views.Session{SignedIn: true},
 			[]string{"Visão geral", "Clientes", "Pedidos Pix", "Pagamentos", `<span class="counter">2</span>`}, "Área do cliente"},
-		{"login", view{Account: accountView{Screen: "request"}}, []string{"Entrar ou criar conta"}, "workspace-nav"},
+		{"login", "auth/request", views.Auth{}, views.Session{}, []string{"Entrar ou criar conta"}, "workspace-nav"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var b strings.Builder
-			if err := page.ExecuteTemplate(&b, "page.html", tc.data); err != nil {
+			if err := pages.execute(&b, tc.screen, tc.data, tc.session); err != nil {
 				t.Fatal(err)
 			}
 			html := b.String()
@@ -51,7 +54,8 @@ func TestWorkspaceNavigation(t *testing.T) {
 }
 
 func TestClientMetrics(t *testing.T) {
-	a := accountView{Screen: "dashboard", DisplayName: "Ana", Plan: tags.Plan{Active: true}, Items: []tags.Item{
+	session := views.Session{SignedIn: true, ProtectionActive: true, DisplayName: "Ana"}
+	a := views.Dashboard{Subscription: views.Subscription{Session: session, Plan: tags.Plan{Active: true}}, Items: []tags.Item{
 		{PublicID: "12345678", Description: "Furadeira", Model: "produto", Revision: 2, Borrower: "Rui", Overdue: true},
 		{PublicID: "22345678", Description: "Megui", Model: "pet", Revision: 1},
 		{PublicID: "32345678", Description: "Mochila", Model: "outro", Paused: true, Revision: 1},
@@ -67,14 +71,13 @@ func TestClientMetrics(t *testing.T) {
 		}
 	}
 	var b strings.Builder
-	if err := page.ExecuteTemplate(&b, "page.html", view{SignedIn: true, ProtectionActive: true, Account: a}); err != nil {
+	if err := pages.execute(&b, "customer/dashboard", a, session); err != nil {
 		t.Fatal(err)
 	}
 	dashboard := b.String()
 	b.Reset()
-	a.Screen = "list"
-	a.TagStatus = "late"
-	if err := page.ExecuteTemplate(&b, "page.html", view{SignedIn: true, ProtectionActive: true, Account: a}); err != nil {
+	list := views.TagList{Items: a.Items, Plan: a.Plan, Session: session, TagStatus: "late"}
+	if err := pages.execute(&b, "tags/list", list, session); err != nil {
 		t.Fatal(err)
 	}
 	for _, m := range metrics {

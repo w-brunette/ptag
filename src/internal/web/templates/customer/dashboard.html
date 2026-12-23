@@ -1,0 +1,36 @@
+<small>Área do cliente</small>
+<h1>Visão geral</h1>
+{{if not .DisplayName}}
+  <form class="panel" method="post" action="/minhas/nome{{with $.ActingID}}?como={{.}}{{end}}">
+    <h2>Como podemos chamar você?</h2>
+    {{template "components/customer-name" .}}
+    <button class="btn btn-primary">Salvar nome</button>
+  </form>
+{{end}}
+{{template "customer/trial" .}}
+{{template "customer/plan-validity" .}}
+{{if .Checkout.Order.Txid}}
+  <section class="validity ending" aria-label="Pedido Pix">
+    <div>
+      <strong>Pix · {{brl .Checkout.Order.AmountCents}}</strong>
+      <p>{{if .Checkout.Order.ReportedAt}}Pagamento informado. Aguarde a conferência e não pague novamente.{{else}}Aguardando pagamento ou aviso de pagamento.{{end}}</p>
+    </div>
+    <a href="/minhas/assinatura#renovar">Ver pedido Pix →</a>
+  </section>
+{{end}}
+{{if .Items}}
+  <nav class="tag-metrics" aria-label="Resumo das tags">
+    {{range .TagMetrics}}
+      <a href="/minhas/tags{{if .Status}}?situacao={{.Status}}{{end}}" {{if and (eq .Status "late") .Count}}class="overdue"{{end}}>
+        <strong>{{.Count}}</strong>{{.Label}}
+      </a>
+    {{end}}
+  </nav>
+  {{if .Plan.Active}}{{template "components/activity" .Activity}}{{end}}
+{{else}}
+  <section class="panel">
+    <h2>Você ainda não tem tags</h2>
+    <a class="btn btn-primary" href="/minhas/tags">Criar minha primeira tag</a>
+  </section>
+{{end}}
+<a href="/politica-de-retencao">Política de retenção de dados</a>

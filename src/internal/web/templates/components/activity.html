@@ -1,0 +1,38 @@
+{{$single := .Single}}
+{{$loans := .ShowLoans}}
+{{with .Activity}}
+<section class="activity{{if $single}} panel{{end}}" id="atividade" aria-labelledby="activity-title">
+  <h2 id="activity-title">{{if $single}}Atividades da tag{{else}}Atividade das tags{{end}}</h2>
+  <small>Últimos 30 dias · Horário de Brasília · Até {{monthlyReadings}} leituras por tag por mês (UTC)</small>
+  <div class="activity-grid">
+    <div>
+      <h3>Leituras <strong>{{.Reads}}</strong></h3>
+      {{range .Recent}}{{if eq .Kind "read"}}
+        <a href="/minhas/{{.PublicID}}#historico">{{if not $single}}{{or .Description (slice .PublicID 0 8)}} · {{end}}{{loanTime .At}}</a>
+      {{end}}{{end}}
+      {{if not .Reads}}Sem leituras no período.{{end}}
+      {{if $single}}<a href="#historico">Histórico de leituras →</a>{{end}}
+    </div>
+    {{if $loans}}
+    <div>
+      <h3>Retiradas <strong>{{.Checkouts}}</strong></h3>
+      {{range .Recent}}{{if eq .Kind "out"}}{{template "components/movement-link" .}}{{end}}{{end}}
+      {{if not .Checkouts}}Sem retiradas no período.{{end}}
+    </div>
+    <div>
+      <h3>Devoluções <strong>{{.Returns}}</strong></h3>
+      {{range .Recent}}{{if eq .Kind "in"}}{{template "components/movement-link" .}}{{end}}{{end}}
+      {{if not .Returns}}Sem devoluções no período.{{end}}
+    </div>
+    {{end}}
+    <div>
+      <h3>Leituras por região</h3>
+      {{range .Regions}}
+        <a href="https://www.openstreetmap.org/#map=11/{{.Lat}}/{{.Lon}}" target="_blank" rel="noreferrer">{{.Lat}}, {{.Lon}} ↗ · {{.Readings}}</a>
+      {{end}}
+      <span>Sem localização · {{.Unlocated}}</span>
+      <small>Áreas aproximadas com base nas localizações compartilhadas em mensagens.</small>
+    </div>
+  </div>
+</section>
+{{end}}

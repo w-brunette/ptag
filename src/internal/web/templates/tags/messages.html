@@ -1,0 +1,12 @@
+<section id="mensagens" class="panel">
+  <h2>Mensagens privadas</h2>
+  <p>Últimas 100 mensagens · Horários em UTC</p>
+  {{range .Messages}}
+    <article class="tag-message">
+      <small>Enviada em {{.SentAt.UTC.Format "02/01/2006 15:04"}} · Leitura em {{.ReadAt.UTC.Format "02/01/2006 15:04"}}</small>
+      <a href="/minhas/{{$.PublicID}}/revisoes/{{.Revision}}">Revisão {{.Revision}}</a>
+      <p class="message-body">{{.Body}}</p>
+      {{if .Latitude}}<a href="https://www.openstreetmap.org/?mlat={{.Latitude}}&amp;mlon={{.Longitude}}" rel="noreferrer" target="_blank">Ver localização compartilhada no OpenStreetMap ↗</a>{{end}}
+    </article>
+  {{else}}<p>Nenhuma mensagem recebida.</p>{{end}}
+</section>

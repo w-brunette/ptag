@@ -1,0 +1,3 @@
+{{if or .Next .Previous}}<div class="admin-line">
+  {{if .Previous}}<a href="{{.Previous}}">← Anterior</a>{{end}} Página {{.Page}} {{if .Next}}<a href="{{.Next}}">Próxima →</a>{{end}}
+</div>{{end}}

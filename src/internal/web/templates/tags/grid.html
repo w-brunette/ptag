@@ -1,0 +1,50 @@
+{{if .Items}}
+  <div id="tag-filter" hidden>
+    <label>Buscar <input type="search" placeholder="Descrição, código ou responsável" autocomplete="off"></label>
+    <label>Situação
+      <select>
+        <option value="">Todas</option>
+        {{if .IsInventory}}
+          <option value="late">Em atraso</option><option value="borrowed">Em uso</option>
+          <option value="available">Disponível</option><option value="setup">Configurar retiradas</option>
+          <option value="suspended">Retiradas suspensas</option>
+        {{else}}
+          {{range .TagMetrics}}{{if .Status}}<option value="{{.Status}}"{{if eq .Status $.TagStatus}} selected{{end}}>{{.Label}}</option>{{end}}{{end}}
+        {{end}}
+      </select>
+    </label>
+    <output aria-live="polite"></output>
+  </div>
+  <p hidden id="no-matches">Nenhum item encontrado. Experimente outro termo ou mude a situação.</p>
+  <div class="tag-grid">
+    {{range .Items}}
+    <article class="panel" data-status="{{if .Paused}}paused{{else if .Revision}}published{{else}}draft{{end}} {{if .Borrower}}borrowed{{if .Overdue}} late{{end}}{{else if not .LoansEnabled}}setup{{else if .LoanUnavailable}}suspended{{else}}available{{end}}">
+      <div class="tag-meta">
+        <small>{{template "components/model" .}} · #{{slice .PublicID 0 8}}</small>
+        <span class="tag-state{{if and .Revision (not .Paused)}} published{{end}}">{{if .Paused}}Em pausa{{else if .Revision}}Publicada{{else}}Aguardando cadastro{{end}}</span>
+      </div>
+      <h2 class="tag-title"><a href="/minhas/{{.PublicID}}">{{or .Description "Perfil em branco"}}</a></h2>
+      {{if supportsLoans .Model}}
+        {{if $.Plan.Active}}
+        <a class="loan-status{{if .Overdue}} late{{end}}" href="/minhas/{{.PublicID}}/retiradas">
+          {{if .Borrower}}{{if .Overdue}}Em atraso · {{end}}Com {{.Borrower}}{{else if not .LoansEnabled}}Configurar retiradas{{else if .LoanUnavailable}}Retiradas suspensas{{else}}Disponível para retirada{{end}} →
+        </a>
+        {{else}}
+        <a class="loan-status" href="/minhas/assinatura">Retiradas e devoluções{{template "components/paid-lock"}}</a>
+        {{end}}
+      {{end}}
+      <div class="tag-actions">
+        <a class="btn btn-outline-primary" href="/minhas/{{.PublicID}}">QR Code</a>
+        {{if $.Plan.Active}}
+          <a class="btn btn-outline-primary" href="/minhas/{{.PublicID}}#historico">Histórico</a>
+        {{else}}
+          <a class="btn btn-outline-primary" href="/minhas/assinatura" aria-label="Histórico de leituras disponível no plano Proteção">Histórico{{template "components/paid-lock"}}</a>
+        {{end}}
+        <a class="btn btn-primary" href="/minhas/{{.PublicID}}/editar">{{if .Revision}}Editar{{else}}Cadastrar{{end}}</a>
+      </div>
+    </article>
+    {{end}}
+  </div>
+{{else if .IsInventory}}
+  <p>Você ainda não tem itens para retirada. <a href="/minhas/tags">Criar uma tag</a></p>
+{{end}}

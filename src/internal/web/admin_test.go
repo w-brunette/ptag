@@ -14,6 +14,7 @@ import (
 	"github.com/w-brunette/ptag/src/internal/admin"
 	"github.com/w-brunette/ptag/src/internal/documents"
 	"github.com/w-brunette/ptag/src/internal/pix"
+	"github.com/w-brunette/ptag/src/internal/web/views"
 	"github.com/w-brunette/ptag/src/tags"
 )
 
@@ -150,7 +151,7 @@ func TestAdminPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	deliver(true)
-	today := time.Now().In(saoPaulo).Format("2006-01-02")
+	today := time.Now().In(views.SaoPaulo).Format("2006-01-02")
 	payment := url.Values{"data": {today}, "meio": {"Pix"}, "valor": {"29,90"}, "referencia": {"ID-123"}}
 	request(operatorSession, path+"/pagamentos", payment, 303)
 	request(operatorSession, path+"/pagamentos", payment, 409)

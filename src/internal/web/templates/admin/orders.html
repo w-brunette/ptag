@@ -1,0 +1,25 @@
+<small>Administração</small><h1>Pedidos Pix</h1>
+<p>Confira o valor e o identificador do pedido no extrato antes de ativar o plano. O aviso do cliente não comprova o pagamento.</p>
+<nav class="section-links" aria-label="Filtrar pedidos Pix">
+  <a href="/admin/assinaturas" {{if not .Filter}}aria-current="page"{{end}}>Todos em aberto</a>
+  <a href="/admin/assinaturas?status=conferir" {{if eq .Filter "conferir"}}aria-current="page"{{end}}>Para conferir</a>
+  <a href="/admin/assinaturas?status=aguardando" {{if eq .Filter "aguardando"}}aria-current="page"{{end}}>Aguardando pagamento</a>
+</nav>
+{{range .Orders}}
+<section class="admin-panel" id="pedido-{{.Txid}}">
+  <a href="/admin/clientes/{{.CustomerID}}">{{.Email}}</a>
+  <h2>Proteção {{if eq .Months 12}}anual{{else}}mensal{{end}} · {{brl .AmountCents}}</h2>
+  <p>Pedido <strong>{{.Txid}}</strong> · {{loanTime .CreatedAt}} (Brasília)</p>
+  <p>{{with .ReportedAt}}<span class="plan-badge soon">Conferir Pix</span> Informado em {{loanTime .}} (Brasília){{else}}<span class="plan-badge">Aguardando pagamento</span>{{end}}</p>
+  <details><summary>Conferir recebimento</summary>
+    <form method="post" action="/admin/clientes/{{.CustomerID}}/pix">
+      <input type="hidden" name="pedido" value="{{.Txid}}">
+      <label>ID da transação no extrato (EndToEndId)<input required name="referencia" maxlength="100"></label>
+      <label>Data do recebimento<input type="date" required name="data" max="{{$.Today}}" value="{{$.Today}}"></label>
+      <p>O plano será estendido por {{if eq .Months 12}}12 meses{{else}}1 mês{{end}}. O cliente receberá uma confirmação por e-mail.</p>
+      <button class="btn btn-primary">Confirmar recebimento de {{brl .AmountCents}} e ativar</button>
+    </form>
+  </details>
+</section>
+{{else}}<p>Nenhum pedido pendente.</p>{{end}}
+{{template "components/pagination" .}}

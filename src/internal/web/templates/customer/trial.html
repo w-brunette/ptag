@@ -1,0 +1,14 @@
+{{if .TrialPending}}
+  <section class="validity ending" role="status">
+    <div><strong>Teste solicitado · aguardando aprovação</strong>
+      <p>Você receberá um e-mail quando a equipe liberar os 7 dias grátis. Nenhum pagamento é necessário.</p>
+    </div>
+  </section>
+{{else if .TrialAvailable}}
+  <section class="validity">
+    <div><strong>Experimente o plano Proteção por 7 dias grátis</strong>
+      <p>O teste começa após a aprovação da equipe. Uma vez por conta, sem cobrança automática.</p>
+    </div>
+    <form method="post" action="/minhas/teste{{with $.ActingID}}?como={{.}}{{end}}"><button class="btn btn-primary">Solicitar teste grátis</button></form>
+  </section>
+{{end}}

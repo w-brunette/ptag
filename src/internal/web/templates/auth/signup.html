@@ -1,0 +1,7 @@
+<h1>Complete seu cadastro</h1>
+<p>Como podemos chamar você? Esse nome fica na sua conta e não aparece no perfil público das tags.</p>
+<form class="panel" action="/confirmar" method="post">
+  <input type="hidden" name="codigo" value="{{.Code}}">
+  {{template "components/customer-name" .}}
+  <button class="btn btn-primary">Criar conta e continuar</button>
+</form>

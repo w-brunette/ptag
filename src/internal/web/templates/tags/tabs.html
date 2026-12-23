@@ -1,0 +1,9 @@
+<nav class="tag-tabs" aria-label="Nesta tag">
+  <a href="#qr">QR Code</a>
+  {{if .Plan.Active}}
+    <a href="#atividade">Atividades</a>
+    <a href="#mensagens">Mensagens</a>
+    <a href="#historico">Histórico</a>
+  {{end}}
+  <a href="#preferencias">Proteção{{if not .Plan.Active}}{{template "components/paid-lock"}}{{end}}</a>
+</nav>

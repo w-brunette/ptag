@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+	"github.com/w-brunette/ptag/src/internal/web/views"
 	"github.com/w-brunette/ptag/src/tags"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -21,14 +22,14 @@ func TestTagModelChoices(t *testing.T) {
 	renderTemplate := func(name string, data any) string {
 		t.Helper()
 		var body strings.Builder
-		if err := page.ExecuteTemplate(&body, name, data); err != nil {
+		if err := pages.fragments.ExecuteTemplate(&body, name, data); err != nil {
 			t.Fatal(err)
 		}
 		return body.String()
 	}
-	home := renderTemplate("journey", view{Step: 1})
-	account := renderTemplate("account", accountView{Screen: "list"})
-	for _, model := range tagModels {
+	home := renderTemplate("public/journey", views.Home{Step: 1})
+	account := renderTemplate("tags/list", views.TagList{})
+	for _, model := range views.TagModels {
 		link := `href="/?modelo=` + model.ID + `"`
 		option := `<option value="` + model.ID + `">` + model.Label + "</option>"
 		var found bool
@@ -41,7 +42,7 @@ func TestTagModelChoices(t *testing.T) {
 		if !found {
 			t.Errorf("Opção ausente ou fora de ordem em Minhas tags: %s", option)
 		}
-		if label := renderTemplate("model", view{Model: model.ID}); label != model.Label {
+		if label := renderTemplate("components/model", views.Home{Model: model.ID}); label != model.Label {
 			t.Errorf("Perfil %s exibido como %q", model.ID, label)
 		}
 	}
@@ -247,9 +248,9 @@ func TestRetentionPolicy(t *testing.T) {
 			t.Errorf("política sem %q", want)
 		}
 	}
-	for _, screen := range []string{"dashboard", "subscription", ""} {
+	for screen, data := range map[string]any{"customer/dashboard": views.Dashboard{}, "customer/subscription": views.Subscription{}, "public/home": views.Home{Step: 1}} {
 		var out strings.Builder
-		if err := page.ExecuteTemplate(&out, "page.html", view{Account: accountView{Screen: screen}, Home: screen == "", Step: 1}); err != nil {
+		if err := pages.execute(&out, screen, data, views.Session{}); err != nil {
 			t.Fatal(err)
 		}
 		if !strings.Contains(out.String(), `href="/politica-de-retencao"`) {

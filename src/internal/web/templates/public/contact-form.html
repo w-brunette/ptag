@@ -1,0 +1,15 @@
+<section class="tag-editor">
+  <form class="panel" method="post" action="/t/{{.PublicID}}/mensagem">
+    <h2>Falar com o responsável</h2>
+    <p>Mensagem privada e sem cadastro. Para receber uma resposta, inclua um contato na mensagem.</p>
+    <input type="hidden" name="leitura" value="{{.ReadingID}}">
+    <label>Mensagem<textarea name="mensagem" rows="4" maxlength="1000" required></textarea></label>
+    <div id="location" hidden>
+      <label class="visibility"><input type="checkbox" name="compartilhar" value="sim"> Compartilhar minha localização atual</label>
+      <small id="position" role="status">Opcional. As coordenadas serão enviadas ao responsável somente com a mensagem.</small>
+      <input type="hidden" name="latitude"><input type="hidden" name="longitude">
+    </div>
+    <button class="btn btn-primary" type="submit">Enviar mensagem privada</button>
+    <small>Uma mensagem por leitura, em até 30 minutos.</small>
+  </form>
+</section>

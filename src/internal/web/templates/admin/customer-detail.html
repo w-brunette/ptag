@@ -1,0 +1,64 @@
+<a href="/admin/clientes">← Clientes</a>
+{{with .Detail}}
+<div class="admin-heading">
+  <h1>{{.Email}}</h1>
+  <form action="/admin/clientes/{{.ID}}/acessar" method="post">
+    <button class="btn btn-primary">Acessar como cliente</button>
+  </form>
+</div>
+<p>O acesso dura até 30 minutos. As alterações feitas na área do cliente ficam salvas na conta dele.</p>
+<div class="admin-pair">
+  <section class="admin-panel">
+    <h2>Assinatura</h2>
+    <p>{{template "admin/plan" .Customer}} {{with .Until}} · Vencimento em {{.UTC.Format "02/01/2006 às 15:04"}} UTC{{end}}</p>
+    <form method="post" action="/admin/clientes/{{.ID}}/plano">
+      <input type="hidden" name="anterior" value="{{.Version}}">
+      <label>Novo vencimento (UTC)<input type="date" name="ate" required></label>
+      <label class="admin-check"><input type="checkbox" name="avisar" value="sim">Enviar confirmação por e-mail. Se faltarem mais de 7 dias, enviar também um lembrete uma semana antes do vencimento.</label>
+      <button class="btn btn-primary">{{if .Active}}Alterar vigência{{else}}Ativar plano Proteção{{end}}</button>
+    </form>
+    {{if .Active}}
+    <details><summary>Cancelar assinatura</summary>
+      <form method="post" action="/admin/clientes/{{.ID}}/plano">
+        <input type="hidden" name="anterior" value="{{.Version}}">
+        <p>A conta volta ao plano gratuito imediatamente. As tags continuam funcionando.</p>
+        <label class="admin-check"><input type="checkbox" name="avisar" value="sim">Avisar o cliente por e-mail</label>
+        <button class="btn btn-outline-primary" name="cancelar" value="sim">Confirmar cancelamento</button>
+      </form>
+    </details>{{end}}
+  </section>
+  <section class="admin-panel">
+    <h2>Registro manual</h2>
+    <p>Para confirmar um <a href="/admin/assinaturas">pedido Pix</a>, use a fila de pedidos. Este formulário apenas registra outros recebimentos.</p>
+    <form method="post" action="/admin/clientes/{{.ID}}/pagamentos">
+      <div class="admin-fields">
+        <label>Valor (R$)<input inputmode="decimal" placeholder="0,00" name="valor" maxlength="10" required></label>
+        <label>Meio<select name="meio"><option>Pix</option><option>Transferência</option><option>Dinheiro</option><option>Outro</option></select></label>
+      </div>
+      <label>Data do recebimento<input type="date" name="data" min="2000-01-01" max="{{$.Today}}" value="{{$.Today}}" required></label>
+      <label>Referência única<input name="referencia" placeholder="ID da transação ou recibo" maxlength="100" required></label>
+      <button class="btn btn-primary">Registrar recebimento</button>
+    </form>
+  </section>
+</div>
+<section class="admin-panel">
+  <h2>Tags do cliente · {{.Tags}}</h2>
+  {{range .Items}}
+    <div class="admin-line">
+      <div><strong>{{or .Description "Perfil em branco"}}</strong><small>{{template "components/model" .}} · #{{slice .PublicID 0 8}}</small></div>
+      <span>{{if .Paused}}Em pausa{{else if .Description}}Publicada{{else}}Em cadastro{{end}} · {{.Reads}} leituras</span>
+    </div>
+  {{else}}<p>Este cliente ainda não emitiu tags.</p>{{end}}
+</section>
+<section class="admin-panel"><h2>Últimos 25 pagamentos</h2>{{template "admin/payment-list" .Payments}}</section>
+<section class="admin-panel">
+  <h2>Histórico da assinatura</h2>
+  {{range .Changes}}
+    <div class="admin-line">
+      <div><strong>{{if .IsTrial}}Teste grátis · {{end}}{{with .NewUntil}}Proteção até {{.UTC.Format "02/01/2006 às 15:04"}} UTC{{else}}Retorno ao gratuito{{end}}</strong>
+      {{with .PreviousUntil}}Vencimento anterior em {{.UTC.Format "02/01/2006"}} UTC{{end}}</div>
+      <small>{{.Admin}} · {{loanTime .ChangedAt}} (Brasília)</small>
+    </div>
+  {{else}}<p>Nenhuma alteração pelo painel.</p>{{end}}
+</section>
+{{end}}

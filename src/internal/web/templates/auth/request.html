@@ -1,0 +1,11 @@
+<section class="panel">
+  <small>Área do cliente</small>
+  <h1>Entrar ou criar conta</h1>
+  <p>Informe seu e-mail para receber um link de acesso sem senha. No primeiro acesso, você também informa seu nome ao abrir o link.</p>
+  {{if .Message}}<p role="alert" class="notice">{{.Message}}</p>{{end}}
+  <form method="post" action="/entrar">
+    <label>Seu e-mail<input type="email" name="email" value="{{.Email}}" autocomplete="email" required maxlength="254" placeholder="voce@exemplo.com"></label>
+    <button class="btn btn-primary">Enviar link de acesso</button>
+  </form>
+</section>
+<a href="/">Voltar ao início</a>

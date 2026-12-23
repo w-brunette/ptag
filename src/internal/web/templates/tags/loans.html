@@ -1,0 +1,52 @@
+<h1>Retiradas e devoluções</h1>
+{{if .Message}}<p class="notice" role="alert">{{.Message}}</p>{{end}}
+{{with .Ledger}}
+  <a href="/minhas/{{.PublicID}}">{{or .Description "Ver tag"}} · #{{slice .PublicID 0 8}}</a>
+  <section class="panel loan-panel">
+    {{if not .Enabled}}
+      <h2>Controlar retiradas deste item</h2>
+      <p>Registre com quem o item está e quando deve voltar. O QR Code mostrará um atalho, mas só você poderá consultar e registrar movimentações.</p>
+      <form method="post"><button name="acao" value="ativar" class="btn btn-primary">Ativar controle de retirada</button></form>
+    {{else if .Current}}
+      {{with .Current}}
+        <small>{{if .Overdue}}Devolução em atraso{{else}}Retirada em aberto{{end}}</small>
+        <h2>Com {{.Borrower}}</h2>
+        <p>Retirado em {{loanTime .CheckedOutAt}}{{with .Destination}} · {{.}}{{end}}</p>
+        <p>{{with .DueOn}}Devolução prevista para {{.Format "02/01/2006"}}{{else}}Sem previsão de devolução{{end}}</p>
+        <form method="post">
+          <input type="hidden" name="versao" value="{{.ID}}">
+          <button class="btn btn-primary" name="acao" value="devolver">Confirmar devolução</button>
+        </form>
+      {{end}}
+    {{else}}
+      {{if .Available}}
+        <h2>Disponível para retirada</h2>
+        <form method="post">
+          <input type="hidden" name="versao" value="{{.LastID}}">
+          <label>Quem levou o item?<input name="responsavel" maxlength="120" value="{{$.Movement.Borrower}}" required placeholder="Nome do responsável"></label>
+          <label>Destino (opcional)<input name="destino" maxlength="160" value="{{$.Movement.Destination}}" placeholder="Obra, setor ou local de uso"></label>
+          <label>Devolução prevista (opcional)<input type="date" name="prazo" min="{{$.Today}}" value="{{$.Movement.DueOn}}"></label>
+          <button class="btn btn-primary" name="acao" value="retirar">Registrar retirada</button>
+        </form>
+      {{else}}
+        <p>Para registrar uma retirada, publique o perfil e mantenha a tag ativa.</p>
+      {{end}}
+      <details><summary>Configurações</summary>
+        <form method="post"><p>O histórico será preservado e o atalho sairá do perfil público.</p>
+          <button class="btn btn-outline-primary" name="acao" value="desativar">Desativar controle</button>
+        </form>
+      </details>
+    {{end}}
+  </section>
+  <h2>Histórico de devoluções</h2>
+  <small>Até 100 movimentações · Horário de Brasília</small>
+  {{range .History}}
+    <article class="panel loan-panel">
+      <strong>{{.Borrower}}</strong>
+      {{with .Destination}}<p>{{.}}</p>{{end}}
+      <div>Retirada em {{loanTime .CheckedOutAt}}</div>
+      {{with .DueOn}}<div>Previsão para {{.Format "02/01/2006"}}</div>{{end}}
+      <div>Devolução em {{loanTime .ReturnedAt}}</div>
+    </article>
+  {{else}}<p>Nenhuma devolução registrada.</p>{{end}}
+{{end}}

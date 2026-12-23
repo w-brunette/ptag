@@ -30,14 +30,17 @@ func TestHandlerBoundary(t *testing.T) {
 	// Check the contracts too, so an API cannot bring an adapter back into web.
 	web := []string{
 		"bytes", "context", "crypto/rand", "embed", "encoding/base64", "encoding/json", "errors", "fmt",
-		"html/template", "io", "net", "net/http", "net/netip", "net/url", "regexp", "slices", "strconv",
+		"html/template", "io", "io/fs", "net", "net/http", "net/netip", "net/url", "regexp", "slices", "strconv",
 		"strings", "sync", "time", "time/tzdata", "github.com/labstack/echo/v4",
 	}
 	for path, dir := range contracts {
 		check(dir, []string{"context", "errors", "fmt", "regexp", "strconv", "strings", "time"})
 		web = append(web, path)
 	}
-	check(".", web)
+	check("views", web)
+	web = append(web, root+"internal/web/views")
+	check("handlers", web)
+	check(".", append(web, root+"internal/web/handlers"))
 	for field := range reflect.TypeFor[Digital]().Fields() {
 		switch field.Type.Kind() {
 		case reflect.Interface, reflect.String, reflect.Bool:

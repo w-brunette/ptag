@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}'>
+  <meta name="robots" content="noindex,nofollow">
+  <title>PTAG · {{.Title}}</title>
+  <link rel="stylesheet" href="/static/app.css?v=tabs1">
+  <script src="/static/loading.js" defer></script>
+  {{if .Script}}<script src="/static/{{.Script}}" defer></script>{{end}}
+</head>
+<body>
+<div id="action-status" role="status" aria-live="polite" aria-atomic="true"></div>
+{{template "components/header" .}}
+<main>
+  {{template "layout" .}}
+</main>
+</body>
+</html>

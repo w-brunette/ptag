@@ -1,0 +1,7 @@
+{{if eq .ID "produto"}}
+<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16 3 29 10V23L16 30 3 23V10ZM3 10 16 17 29 10M16 17V30M10 7 22 13V18"/></svg>
+{{else if eq .ID "outro"}}
+<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="8" width="20" height="20" rx="4"/><path d="M12 8V3h8v5M11 13v10m5-10v10m5-10v10M10 28v2m12-2v2"/></svg>
+{{else if eq .ID "pet"}}
+<svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><ellipse cx="6" cy="14" rx="3" ry="4"/><ellipse cx="13" cy="8" rx="3" ry="4"/><ellipse cx="21" cy="8" rx="3" ry="4"/><ellipse cx="27" cy="15" rx="3" ry="4"/><path d="M7 24Q7 21 13 16Q17 12 21 16Q29 24 24 27C21 29 19 26 16 26S7 30 7 24"/></svg>
+{{end}}

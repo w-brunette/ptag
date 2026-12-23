@@ -1,0 +1,28 @@
+<header>
+  {{with .ActingEmail}}
+    <div class="acting-banner" role="status">
+      <span>Acessando como <b>{{.}}</b> · As alterações afetam a conta do cliente.</span>
+      <form method="post" action="/admin/voltar"><button class="btn btn-outline-primary">Voltar ao painel</button></form>
+    </div>
+  {{end}}
+  {{if not .Admin}}{{with .TrialUntil}}
+    <div class="trial-banner" role="status">
+      <strong>Plano Proteção em período de teste</strong> · Grátis até {{localTime .}} (Brasília).
+      <a href="/minhas/assinatura">Ver plano</a>
+    </div>
+  {{end}}{{end}}
+  {{if and .SignedIn (not .ProtectionActive) (not .Admin) (ne .Active "subscription")}}
+    <a class="plan-link" href="/minhas/assinatura">Plano gratuito – <span>Conhecer o plano Proteção</span>{{template "components/paid-lock"}}</a>
+  {{end}}
+  <div class="bar{{if .Workspace}} workspace{{end}}">
+    <a class="brand" href="/" aria-label="PTAG, início">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M3 9Q3 3 9 3H22L37 18Q40 21 37 24L24 37Q21 40 18 37L3 22Z"/><circle cx="13" cy="13" r="5" fill="white"/></svg>ptag
+    </a>
+    {{if .Home}}
+      {{if .SignedIn}}
+        <div class="workspace-actions">{{template "components/greeting" .}}<a href="/minhas">Visão geral</a><a href="/minhas/tags">Minhas tags</a><a href="/minhas/assinatura">Meu plano</a></div>
+      {{else}}<a class="btn btn-primary" href="/entrar">Entrar ou criar conta</a>{{end}}
+    {{end}}
+    {{if .Workspace}}{{template "components/navigation" .}}{{end}}
+  </div>
+</header>

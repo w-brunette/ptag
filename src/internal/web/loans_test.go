@@ -14,6 +14,7 @@ import (
 	"github.com/w-brunette/ptag/src/internal/access"
 	"github.com/w-brunette/ptag/src/internal/admin"
 	"github.com/w-brunette/ptag/src/internal/documents"
+	"github.com/w-brunette/ptag/src/internal/web/views"
 	"github.com/w-brunette/ptag/src/tags"
 )
 
@@ -225,7 +226,7 @@ func TestLoanOverview(t *testing.T) {
 		{Model: "produto", Borrower: "João", LoansEnabled: true},
 		{Model: "produto", Borrower: "Ana", LoansEnabled: true, Overdue: true},
 	}
-	summary := summarizeLoans(items)
+	summary := views.SummarizeLoans(items)
 	if len(summary.Loans) != 3 || summary.Borrowed != 2 || summary.Overdue != 1 || summary.Loans[0].Borrower != "Ana" || summary.Loans[1].Borrower != "João" || items[0].Model != "pet" {
 		t.Fatal(summary)
 	}

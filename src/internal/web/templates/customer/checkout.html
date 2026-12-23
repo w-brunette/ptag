@@ -1,0 +1,41 @@
+{{with .Checkout}}
+<section id="renovar" class="panel">
+  {{if .Order.Txid}}
+    <h2>Pedido Pix · {{if eq .Order.Months 12}}Anual{{else}}Mensal{{end}} · {{brl .Order.AmountCents}}</h2>
+    <small>Pedido {{.Order.Txid}}</small>
+    {{if .Order.ReportedAt}}
+      <p role="status" class="notice">Pagamento informado. Aguarde a conferência da equipe PTAG. Não pague novamente.</p>
+      <a href="/minhas/assinatura">Atualizar situação</a>
+      <details><summary>Avisei por engano</summary>
+        <form method="post" action="/minhas/assinatura{{with $.ActingID}}?como={{.}}{{end}}">
+          <input type="hidden" name="pedido" value="{{.Order.Txid}}">
+          <button class="btn btn-outline-primary" name="acao" value="corrigir">Ainda não paguei · retirar aviso</button>
+        </form>
+      </details>
+    {{else}}
+      {{if .Enabled}}
+        <p>Use o aplicativo do banco para ler o QR Code ou colar o código. Confira o recebedor <strong>{{.Recipient}}</strong> e o valor antes de pagar.</p>
+        <img class="qr" src="{{.QR}}" alt="QR Code Pix de {{brl .Order.AmountCents}}">
+        <label>Pix Copia e Cola<textarea id="pix-code" readonly rows="4">{{.Code}}</textarea></label>
+        <button type="button" id="copy-pix" class="btn btn-outline-primary" hidden>Copiar código Pix</button>
+        <small id="copy-status" role="status"></small>
+      {{else}}<p>Pix temporariamente indisponível.</p>{{end}}
+      <form method="post" action="/minhas/assinatura{{with $.ActingID}}?como={{.}}{{end}}">
+        <input type="hidden" name="pedido" value="{{.Order.Txid}}">
+        <button class="btn btn-primary" name="acao" value="informar">Já paguei · avisar a equipe</button>
+        <button class="btn btn-outline-primary" name="acao" value="cancelar">Ainda não paguei · cancelar pedido</button>
+      </form>
+    {{end}}
+  {{else}}
+    <h2>{{if $.Plan.Until}}Renovar assinatura{{else}}Assinar o plano Proteção{{end}}</h2>
+    {{if $.Plan.Active}}<p>Ao renovar, o novo período começa quando o atual terminar.</p>{{end}}
+    <form method="post" action="/minhas/assinatura{{with $.ActingID}}?como={{.}}{{end}}">
+      <label class="period"><input type="radio" name="periodo" value="mensal" checked> Mensal · {{brl monthly}}</label>
+      <label class="period"><input type="radio" name="periodo" value="anual"> Anual · {{brl annual}} <small>Economize {{brl savings}} por ano</small></label>
+      <button class="btn btn-primary" name="acao" value="assinar"{{if not .Enabled}} disabled aria-describedby="pix-unavailable"{{end}}>{{if and $.Plan.Until (not $.TrialUntil)}}Renovar com Pix{{else}}Gerar QR Code Pix{{end}}</button>
+      {{if not .Enabled}}<p id="pix-unavailable" role="status" class="notice">Pagamento via Pix indisponível. A PTAG ainda não habilitou o recebimento. Seu plano atual continua disponível.</p>{{end}}
+    </form>
+  {{end}}
+  <p>Ativação manual após conferência do Pix, com confirmação por e-mail. Sem renovação automática.</p>
+</section>
+{{end}}

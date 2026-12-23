@@ -1,0 +1,8 @@
+<section id="historico" class="panel">
+  <h2>Histórico de leituras</h2>
+  <p>Até {{monthlyReadings}} leituras por mês em UTC. Se houver mais, ficam visíveis as mais recentes. O histórico exibe até 100 registros no total.</p>
+  {{range .History}}
+    <div class="event">{{.At.UTC.Format "02/01/2006 15:04:05"}}
+    {{if .Revision}}<a href="/minhas/{{$.PublicID}}/revisoes/{{.Revision}}">Ver revisão {{.Revision}}</a>{{else if eq .Reason "paused"}}Em pausa{{else if eq .Reason "expired"}}Vencida{{else}}Sem publicação{{end}}</div>
+  {{else}}<p>Nenhuma leitura até agora.</p>{{end}}
+</section>

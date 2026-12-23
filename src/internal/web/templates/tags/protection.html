@@ -1,0 +1,30 @@
+{{if .Plan.Active}}
+<form id="preferencias" class="panel" method="post" action="/minhas/{{.PublicID}}/preferencias">
+  <h2>Proteção da tag</h2>
+  <p>{{.Quota.Remaining}} de 12 mensagens disponíveis. A cota reinicia em {{.Quota.Renews.UTC.Format "02/01/2006"}} às 00h UTC se o plano estiver ativo.</p>
+  <label class="visibility"><input name="perdido" value="sim" type="checkbox" {{if .Lost}}checked{{end}}> Modo perdido</label>
+  <p>Exibe um aviso no perfil e ativa mensagens e alertas enquanto estiver ligado. A tag precisa estar publicada e ativa.</p>
+  <label class="visibility"><input name="alertas" value="sim" type="checkbox" {{if .NotifyReads}}checked{{end}}> Receber alertas de leitura por e-mail</label>
+  <label class="visibility"><input name="mensagens" value="sim" type="checkbox" {{if .AllowMessages}}checked{{end}}> Aceitar mensagens privadas e avisos por e-mail</label>
+  <small>Até um aviso de cada tipo a cada 5 minutos por tag.</small>
+  <button class="btn btn-primary">Salvar preferências</button>
+</form>
+{{else if .Plan.Until}}
+<section id="preferencias" class="panel">
+  <h2>Proteção da tag suspensa</h2>
+  <p>Seu plano venceu. O controle de retiradas e devoluções, o histórico de leituras, o modo perdido, os alertas e as mensagens privadas com localização ficam indisponíveis. <a href="/politica-de-retencao">Consulte os prazos de retenção de dados</a>.</p>
+  <a class="btn btn-primary" href="/minhas/assinatura#renovar">Renovar plano{{template "components/paid-lock"}}</a>
+</section>
+{{else}}
+<section id="preferencias" class="panel">
+  <h2>Recursos do plano Proteção</h2>
+  <p>{{if not .Revision}}Seu QR Code está pronto. Publique o perfil gratuitamente. {{end}}Uma assinatura libera os recursos abaixo para todas as suas tags.</p>
+  <ul class="perks">
+    <li><a href="/minhas/assinatura">Histórico de até {{monthlyReadings}} leituras por tag ao mês e revisões{{template "components/paid-lock"}}</a></li>
+    <li><a href="/minhas/assinatura">Ativar modo perdido{{template "components/paid-lock"}}</a></li>
+    <li><a href="/minhas/assinatura">Receber alertas de leitura{{template "components/paid-lock"}}</a></li>
+    <li><a href="/minhas/assinatura">Receber mensagens com localização opcional{{template "components/paid-lock"}}</a></li>
+  </ul>
+  <a class="btn btn-outline-primary" href="/minhas/assinatura">Conhecer o plano Proteção · {{brl monthly}} por mês{{template "components/paid-lock"}}</a>
+</section>
+{{end}}

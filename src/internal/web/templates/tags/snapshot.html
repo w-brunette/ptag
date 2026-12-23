@@ -1,0 +1,7 @@
+<article class="tag-profile">
+  <div class="tag-heading">{{with .Tag.Current.Photo}}<img src="{{photo .}}" alt="Foto da revisão">{{end}}
+    <small>Dados públicos · Revisão {{.Tag.Revision}}</small><h1>{{.Tag.Current.Description}}</h1>
+  </div>
+  <dl>{{range .Tag.Current.Fields}}<dt>{{.Label}}</dt><dd>{{.Value}}</dd>{{end}}</dl>
+</article>
+<a href="/minhas/{{.Tag.PublicID}}#historico">← Voltar ao histórico</a>

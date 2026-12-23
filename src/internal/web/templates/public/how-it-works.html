@@ -1,0 +1,44 @@
+<section id="ajuda">
+  <h2>Como funciona?</h2>
+  <p>Escolha o que mostrar no perfil, imprima o QR Code e fixe a etiqueta no item ou na coleira do seu pet.</p>
+  <div class="tag-examples">
+    {{range tagModels}}
+    <article>
+      <h3>{{template "components/model-icon" .}}{{.Label}}</h3>
+      <ul>
+        {{if eq .ID "produto"}}
+          <li>Na furadeira, mostre o modelo e o número de série.</li>
+          <li>Na impressora, indique qual cartucho usar.</li>
+        {{else if eq .ID "outro"}}
+          <li>Na mala, deixe um telefone para quem a encontrar.</li>
+          <li>Na mochila escolar, informe a turma para facilitar a devolução.</li>
+        {{else if eq .ID "pet"}}
+          <li>Na coleira do cachorro, coloque o nome dele e seu telefone.</li>
+          <li>Na caixa de transporte do gato, indique quem chamar em uma emergência.</li>
+        {{end}}
+      </ul>
+    </article>
+    {{end}}
+  </div>
+  <div class="tag-examples scenarios">
+    <article>
+      <h3>Como registrar uma retirada e uma devolução?</h3>
+      <p>Vai emprestar a furadeira para a Ana? No plano Proteção, ative o controle de retiradas na tag.</p>
+      <p>Leia o QR Code, toque em <b>Retirada ou devolução</b>, informe quem levou a furadeira e toque em <b>Registrar retirada</b>.</p>
+      <p>Quando a Ana devolver a furadeira, leia o código novamente e toque em <b>Confirmar devolução</b>.</p>
+      <small>Só o titular da tag pode registrar essas movimentações.</small>
+    </article>
+    <article>
+      <h3>Como quem encontra sua mala pode falar com você?</h3>
+      <p>Quem lê o QR Code pode tocar em <b>Ligar</b> se você deixou um telefone público.</p>
+      <p>Com as mensagens ativadas no plano Proteção, a pessoa pode usar <b>Falar com o responsável</b> para enviar um recado privado sem cadastro.</p>
+      <p>“Encontrei sua mala e deixei na recepção do hotel.”</p>
+      <small>A pessoa pode compartilhar a localização e deixar um contato para você responder.</small>
+    </article>
+  </div>
+  <details><summary>Como uso o QR Code?</summary><p>Depois de publicar o perfil, baixe o QR Code em Minhas tags. Você pode imprimi-lo e fixá-lo no item que quer identificar.</p></details>
+  <details><summary>Como alguém consulta a tag?</summary><p>Basta apontar a câmera do celular para o QR Code. O perfil abre no navegador, sem aplicativo, senha ou pagamento para quem consulta.</p></details>
+  <details><summary>Posso mudar os dados depois?</summary><p>Sim. Entre em Minhas tags e edite o perfil. O mesmo QR Code continua funcionando.</p></details>
+  <details><summary>Quanto custa?</summary><p>O plano gratuito inclui QR Codes, etiquetas em PDF, consulta e edição. Durante os testes, os dois planos permitem criar tags sem limite. O plano Proteção acrescenta controle de retiradas e devoluções, histórico de até {{monthlyReadings}} leituras por tag ao mês, alertas por e-mail, modo perdido e mensagens com localização opcional. A ativação é manual.</p></details>
+  <a class="other" href="/politica-de-retencao">Política de retenção de dados</a>
+</section>

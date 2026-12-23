@@ -1,0 +1,37 @@
+<div class="admin-heading">
+  <div><small>Administração</small><h1>Clientes</h1></div>
+  <details class="admin-invite">
+    <summary>+ Convidar cliente</summary>
+    <form action="/admin/convites" method="post">
+      <label>E-mail do cliente<input type="email" required maxlength="254" name="email"></label>
+      <p>Envie um link de acesso válido por 15 minutos. O cliente confirma o cadastro pelo e-mail.</p>
+      <button class="btn btn-primary">Enviar convite</button>
+    </form>
+  </details>
+</div>
+<section class="admin-panel">
+  <form class="admin-filters" method="get" action="/admin/clientes">
+    <label>Buscar por e-mail<input name="q" type="search" maxlength="254" value="{{.Search}}" placeholder="E-mail ou domínio"></label>
+    <label>Plano e vigência<select name="plano">
+      <option value="">Todos</option>
+      <option value="gratuito" {{if eq .Filter "gratuito"}}selected{{end}}>Gratuito</option>
+      <option value="pessoal" {{if eq .Filter "pessoal"}}selected{{end}}>Plano Proteção ativo</option>
+      <option value="vencendo" {{if eq .Filter "vencendo"}}selected{{end}}>Vence em até 7 dias</option>
+      <option value="vencido" {{if eq .Filter "vencido"}}selected{{end}}>Plano Proteção vencido</option>
+    </select></label>
+    <button class="btn btn-primary">Filtrar</button>
+    {{if or .Search .Filter}}<a href="/admin/clientes">Limpar</a>{{end}}
+  </form>
+  {{if .Customers}}
+  <div class="admin-scroll"><table>
+    <thead><tr><th>E-mail</th><th>Plano</th><th>Vencimento (UTC)</th><th>Tags</th></tr></thead>
+    <tbody>{{range .Customers}}<tr>
+      <td><a href="/admin/clientes/{{.ID}}">{{.Email}}</a></td>
+      <td>{{template "admin/plan" .}}</td>
+      <td data-label="Vencimento (UTC)">{{with .Until}}{{.UTC.Format "02/01/2006"}}{{else}}—{{end}}</td>
+      <td data-label="Tags">{{.Tags}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<p>Nenhum cliente encontrado.</p>{{end}}
+  {{template "components/pagination" .}}
+</section>

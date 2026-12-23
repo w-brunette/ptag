@@ -1,0 +1,47 @@
+<small>Área do cliente</small>
+<h1>Meu plano</h1>
+<p>O plano escolhido vale para todas as tags da sua conta.</p>
+{{template "customer/trial" .}}
+<div class="plan-comparison">
+  <article class="plan-card{{if not .Plan.Active}} current-plan{{end}}">
+    <header>
+      <h2>Plano gratuito</h2>
+      {{if not .Plan.Active}}{{template "components/active-badge"}}{{end}}
+    </header>
+    <div class="plan-price"><strong>R$ 0</strong> <span>Sem vencimento</span></div>
+    <ul>
+      <li>Cadastro e edição de tags</li>
+      <li>Consulta pública pelo celular</li>
+      <li>QR Codes em PNG e etiquetas em PDF</li>
+    </ul>
+    {{if not .Plan.Active}}<a class="btn btn-outline-primary" href="/minhas">Continuar gratuitamente</a>{{end}}
+  </article>
+  <article class="plan-card{{if .Plan.Active}} current-plan{{end}}">
+    <header>
+      <h2>Plano Proteção</h2>
+      {{if .Plan.Active}}{{template "components/active-badge"}}{{else}}{{template "components/paid-lock"}}{{end}}
+    </header>
+    <div class="plan-price"><strong>{{brl monthly}}</strong> <span>por mês ou {{brl annual}} por ano</span></div>
+    <ul>
+      <li>Tudo do plano gratuito</li>
+      <li>Controle de retiradas e devoluções</li>
+      <li>Histórico das últimas {{monthlyReadings}} leituras por tag a cada mês e revisões consultadas</li>
+      <li>Modo perdido e alertas de leitura por e-mail</li>
+      <li>Até 12 mensagens privadas por tag ao mês com localização opcional</li>
+    </ul>
+    {{if .Plan.Active}}
+      {{template "customer/plan-validity" .}}
+    {{else}}
+      {{with .Plan.Until}}<p>Plano Proteção vencido em {{localTime .}} (Brasília).</p>{{end}}
+    {{end}}
+    <a class="btn btn-primary" href="#renovar">{{if .Checkout.Order.Txid}}Ver pedido Pix{{else if .TrialUntil}}Assinar Proteção{{else if .Plan.Until}}Renovar plano{{else}}Assinar Proteção{{end}}</a>
+  </article>
+</div>
+{{template "customer/checkout" .}}
+<section class="panel">
+  <h2>O que acontece se eu não renovar?</h2>
+  <p>A política prevê o cancelamento da conta após 7 dias sem pagamento a partir do vencimento e a exclusão permanente dos dados 7 dias depois do cancelamento.</p>
+  <p>Esses prazos não se aplicam a quem usa apenas o plano gratuito ou encerra o teste sem assinar.</p>
+  <a href="/politica-de-retencao">Ler a política de retenção de dados</a>
+</section>
+{{if .Plan.Active}}<a href="/minhas/tags">Voltar às minhas tags</a>{{end}}

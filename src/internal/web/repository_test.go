@@ -8,6 +8,7 @@ import (
 
 	"github.com/w-brunette/ptag/src/internal/access"
 	"github.com/w-brunette/ptag/src/internal/admin"
+	"github.com/w-brunette/ptag/src/internal/web/views"
 )
 
 // Use the same isolated schema as the HTTP tests. Force failure at the last
@@ -64,7 +65,7 @@ func TestRepositoryRollbackPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	in := admin.PixConfirmation{Txid: order.Txid, Reference: "PIX-ROLLBACK", PaidOn: time.Now().In(saoPaulo).Format(time.DateOnly)}
+	in := admin.PixConfirmation{Txid: order.Txid, Reference: "PIX-ROLLBACK", PaidOn: time.Now().In(views.SaoPaulo).Format(time.DateOnly)}
 	exec("ALTER TABLE subscription_orders ADD CONSTRAINT reject_settlement CHECK (payment_id IS NULL)")
 	if err := billing.ConfirmPix(ctx, actor, owner, in); err == nil || !strings.Contains(err.Error(), "reject_settlement") {
 		t.Fatalf("falha no fechamento do pedido: %v", err)

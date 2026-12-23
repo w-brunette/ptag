@@ -1,0 +1,9 @@
+{{template "tags/heading" .Tag}}
+{{template "tags/tabs" .Tag}}
+{{template "tags/qr" .}}
+{{if .Tag.Plan.Active}}
+  {{template "components/activity" .Activity}}
+  {{template "tags/messages" .Tag}}
+  {{template "tags/history" .Tag}}
+{{end}}
+{{template "tags/protection" .Tag}}

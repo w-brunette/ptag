@@ -1,0 +1,7 @@
+<small>Área do cliente</small><h1>Retiradas</h1>
+<p>Controle de produtos, equipamentos e objetos pessoais. As devoluções em atraso aparecem primeiro.</p>
+<div class="loan-totals">
+  <span>{{len .Items}} {{if eq (len .Items) 1}}item{{else}}itens{{end}}</span><span>{{.Inventory.Borrowed}} em uso</span>
+  <span {{if .Inventory.Overdue}}class="attention"{{end}}>{{.Inventory.Overdue}} em atraso</span>
+</div>
+{{template "tags/grid" .}}

@@ -1,0 +1,20 @@
+<small>Área do cliente</small>
+<h1>Minhas tags</h1>
+<div class="create-tag">
+  <details class="panel"{{if not .Items}} open{{end}}>
+    <summary>{{if .Items}}Criar outro QR Code{{else}}Criar minha primeira tag{{end}}</summary>
+    <p>A nova tag ficará nesta conta, com perfil próprio. Emissão gratuita.</p>
+    <form method="post" action="/minhas/nova{{with $.ActingID}}?como={{.}}{{end}}">
+      <input type="hidden" name="pedido" value="{{.RequestID}}">
+      <label>O que você quer identificar?
+        <select name="modelo" required>
+          {{range tagModels}}
+          <option value="{{.ID}}">{{.Label}}</option>
+          {{end}}
+        </select>
+      </label>
+      <button class="btn btn-primary">Criar e cadastrar</button>
+    </form>
+  </details>
+</div>
+{{template "tags/grid" .}}

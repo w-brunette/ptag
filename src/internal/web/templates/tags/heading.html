@@ -1,0 +1,16 @@
+<a href="/minhas/tags">← Minhas tags</a>
+<div class="tag-heading">
+  <small>{{template "components/model" .}} · #{{slice .PublicID 0 8}}</small>
+  <h1>{{or .Current.Description "Perfil em branco"}}</h1>
+  <div class="tag-options">
+    <span>{{if .Paused}}Em pausa{{else if .Revision}}Publicado · Revisão {{.Revision}}{{else}}Aguardando cadastro{{end}}</span>
+    <a href="/minhas/{{.PublicID}}/editar">{{if .Revision}}Editar perfil{{else}}Cadastrar perfil{{end}}</a>
+    {{if supportsLoans .Model}}
+      {{if .Plan.Active}}
+        <a href="/minhas/{{.PublicID}}/retiradas">{{if .LoansEnabled}}Retiradas e devoluções{{else}}Configurar retiradas{{end}}</a>
+      {{else}}
+        <a href="/minhas/assinatura">Retiradas e devoluções{{template "components/paid-lock"}}</a>
+      {{end}}
+    {{end}}
+  </div>
+</div>
