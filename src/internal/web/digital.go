@@ -18,6 +18,7 @@ import (
 	"github.com/labstack/echo/v4"
 	qrcode "github.com/skip2/go-qrcode"
 	"github.com/w-brunette/ptag/src/internal/access"
+	"github.com/w-brunette/ptag/src/internal/admin"
 	"github.com/w-brunette/ptag/src/internal/pix"
 	"github.com/w-brunette/ptag/src/tags"
 )
@@ -176,6 +177,13 @@ func (d Digital) Register(e *echo.Echo) {
 		if err != nil {
 			return err
 		}
+		var pay checkout
+		if c.QueryParam("aba") != "retiradas" {
+			pay.Order, err = (admin.Store{DB: d.Access.DB}).Order(c.Request().Context(), owner(c))
+			if err != nil {
+				return err
+			}
+		}
 		var activity tags.Activity
 		var summary inventory
 		screen := "list"
@@ -196,7 +204,7 @@ func (d Digital) Register(e *echo.Echo) {
 		if c.QueryParam("nome") == "invalido" {
 			message = invalidName
 		}
-		return account(c, accountView{Screen: screen, Activity: activity, Message: message, Inventory: summary, Admin: allowed, Plan: plan, Items: items, RequestID: rand.Text()})
+		return account(c, accountView{Screen: screen, Checkout: pay, Activity: activity, Message: message, Inventory: summary, Admin: allowed, Plan: plan, Items: items, RequestID: rand.Text()})
 	})
 	private.POST("/nova", func(c echo.Context) error {
 		id, err := d.Tags.Manager.IssueQR(c.Request().Context(), owner(c), c.FormValue("modelo"), c.FormValue("pedido"))

@@ -94,7 +94,7 @@
           <p>Venceu em {{localTime .Plan.Until}} (Brasília). Sua conta está no plano gratuito.</p>
         {{end}}
       </div>
-      {{if eq .Screen "list"}}
+      {{if and (eq .Screen "list") (not .Checkout.Order.Txid)}}
         <a class="btn btn-primary" href="/minhas/assinatura#renovar">Renovar plano{{if not .Plan.Active}}{{template "paid-lock"}}{{end}}</a>
       {{end}}
     </section>

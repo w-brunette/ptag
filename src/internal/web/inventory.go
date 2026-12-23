@@ -42,3 +42,42 @@ func loanPriority(item tags.Item) int {
 		return 3
 	}
 }
+
+type tagMetric struct {
+	Status, Label string
+	Count         int
+}
+
+func (a accountView) TagMetrics() []tagMetric {
+	var published, draft, paused, borrowed, late int
+	var loanItems bool
+	for _, item := range a.Items {
+		switch {
+		case item.Paused:
+			paused++
+		case item.Revision > 0:
+			published++
+		default:
+			draft++
+		}
+		if item.Model == "produto" || item.Model == "outro" {
+			loanItems = true
+			if item.Borrower != "" {
+				borrowed++
+				if item.Overdue {
+					late++
+				}
+			}
+		}
+	}
+	metrics := []tagMetric{
+		{"", "Total de tags", len(a.Items)},
+		{"published", "Publicadas", published},
+		{"draft", "Aguardando cadastro", draft},
+		{"paused", "Em pausa", paused},
+	}
+	if a.Plan.Active && loanItems {
+		metrics = append(metrics, tagMetric{"borrowed", "Em uso", borrowed}, tagMetric{"late", "Em atraso", late})
+	}
+	return metrics
+}

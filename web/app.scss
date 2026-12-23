@@ -388,3 +388,20 @@ form[aria-busy="true"] button { cursor:progress; opacity:.7; }
     a + a { border-top:1px solid #e5ede9; }
   }
 }
+
+.tag-metrics {
+  display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:.65rem; margin-bottom:1.25rem;
+  button {
+    display:flex; flex-direction:column; align-items:start; gap:.25rem; padding:.9rem;
+    text-align:left; font-size:.9rem; font-weight:600; color:#435d57; line-height:1.25;
+    background:white; border:1px solid #d9e2dd; border-radius:1rem;
+    &:enabled:hover { border-color:$primary; }
+    &[data-filter="late"]:not(:disabled) { background:#fff1d9; color:#78451d; }
+    &[aria-pressed="true"] { background:$primary; color:white; border-color:$primary; }
+  }
+  strong { font-size:1.6rem; line-height:1.15; color:inherit; }
+  @media(max-width:880px) {
+    grid-auto-flow:row; grid-template-columns:repeat(2,minmax(0,1fr));
+    button { padding:.7rem; }
+  }
+}
