@@ -1,6 +1,6 @@
 # PTAG
 
-Monólito modular em Go. O fluxo de QR Code digital permite emitir, publicar e editar uma tag sem cobrança durante os testes. As etiquetas físicas NFC estão previstas para uma etapa futura. Consulte os [requisitos](docs/requisitos.md) e a [arquitetura](docs/arquitetura.md).
+Monólito modular em Go. O fluxo de QR Code digital permite emitir, publicar e editar uma tag sem cobrança durante os testes. As etiquetas físicas NFC estão previstas para uma etapa futura. Consulte os [requisitos](docs/requisitos.md), a [visão de arquitetura](docs/arquitetura-inicial.md) e os [fluxos técnicos](docs/arquitetura.md).
 
 ## Testar o QR Code
 

@@ -1,6 +1,6 @@
 # Arquitetura da PTAG
 
-A PTAG usa um monólito modular, com um processo Go e um banco PostgreSQL. O primeiro módulo é o de tags. Pet e produto são modelos de perfil do mesmo módulo.
+O PTAG usa um monólito modular, com um processo web em Go e um banco PostgreSQL. Pet, produto e objeto pessoal são modelos de perfil do módulo de tags. A [visão de arquitetura](arquitetura-inicial.md) resume a avaliação do domínio e as prioridades de manutenção.
 
 ## Limites de código
 
@@ -8,7 +8,7 @@ A PTAG usa um monólito modular, com um processo Go e um banco PostgreSQL. O pri
 | --- | --- |
 | `src/cmd/ptag` | Ler a configuração, abrir o banco, montar as dependências e iniciar ou encerrar o Echo. |
 | `src/internal/web` | Adaptar HTTP para os casos de uso e renderizar HTML completo ou fragmentos HTMX. |
-| `src/tags` | Expor o serviço de consulta e os dados públicos para o restante do monólito. |
+| `src/tags` | Expor a consulta pública e as operações do titular para o restante do monólito. |
 | `src/tags/internal/domain` | Decidir disponibilidade e visibilidade em Go puro. |
 | `src/tags/internal/application` | Coordenar a leitura, definir a interface do repositório e retornar a projeção pública. |
 | `src/tags/internal/infrastructure/postgres` | Implementar o repositório com GORM e PostgreSQL. |
@@ -49,11 +49,9 @@ O servidor grava o aviso na mesma transação da leitura ou mensagem. O consumid
 
 HTML renderizado por Go e Bootstrap 5 compilado com Sass. Apenas os estilos básicos e botões foram importados. A troca dos exemplos usa HTMX com links que também funcionam sem JavaScript. Usar JavaScript puro e Fetch API para interações que precisem tratar dados no navegador. Evitar duplicar chamadas que o HTMX já atende. Alpine.js fica reservado para casos que exijam estado local mais complexo.
 
-## Próximas entregas
+## Pendências
 
-1. Administração de pedidos e preparação de NFC.
-2. Pagamentos, vigência comercial e cobrança de edições.
-3. Definição de retenção e expurgo de mensagens, localizações e avisos.
+As etiquetas NFC continuam previstas para uma etapa futura. A [política de retenção](../src/internal/web/retention.html) está publicada na aplicação. O cancelamento e o expurgo previstos ainda dependem de automação.
 
 ## Administração
 
