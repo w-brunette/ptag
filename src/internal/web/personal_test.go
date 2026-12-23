@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
+	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -114,9 +115,19 @@ func TestPersonalPostgres(t *testing.T) {
 	call("", public+"/mensagem", form, 200)
 	call("", public+"/mensagem", form, 409)
 	inbox := call(owner, base, nil, 200)
+	for _, tab := range []string{"qr", "atividade", "mensagens", "historico", "preferencias"} {
+		if !strings.Contains(inbox, `href="#`+tab+`"`) || strings.Count(inbox, `id="`+tab+`"`) != 1 {
+			t.Fatal("aba sem destino único", tab)
+		}
+	}
+	if !strings.Contains(inbox, "/static/tag-tabs.js") {
+		t.Fatal("navegação por abas ausente")
+	}
 	if !strings.Contains(inbox, "recado secreto &lt;script&gt;") || !strings.Contains(inbox, "-23.50000") {
 		t.Fatal(inbox)
 	}
+	os.WriteFile("/private/tmp/ptag-tabs.4ml2rSE0/index.html", []byte(strings.NewReplacer("/static/", "", base+"/qr.png", "qr.png").Replace(inbox)), 0600)
+	os.WriteFile("/private/tmp/ptag-tabs.4ml2rSE0/qr.png", []byte(call(owner, base+"/qr.png", nil, 200)), 0600)
 	call(other, base, nil, 404)
 	form.Set("leitura", read())
 	form.Del("compartilhar")

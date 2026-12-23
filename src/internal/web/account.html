@@ -163,41 +163,63 @@
     {{template "loans" .}}
   {{else if eq .Screen "detail"}}
     {{with .Tag}}
-      <h1>Seu QR Code</h1>
-      <nav class="section-links" aria-label="Nesta tag">
+      <a href="/minhas/tags">← Minhas tags</a>
+      <div class="tag-heading">
+        <small>{{template "model" .}} · #{{slice .PublicID 0 8}}</small>
+        <h1>{{or .Current.Description "Perfil em branco"}}</h1>
+        <div class="tag-options">
+          <span>{{if .Paused}}Em pausa{{else if .Revision}}Publicado · Revisão {{.Revision}}{{else}}Aguardando cadastro{{end}}</span>
+          <a href="/minhas/{{.PublicID}}/editar">{{if .Revision}}Editar perfil{{else}}Cadastrar perfil{{end}}</a>
+          {{if or (eq .Model "produto") (eq .Model "outro")}}
+            {{if .Plan.Active}}
+              <a href="/minhas/{{.PublicID}}/retiradas">{{if .LoansEnabled}}Retiradas e devoluções{{else}}Configurar retiradas{{end}}</a>
+            {{else}}
+              <a href="/minhas/assinatura">Retiradas e devoluções{{template "paid-lock"}}</a>
+            {{end}}
+          {{end}}
+        </div>
+      </div>
+      <nav class="tag-tabs" aria-label="Nesta tag">
+        <a href="#qr">QR Code</a>
         {{if .Plan.Active}}
-          <a href="#atividade">Atividade</a>
-          {{if or (eq .Model "produto") (eq .Model "outro")}}<a href="/minhas/{{.PublicID}}/retiradas">Retiradas</a>{{end}}
-          <a href="#preferencias">Proteção</a>
+          <a href="#atividade">Atividades</a>
           <a href="#mensagens">Mensagens</a>
           <a href="#historico">Histórico</a>
-        {{else}}
-          <a href="#preferencias">Proteção{{template "paid-lock"}}</a>
-          <a href="/minhas/assinatura">Mensagens{{template "paid-lock"}}</a>
-          <a href="/minhas/assinatura">Histórico{{template "paid-lock"}}</a>
         {{end}}
+        <a href="#preferencias">Proteção{{if not .Plan.Active}}{{template "paid-lock"}}{{end}}</a>
       </nav>
-      <small>{{template "model" .}} · #{{slice .PublicID 0 8}}</small>
-      <section class="panel">
-        <strong>{{or .Current.Description "Perfil em branco"}}</strong>
-        {{if .Paused}}Em pausa{{else if .Revision}}Publicado · Revisão {{.Revision}}{{else}}Publique para ativar as consultas.{{end}}
-        {{if or (eq .Model "produto") (eq .Model "outro")}}
-          {{if .Plan.Active}}
-          <a class="btn btn-outline-primary" href="/minhas/{{.PublicID}}/retiradas">{{if .LoansEnabled}}Retiradas e devoluções{{else}}Configurar retiradas{{end}}</a>
-          {{else}}
-          <a class="btn btn-outline-primary" href="/minhas/assinatura">Retiradas e devoluções{{template "paid-lock"}}</a>
-          {{end}}
-        {{end}}
+      <section id="qr" class="panel">
+        <h2>Seu QR Code</h2>
+        {{if not .Revision}}<p>Publique o perfil para ativar as consultas.</p>{{end}}
         <img class="qr" src="/minhas/{{.PublicID}}/qr.png" alt="QR Code da tag">
         <a class="btn btn-primary" download href="/minhas/{{.PublicID}}/qr.png?download=1">Baixar QR Code em PNG</a>
         <a class="btn btn-outline-primary" download href="/minhas/{{.PublicID}}/etiquetas.pdf">Baixar 12 etiquetas em PDF · A4</a>
-        <a class="btn btn-outline-primary" href="/minhas/{{.PublicID}}/editar">{{if .Revision}}Editar perfil{{else}}Cadastrar perfil{{end}}</a>
         <p class="public-link">Link público · <a href="{{$.URL}}">{{$.URL}}</a></p>
         <small>{{if .Plan.Active}}Abrir o link registra uma leitura.{{else}}No plano gratuito, as leituras não são registradas.{{end}} Para usar outro celular, o endereço precisa ser acessível nele.</small>
         <form action="/minhas/{{.PublicID}}/pausa" method="post"><button class="btn btn-outline-primary" name="pausa" value="{{if .Paused}}nao{{else}}sim{{end}}">{{if .Paused}}Reativar tag{{else}}Pausar consultas{{end}}</button></form>
       </section>
       {{if .Plan.Active}}
       {{template "activity" $}}
+      <section id="mensagens" class="panel">
+        <h2>Mensagens privadas</h2>
+        <p>Últimas 100 mensagens · Horários em UTC</p>
+        {{range .Messages}}
+          <article class="tag-message">
+            <small>Enviada em {{.SentAt.UTC.Format "02/01/2006 15:04"}} · Leitura em {{.ReadAt.UTC.Format "02/01/2006 15:04"}}</small>
+            <a href="/minhas/{{$.Tag.PublicID}}/revisoes/{{.Revision}}">Revisão {{.Revision}}</a>
+            <p class="message-body">{{.Body}}</p>
+            {{if .Latitude}}<a href="https://www.openstreetmap.org/?mlat={{.Latitude}}&amp;mlon={{.Longitude}}" rel="noreferrer" target="_blank">Ver localização compartilhada no OpenStreetMap ↗</a>{{end}}
+          </article>
+        {{else}}<p>Nenhuma mensagem recebida.</p>{{end}}
+      </section>
+      <section id="historico" class="panel">
+        <h2>Histórico de leituras</h2>
+        <p>Até {{monthlyReadings}} leituras por mês em UTC. Se houver mais, ficam visíveis as mais recentes. O histórico exibe até 100 registros no total.</p>
+        {{range .History}}
+          <div class="event">{{.At.UTC.Format "02/01/2006 15:04:05"}}
+          {{if .Revision}}<a href="/minhas/{{$.Tag.PublicID}}/revisoes/{{.Revision}}">Ver revisão {{.Revision}}</a>{{else if eq .Reason "paused"}}Em pausa{{else if eq .Reason "expired"}}Vencida{{else}}Sem publicação{{end}}</div>
+        {{else}}<p>Nenhuma leitura até agora.</p>{{end}}
+      </section>
       <form id="preferencias" class="panel" method="post" action="/minhas/{{.PublicID}}/preferencias">
         <h2>Proteção da tag</h2>
         <p>{{.Quota.Remaining}} de 12 mensagens disponíveis. A cota reinicia em {{.Quota.Renews.UTC.Format "02/01/2006"}} às 00h UTC se o plano estiver ativo.</p>
@@ -226,24 +248,6 @@
         </ul>
         <a class="btn btn-outline-primary" href="/minhas/assinatura">Conhecer o plano Proteção · {{brl monthly}} por mês{{template "paid-lock"}}</a>
       </section>
-      {{end}}
-      {{if .Plan.Active}}
-      <h2 id="mensagens">Mensagens privadas</h2>
-      <p>Últimas 100 mensagens · Horários em UTC</p>
-      {{range .Messages}}
-        <article class="panel">
-          <small>Enviada em {{.SentAt.UTC.Format "02/01/2006 15:04"}} · Leitura em {{.ReadAt.UTC.Format "02/01/2006 15:04"}}</small>
-          <a href="/minhas/{{$.Tag.PublicID}}/revisoes/{{.Revision}}">Revisão {{.Revision}}</a>
-          <p class="message-body">{{.Body}}</p>
-          {{if .Latitude}}<a href="https://www.openstreetmap.org/?mlat={{.Latitude}}&amp;mlon={{.Longitude}}" rel="noreferrer" target="_blank">Ver localização compartilhada no OpenStreetMap ↗</a>{{end}}
-        </article>
-      {{else}}<p>Nenhuma mensagem recebida.</p>{{end}}
-      <h2 id="historico" tabindex="-1">Histórico de leituras</h2>
-      <p>Até {{monthlyReadings}} leituras por mês em UTC. Se houver mais, ficam visíveis as mais recentes. O histórico exibe até 100 registros no total.</p>
-      {{range .History}}
-        <div class="event">{{.At.UTC.Format "02/01/2006 15:04:05"}}
-        {{if .Revision}}<a href="/minhas/{{$.Tag.PublicID}}/revisoes/{{.Revision}}">Ver revisão {{.Revision}}</a>{{else if eq .Reason "paused"}}Em pausa{{else if eq .Reason "expired"}}Vencida{{else}}Sem publicação{{end}}</div>
-      {{else}}<p>Nenhuma leitura até agora.</p>{{end}}
       {{end}}
     {{end}}
   {{else if eq .Screen "snapshot"}}

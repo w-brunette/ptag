@@ -7,12 +7,13 @@
   <meta name="robots" content="noindex,nofollow">
   {{$private := or .Admin (eq .Account.Screen "dashboard" "list" "inventory" "subscription" "loans" "detail" "snapshot")}}
   <title>PTAG · {{if .Admin}}Administração{{else if eq .Account.Screen "subscription"}}Meu plano{{else if $private}}Área do cliente{{else}}Identificação digital{{end}}</title>
-  <link rel="stylesheet" href="/static/app.css?v=dashboard1">
+  <link rel="stylesheet" href="/static/app.css?v=tabs1">
   <script src="/static/loading.js" defer></script>
   {{if eq .Account.Screen "login"}}<script src="/static/login.js" defer></script>{{end}}
   {{if .Profile.ReadingID}}<script src="/static/contact.js" defer></script>{{end}}
   {{if eq .Account.Screen "subscription"}}<script src="/static/pix.js" defer></script>{{end}}
   {{if eq .Account.Screen "list" "inventory"}}<script src="/static/inventory.js?v=dashboard1" defer></script>{{end}}
+  {{if and (eq .Account.Screen "detail") (not .Editor)}}<script src="/static/tag-tabs.js" defer></script>{{end}}
   {{if .Editor}}<script src="/static/editor.js" defer></script>{{end}}
   {{if .Home}}<script src="/static/htmx.min.js" defer></script>{{end}}
 </head>

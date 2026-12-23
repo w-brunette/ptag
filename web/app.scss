@@ -352,9 +352,34 @@ form[aria-busy="true"] button { cursor:progress; opacity:.7; }
 }
 
 .paid-lock { width:1em; height:1em; margin-left:.28em; vertical-align:-.1em; }
-.section-links:has(.paid-lock) {
-  justify-content:space-around;
-  a { padding-inline:.3rem; white-space:nowrap; }
+.tag-editor > .tag-heading {
+  margin:1.2rem 0;
+  h1 { margin:.2rem 0 .5rem; line-height:1.2; font-size:clamp(1.5rem,5vw,2rem); }
+  .tag-options { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem 1rem; font-size:.92rem; }
+  .tag-options span { color:#48635d; }
+  .tag-options a { font-weight:600; }
+}
+.tag-tabs {
+  display:flex; flex-wrap:wrap; gap:.3rem; margin:1.25rem 0 .85rem;
+  padding:.3rem; background:#eaf0ed; border-radius:1rem;
+  a {
+    display:flex; justify-content:center; align-items:center; flex:1 0 auto;
+    color:#37554e; font-weight:600; font-size:.92rem;
+    min-height:2.75rem; padding:.45rem .65rem; text-decoration:none; border-radius:.75rem;
+    &:hover { background:white; }
+    &[aria-selected="true"] { background:$primary; color:white; }
+  }
+  @media(max-width:540px) {
+    a { flex-basis:30%; font-size:.85rem; padding-inline:.25rem; }
+  }
+  ~ .panel { margin-top:0; scroll-margin-top:14rem; }
+  ~ .panel > p:last-child { margin-bottom:0; }
+  ~ .panel .activity-grid > div { background:#f5f9f7; border:0; }
+}
+.tag-message {
+  border:0; border-radius:0; border-top:1px solid #d9e2dd; padding:1rem 0;
+  small { display:block; margin-bottom:.35rem; }
+  p { margin:.5rem 0; }
 }
 
 // Comparação de planos da conta

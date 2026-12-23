@@ -2,8 +2,8 @@
   {{$single := eq .Screen "detail"}}
   {{$loans := or (not $single) (eq .Tag.Model "produto") (eq .Tag.Model "outro")}}
   {{with .Activity}}
-  <section class="activity" id="atividade" aria-labelledby="activity-title">
-    <h2 id="activity-title">Atividade {{if $single}}da tag{{else}}das tags{{end}}</h2>
+  <section class="activity{{if $single}} panel{{end}}" id="atividade" aria-labelledby="activity-title">
+    <h2 id="activity-title">{{if $single}}Atividades da tag{{else}}Atividade das tags{{end}}</h2>
     <small>Últimos 30 dias · Horário de Brasília · Até {{monthlyReadings}} leituras por tag por mês (UTC)</small>
     <div class="activity-grid">
       <div>
