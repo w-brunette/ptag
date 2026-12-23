@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
-	"os"
 	"regexp"
 	"strings"
 	"testing"
@@ -126,8 +125,6 @@ func TestPersonalPostgres(t *testing.T) {
 	if !strings.Contains(inbox, "recado secreto &lt;script&gt;") || !strings.Contains(inbox, "-23.50000") {
 		t.Fatal(inbox)
 	}
-	os.WriteFile("/private/tmp/ptag-tabs.4ml2rSE0/index.html", []byte(strings.NewReplacer("/static/", "", base+"/qr.png", "qr.png").Replace(inbox)), 0600)
-	os.WriteFile("/private/tmp/ptag-tabs.4ml2rSE0/qr.png", []byte(call(owner, base+"/qr.png", nil, 200)), 0600)
 	call(other, base, nil, 404)
 	form.Set("leitura", read())
 	form.Del("compartilhar")
