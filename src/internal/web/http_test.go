@@ -232,3 +232,27 @@ func TestDraftPage(t *testing.T) {
 		}
 	}
 }
+
+func TestRetentionPolicy(t *testing.T) {
+	e := echo.New()
+	Register(e, tags.Service{})
+	w := httptest.NewRecorder()
+	e.ServeHTTP(w, httptest.NewRequest("GET", "/politica-de-retencao", nil))
+	if w.Code != 200 {
+		t.Fatal(w.Code)
+	}
+	for _, want := range []string{"7 dias após o vencimento", "7 dias após o cancelamento", "exclui permanentemente", "plano gratuito", "teste grátis"} {
+		if !strings.Contains(w.Body.String(), want) {
+			t.Errorf("política sem %q", want)
+		}
+	}
+	for _, screen := range []string{"dashboard", "subscription", ""} {
+		var out strings.Builder
+		if err := page.ExecuteTemplate(&out, "page.html", view{Account: accountView{Screen: screen}, Home: screen == "", Step: 1}); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out.String(), `href="/politica-de-retencao"`) {
+			t.Errorf("link ausente em %q", screen)
+		}
+	}
+}

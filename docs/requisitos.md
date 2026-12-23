@@ -156,7 +156,7 @@ As propostas desta seção ainda dependem de aprovação. As três primeiras dec
 
 ### 3. Por quanto tempo preservar o histórico?
 
-Limitar o armazenamento a 12 meses impediria consultar ocorrências mais antigas. A proposta é manter revisões, imagens, leituras e mensagens enquanto a tag existir, inclusive durante a suspensão por falta de pagamento. O prazo de 12 meses pode ser um filtro da tela. Antes do lançamento, definir o procedimento de exclusão definitiva e o prazo de remoção dos dados após o encerramento.
+A [política de retenção](../src/internal/web/retention.html) fica disponível sem login em `/politica-de-retencao`. Para assinaturas pagas sem renovação, o cancelamento da conta está previsto para 7 dias corridos após o vencimento. A exclusão permanente está prevista para 7 dias após o cancelamento, ressalvados os registros cuja conservação seja obrigatória. A regra não se aplica ao uso exclusivamente gratuito nem ao teste encerrado sem contratação. O cancelamento e a exclusão ainda não são automatizados.
 
 ## Para uma próxima versão
 

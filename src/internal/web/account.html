@@ -1,6 +1,8 @@
 {{define "account"}}
 <section class="tag-editor{{if eq .Screen "dashboard" "list" "inventory"}} inventory{{else if eq .Screen "subscription"}} subscription{{end}}">
-{{if eq .Screen "request"}}
+{{if eq .Screen "retention"}}
+  {{template "retention" .}}
+{{else if eq .Screen "request"}}
   <section class="panel">
     <small>Área do cliente</small>
     <h1>Entrar ou criar conta</h1>
@@ -80,6 +82,7 @@
         <a class="btn btn-primary" href="/minhas/tags">Criar minha primeira tag</a>
       </section>
     {{end}}
+    <a href="/politica-de-retencao">Política de retenção de dados</a>
   {{else if eq .Screen "list" "inventory"}}
     {{if eq .Screen "list"}}
       <small>Área do cliente</small>
@@ -233,7 +236,7 @@
       {{else if .Plan.Until}}
       <section id="preferencias" class="panel">
         <h2>Proteção da tag suspensa</h2>
-        <p>Seu plano venceu. O controle de retiradas e devoluções, o histórico de leituras, o modo perdido, os alertas e as mensagens privadas com localização ficam indisponíveis até a renovação.</p>
+        <p>Seu plano venceu. O controle de retiradas e devoluções, o histórico de leituras, o modo perdido, os alertas e as mensagens privadas com localização ficam indisponíveis. <a href="/politica-de-retencao">Consulte os prazos de retenção de dados</a>.</p>
         <a class="btn btn-primary" href="/minhas/assinatura#renovar">Renovar plano{{template "paid-lock"}}</a>
       </section>
       {{else}}

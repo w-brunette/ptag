@@ -79,7 +79,12 @@
     <p>Ativação manual após conferência do Pix, com confirmação por e-mail. Sem renovação automática.</p>
   </section>
   {{end}}
-  {{if .Plan.Active}}<p>Ao vencer, seus QR Codes continuam funcionando e você pode editar as informações. O acesso às retiradas e devoluções, ao histórico de leituras, às mensagens e às localizações fica suspenso até a renovação.</p>{{end}}
+  <section class="panel">
+    <h2>O que acontece se eu não renovar?</h2>
+    <p>A política prevê o cancelamento da conta após 7 dias sem pagamento a partir do vencimento e a exclusão permanente dos dados 7 dias depois do cancelamento.</p>
+    <p>Esses prazos não se aplicam a quem usa apenas o plano gratuito ou encerra o teste sem assinar.</p>
+    <a href="/politica-de-retencao">Ler a política de retenção de dados</a>
+  </section>
   {{if .Plan.Active}}<a href="/minhas/tags">Voltar às minhas tags</a>{{end}}
 {{end}}
 

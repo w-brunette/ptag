@@ -105,6 +105,9 @@ func Register(e *echo.Echo, service tags.Service) {
 		}
 		return render(c, 200, name, data)
 	})
+	e.GET("/politica-de-retencao", func(c echo.Context) error {
+		return account(c, accountView{Screen: "retention"})
+	})
 	e.GET("/cadastro", func(c echo.Context) error {
 		c.Response().Header().Set("Cache-Control", "no-store")
 		return render(c, http.StatusOK, "page.html", view{Editor: true, Model: c.QueryParam("modelo")})
