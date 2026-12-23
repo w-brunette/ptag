@@ -15,6 +15,7 @@ import (
 )
 
 type adminPage struct {
+	Trials                                                []admin.TrialRequest
 	Screen, Search, Filter, Month, Today, Notice, Problem string
 	Previous, Next                                        string
 	Page                                                  int
@@ -74,6 +75,21 @@ func (d Digital) registerAdmin(g *echo.Group) {
 		}
 		return render(c, 200, "page.html", view{Admin: &adminPage{Screen: "overview", Metrics: m, Orders: orders}})
 	})
+	g.GET("/testes", adminList(store, "testes"))
+	g.POST("/clientes/:id/teste", func(c echo.Context) error {
+		id := c.Param("id")
+		if !tags.ValidID(id) {
+			return echo.ErrNotFound
+		}
+		err := store.ApproveTrial(c.Request().Context(), owner(c), id)
+		if errors.Is(err, admin.ErrConflict) {
+			return renderAdminError(c, 409, "Não há pedido de teste pendente para esta conta. Confira a vigência do plano.")
+		}
+		if err != nil {
+			return err
+		}
+		return c.Redirect(303, "/admin/testes?feito=aprovado")
+	})
 	g.GET("/assinaturas", adminList(store, "assinaturas"))
 	g.POST("/clientes/:id/pix", adminCustomer(store))
 	g.GET("/pagamentos", adminList(store, "pagamentos"))
@@ -111,7 +127,11 @@ func adminList(store admin.Store, screen string) echo.HandlerFunc {
 			p.Page = n
 		}
 		params := url.Values{}
-		if screen == "assinaturas" {
+		if screen == "testes" {
+			if c.QueryParam("feito") == "aprovado" {
+				p.Notice = "Teste de 7 dias liberado. A confirmação será enviada por e-mail."
+			}
+		} else if screen == "assinaturas" {
 			p.Filter = c.QueryParam("status")
 			if p.Filter != "" {
 				params.Set("status", p.Filter)
@@ -138,7 +158,13 @@ func adminList(store admin.Store, screen string) echo.HandlerFunc {
 		month := p.Month + "-01"
 		offset := (p.Page - 1) * admin.PageSize
 		more := false
-		if screen == "assinaturas" {
+		if screen == "testes" {
+			p.Trials, err = store.PendingTrials(ctx, offset)
+			if len(p.Trials) > admin.PageSize {
+				more = true
+				p.Trials = p.Trials[:admin.PageSize]
+			}
+		} else if screen == "assinaturas" {
 			p.Orders, err = store.Pending(ctx, p.Filter, admin.PageSize+1, offset)
 			if len(p.Orders) > admin.PageSize {
 				more = true

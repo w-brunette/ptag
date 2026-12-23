@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	qrcode "github.com/skip2/go-qrcode"
@@ -32,6 +33,8 @@ type Digital struct {
 	Local      bool
 }
 type accountView struct {
+	TrialAvailable, TrialPending                 bool
+	TrialUntil                                   *time.Time
 	Activity                                     tags.Activity
 	DisplayName                                  string
 	Inventory                                    inventory
@@ -138,6 +141,7 @@ func (d Digital) Register(e *echo.Echo) {
 				return err
 			}
 			c.Set("owner", customer.ID)
+			customer.TrialAvailable = customer.TrialAvailable && d.AdminEmail != ""
 			c.Set("customer", customer)
 			err = next(c)
 			if errors.Is(err, tags.ErrUnavailable) {
@@ -149,6 +153,13 @@ func (d Digital) Register(e *echo.Echo) {
 	private := g.Group("/minhas", authenticated)
 	if d.AdminEmail != "" {
 		d.registerAdmin(g.Group("/admin", authenticated, d.requireAdmin))
+		private.POST("/teste", func(c echo.Context) error {
+			err := (admin.Store{DB: d.Access.DB}).RequestTrial(c.Request().Context(), owner(c))
+			if err != nil && !errors.Is(err, admin.ErrConflict) {
+				return err
+			}
+			return c.Redirect(303, "/minhas/assinatura")
+		})
 	}
 	private.POST("/nome", func(c echo.Context) error {
 		err := d.Access.SetInitialName(c.Request().Context(), owner(c), c.FormValue("nome"))

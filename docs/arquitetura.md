@@ -59,4 +59,6 @@ HTML renderizado por Go e Bootstrap 5 compilado com Sass. Apenas os estilos bás
 
 As rotas de `/admin` usam a sessão da conta e comparam o e-mail do titular no banco com `ADMIN_EMAIL` em cada requisição. A configuração vazia mantém o painel desativado. A migração 4 adiciona lançamentos em centavos, registro de alterações de vigência e fila de avisos. O painel não expõe coordenadas, mensagens, dados de retirada ou campos privados das revisões.
 
+A migração `000007_trials` registra o pedido de teste gratuito na conta. O titular sem Proteção ativo pode solicitar um teste em `/minhas` ou `/minhas/assinatura`. Em `/admin/testes`, a aprovação libera 168 horas a partir da confirmação, registra o operador em `plan_changes` e agenda o aviso por e-mail na mesma transação. A conta conserva a data final do teste para impedir uma segunda liberação. A faixa vermelha aparece enquanto essa data coincide com a vigência ativa. O teste não gera lançamento financeiro.
+
 O pacote `internal/admin` grava a alteração de plano, a identificação do operador e os avisos opcionais na mesma transação. Lançamentos de pagamentos e alterações de plano são independentes. Uma referência só pode existir uma vez entre pagamentos ativos. O comando `src/cmd/plano` atua diretamente na vigência, sem produzir registros do painel nem avisos.

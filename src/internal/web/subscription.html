@@ -2,6 +2,7 @@
   <small>Área do cliente</small>
   <h1>Meu plano</h1>
   <p>O plano escolhido vale para todas as tags da sua conta.</p>
+  {{template "trial-offer" .}}
   <div class="plan-comparison">
     <article class="plan-card{{if not .Plan.Active}} current-plan{{end}}">
       <header>
@@ -34,7 +35,7 @@
       {{else}}
         {{with .Plan.Until}}<p>Plano Proteção vencido em {{localTime .}} (Brasília).</p>{{end}}
       {{end}}
-      <a class="btn btn-primary" href="#renovar">{{if .Checkout.Order.Txid}}Ver pedido Pix{{else if .Plan.Until}}Renovar plano{{else}}Assinar Proteção{{end}}</a>
+      <a class="btn btn-primary" href="#renovar">{{if .Checkout.Order.Txid}}Ver pedido Pix{{else if .TrialUntil}}Assinar Proteção{{else if .Plan.Until}}Renovar plano{{else}}Assinar Proteção{{end}}</a>
     </article>
   </div>
   {{with .Checkout}}
@@ -71,7 +72,7 @@
       <form method="post" action="/minhas/assinatura">
         <label class="period"><input type="radio" name="periodo" value="mensal" checked> Mensal · {{brl monthly}}</label>
         <label class="period"><input type="radio" name="periodo" value="anual"> Anual · {{brl annual}} <small>Economize {{brl savings}} por ano</small></label>
-        <button class="btn btn-primary" name="acao" value="assinar"{{if not .Enabled}} disabled aria-describedby="pix-unavailable"{{end}}>{{if $.Plan.Until}}Renovar com Pix{{else}}Gerar QR Code Pix{{end}}</button>
+        <button class="btn btn-primary" name="acao" value="assinar"{{if not .Enabled}} disabled aria-describedby="pix-unavailable"{{end}}>{{if and $.Plan.Until (not $.TrialUntil)}}Renovar com Pix{{else}}Gerar QR Code Pix{{end}}</button>
         {{if not .Enabled}}<p id="pix-unavailable" role="status" class="notice">Pagamento via Pix indisponível. A PTAG ainda não habilitou o recebimento. Seu plano atual continua disponível.</p>{{end}}
       </form>
     {{end}}
@@ -82,12 +83,29 @@
   {{if .Plan.Active}}<a href="/minhas">Voltar às minhas tags</a>{{end}}
 {{end}}
 
+{{define "trial-offer"}}
+  {{if .TrialPending}}
+    <section class="validity ending" role="status">
+      <div><strong>Teste solicitado · aguardando aprovação</strong>
+        <p>Você receberá um e-mail quando a equipe liberar os 7 dias grátis. Nenhum pagamento é necessário.</p>
+      </div>
+    </section>
+  {{else if .TrialAvailable}}
+    <section class="validity">
+      <div><strong>Experimente o plano Proteção por 7 dias grátis</strong>
+        <p>O teste começa após a aprovação da equipe. Uma vez por conta, sem cobrança automática.</p>
+      </div>
+      <form method="post" action="/minhas/teste"><button class="btn btn-primary">Solicitar teste grátis</button></form>
+    </section>
+  {{end}}
+{{end}}
+
 {{define "plan-validity"}}
   {{if .Plan.Until}}
     <section class="validity{{if not .Plan.Active}} expired{{else if le .Plan.DaysLeft 7}} ending{{end}}" aria-label="Vigência do plano">
       <div>
         {{if .Plan.Active}}
-          <strong>{{if eq .Screen "list"}}Plano Proteção · {{end}}{{if eq .Plan.DaysLeft 0}}Vence hoje{{else if eq .Plan.DaysLeft 1}}Vence amanhã{{else}}Faltam {{.Plan.DaysLeft}} dias{{end}}</strong>
+          <strong>{{if .TrialUntil}}Teste grátis · {{else if eq .Screen "list"}}Plano Proteção · {{end}}{{if eq .Plan.DaysLeft 0}}Vence hoje{{else if eq .Plan.DaysLeft 1}}Vence amanhã{{else}}Faltam {{.Plan.DaysLeft}} dias{{end}}</strong>
           <p>{{with .Plan.StartedAt}}Ativo desde {{localDate .}} · {{end}}Válido até {{localTime .Plan.Until}} (Brasília)</p>
         {{else}}
           <strong>Plano Proteção vencido</strong>
@@ -95,7 +113,7 @@
         {{end}}
       </div>
       {{if and (eq .Screen "list") (not .Checkout.Order.Txid)}}
-        <a class="btn btn-primary" href="/minhas/assinatura#renovar">Renovar plano{{if not .Plan.Active}}{{template "paid-lock"}}{{end}}</a>
+        <a class="btn btn-primary" href="/minhas/assinatura#renovar">{{if .TrialUntil}}Assinar Proteção{{else}}Renovar plano{{end}}{{if not .Plan.Active}}{{template "paid-lock"}}{{end}}</a>
       {{end}}
     </section>
   {{end}}

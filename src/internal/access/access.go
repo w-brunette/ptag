@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net/mail"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -130,13 +131,19 @@ func (s Service) Confirm(ctx context.Context, code, name string) (session, publi
 }
 
 type Customer struct {
-	ID, DisplayName  string
-	ProtectionActive bool
+	ID, DisplayName              string
+	ProtectionActive             bool
+	TrialAvailable, TrialPending bool
+	TrialUntil                   *time.Time
 }
 
 func (s Service) Current(ctx context.Context, session string) (Customer, error) {
 	var customer Customer
-	err := s.DB.WithContext(ctx).Raw(`SELECT c.id,c.display_name,coalesce(c.personal_until>now(),false) AS protection_active FROM customer_sessions s JOIN customers c ON c.id=s.customer_id WHERE s.digest=? AND s.expires_at>now()`, digest(session)).Scan(&customer).Error
+	err := s.DB.WithContext(ctx).Raw(`SELECT c.id,c.display_name,coalesce(c.personal_until>now(),false) AS protection_active,
+ c.trial_requested_at IS NULL AND (c.personal_until IS NULL OR c.personal_until<=now()) AS trial_available,
+ c.trial_requested_at IS NOT NULL AND c.trial_until IS NULL AND (c.personal_until IS NULL OR c.personal_until<=now()) AS trial_pending,
+ CASE WHEN c.personal_until>now() AND c.personal_until=c.trial_until THEN c.trial_until END AS trial_until
+ FROM customer_sessions s JOIN customers c ON c.id=s.customer_id WHERE s.digest=? AND s.expires_at>now()`, digest(session)).Scan(&customer).Error
 	if err == nil && customer.ID == "" {
 		err = ErrInvalid
 	}

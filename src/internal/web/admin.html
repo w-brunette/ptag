@@ -49,6 +49,11 @@
       {{else}}<p>Nenhum aviso de pagamento pendente.</p>{{end}}
     </section>
     <div class="admin-panel follow-up">
+      <a href="/admin/testes">
+        <span class="counter">{{.Metrics.PendingTrials}}</span>
+        <span><strong>Pedidos de teste grátis</strong>Aguardando liberação de 7 dias do plano Proteção</span>
+        <span aria-hidden="true">→</span>
+      </a>
       <a href="/admin/clientes?plano=vencendo">
         <span class="counter">{{.Metrics.Expiring}}</span>
         <span><strong>Assinaturas a vencer</strong>Clientes com vencimento nos próximos 7 dias</span>
@@ -97,6 +102,21 @@
       {{else}}<p>Nenhum cliente encontrado.</p>{{end}}
       {{template "admin-pager" .}}
     </section>
+  {{else if eq .Screen "testes"}}
+    <small>Administração</small><h1>Testes grátis</h1>
+    <p>A aprovação libera o plano Proteção por 7 dias a partir de agora. O cliente receberá um e-mail de confirmação. Não há cobrança.</p>
+    <section class="admin-panel">
+      {{range .Trials}}
+        <div class="admin-line">
+          <div><a href="/admin/clientes/{{.ID}}">{{.Email}}</a>
+            <small>Solicitado em {{localTime .RequestedAt}} (Brasília)</small></div>
+          <form method="post" action="/admin/clientes/{{.ID}}/teste">
+            <button class="btn btn-primary" aria-label="Liberar 7 dias para {{.Email}}">Liberar 7 dias</button>
+          </form>
+        </div>
+      {{else}}<p>Nenhum pedido de teste pendente.</p>{{end}}
+      {{template "admin-pager" .}}
+    </section>
   {{else if eq .Screen "assinaturas"}}
     <small>Administração</small><h1>Pedidos Pix</h1>
     <p>Confira o valor e o identificador do pedido no extrato antes de ativar o plano. O aviso do cliente não comprova o pagamento.</p>
@@ -142,7 +162,7 @@
     <div class="admin-pair">
       <section class="admin-panel">
         <h2>Assinatura</h2>
-        <p>{{template "admin-plan" .Customer}} {{with .Until}} · Vencimento em {{.UTC.Format "02/01/2006"}} às 00h UTC{{end}}</p>
+        <p>{{template "admin-plan" .Customer}} {{with .Until}} · Vencimento em {{.UTC.Format "02/01/2006 às 15:04"}} UTC{{end}}</p>
         <form method="post" action="/admin/clientes/{{.ID}}/plano">
           <input type="hidden" name="anterior" value="{{.Version}}">
           <label>Novo vencimento (UTC)<input type="date" name="ate" required></label>
@@ -187,7 +207,7 @@
       <h2>Histórico da assinatura</h2>
       {{range .Changes}}
         <div class="admin-line">
-          <div><strong>{{with .NewUntil}}Proteção até {{.UTC.Format "02/01/2006"}} UTC{{else}}Retorno ao gratuito{{end}}</strong>
+          <div><strong>{{if .IsTrial}}Teste grátis · {{end}}{{with .NewUntil}}Proteção até {{.UTC.Format "02/01/2006 às 15:04"}} UTC{{else}}Retorno ao gratuito{{end}}</strong>
           {{with .PreviousUntil}}Vencimento anterior em {{.UTC.Format "02/01/2006"}} UTC{{end}}</div>
           <small>{{.Admin}} · {{loanTime .ChangedAt}} (Brasília)</small>
         </div>
@@ -199,7 +219,8 @@
 {{end}}
 
 {{define "admin-plan"}}
-  {{if .Expiring}}<span class="plan-badge soon">Proteção · vencendo</span>
+  {{if .Trial}}<span class="plan-badge soon">Proteção · em teste</span>
+  {{else if .Expiring}}<span class="plan-badge soon">Proteção · vencendo</span>
   {{else if .Active}}<span class="plan-badge active">Proteção</span>
   {{else if .Until}}<span class="plan-badge">Gratuito · Proteção vencida</span>
   {{else}}<span class="plan-badge">Gratuito</span>{{end}}

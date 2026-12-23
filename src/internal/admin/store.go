@@ -23,6 +23,7 @@ var (
 type Store struct{ DB *gorm.DB }
 
 type Metrics struct {
+	PendingTrials                                                     int64
 	OpenPix, ReportedPix, ReportedAmount, ConfirmedPix, PixRevenue    int64
 	Customers, Free, Personal, Expiring, Payers, Tags, Reads, Revenue int64
 }
@@ -30,10 +31,10 @@ type Metrics struct {
 func (m Metrics) AwaitingPix() int64 { return m.OpenPix - m.ReportedPix }
 
 type Customer struct {
-	ID, Email        string
-	Until            *time.Time
-	Active, Expiring bool
-	Tags             int
+	ID, Email               string
+	Until                   *time.Time
+	Active, Expiring, Trial bool
+	Tags                    int
 }
 type Tag struct {
 	PublicID, Model, Description string
@@ -47,6 +48,7 @@ type Payment struct {
 	VoidedAt                                              *time.Time
 }
 type Change struct {
+	IsTrial                 bool
 	Admin                   string
 	ChangedAt               time.Time
 	PreviousUntil, NewUntil *time.Time
@@ -60,6 +62,7 @@ type Details struct {
 
 const customerFields = `c.id,c.email,c.personal_until AS until,
  coalesce(c.personal_until>now(),false) AS active,
+ coalesce(c.personal_until>now() AND c.trial_until=c.personal_until,false) AS trial,
  coalesce(c.personal_until>now() AND c.personal_until<=now()+interval '7 days',false) AS expiring,
  (SELECT count(*) FROM tags t WHERE t.customer_id=c.id) AS tags`
 
@@ -68,6 +71,7 @@ func (s Store) Overview(ctx context.Context, month string) (Metrics, error) {
 	err := s.DB.WithContext(ctx).Raw(`SELECT count(customers.id) AS customers,
  count(*) FILTER (WHERE personal_until>now()) AS personal,
  count(*) FILTER (WHERE personal_until>now() AND personal_until<=now()+interval '7 days') AS expiring,
+ (SELECT count(*) FROM customers WHERE `+pendingTrial+`) AS pending_trials,
  (SELECT count(*) FROM tags) AS tags,(SELECT count(*) FROM tag_readings) AS reads,
  (SELECT count(*) FROM subscription_orders WHERE `+openOrder+`) AS open_pix,
  (SELECT count(*) FROM subscription_orders WHERE `+openOrder+` AND reported_at IS NOT NULL) AS reported_pix,
@@ -131,7 +135,7 @@ func (s Store) Details(ctx context.Context, id string) (Details, error) {
 	if err := db.Raw(paymentFields+" WHERE p.customer_id=? ORDER BY p.paid_on DESC,p.id DESC LIMIT 25", id).Scan(&d.Payments).Error; err != nil {
 		return d, err
 	}
-	err := db.Raw(`SELECT c.email AS admin,h.changed_at,h.previous_until,h.new_until FROM plan_changes h
+	err := db.Raw(`SELECT c.email AS admin,h.is_trial,h.changed_at,h.previous_until,h.new_until FROM plan_changes h
  JOIN customers c ON c.id=h.admin_id WHERE h.customer_id=? ORDER BY h.id DESC LIMIT 25`, id).Scan(&d.Changes).Error
 	return d, err
 }
@@ -156,7 +160,7 @@ func (s Store) SetPlan(ctx context.Context, actor, id, previous, date string, no
 		if previous != c.Version() || date == previous || until == nil && (c.Until == nil || !c.Until.After(time.Now())) {
 			return ErrConflict
 		}
-		if err := tx.Exec("UPDATE customers SET personal_until=? WHERE id=?", until, id).Error; err != nil {
+		if err := tx.Exec("UPDATE customers SET personal_until=?,trial_requested_at=CASE WHEN trial_until IS NOT NULL THEN trial_requested_at END WHERE id=?", until, id).Error; err != nil {
 			return err
 		}
 		var change int64

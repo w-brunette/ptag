@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   {{$private := or .Admin (eq .Account.Screen "list" "inventory" "subscription" "loans" "detail" "snapshot")}}
   <title>PTAG · {{if .Admin}}Administração{{else if eq .Account.Screen "subscription"}}Meu plano{{else if $private}}Área do cliente{{else}}Identificação digital{{end}}</title>
-  <link rel="stylesheet" href="/static/app.css?v=metrics1">
+  <link rel="stylesheet" href="/static/app.css?v=trial1">
   <script src="/static/loading.js" defer></script>
   {{if eq .Account.Screen "login"}}<script src="/static/login.js" defer></script>{{end}}
   {{if .Profile.ReadingID}}<script src="/static/contact.js" defer></script>{{end}}
@@ -19,6 +19,12 @@
 <body>
 <div id="action-status" role="status" aria-live="polite" aria-atomic="true"></div>
 <header>
+  {{if not .Admin}}{{with .Account.TrialUntil}}
+    <div class="trial-banner" role="status">
+      <strong>Plano Proteção em período de teste</strong> · Grátis até {{localTime .}} (Brasília).
+      <a href="/minhas/assinatura">Ver plano</a>
+    </div>
+  {{end}}{{end}}
   {{if and .SignedIn (not .ProtectionActive) (not .Admin) (ne .Account.Screen "subscription")}}
     <a class="plan-link" href="/minhas/assinatura">Plano gratuito – <span>Conhecer o plano Proteção</span>{{template "paid-lock"}}</a>
   {{end}}

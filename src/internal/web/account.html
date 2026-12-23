@@ -56,6 +56,7 @@
           <button class="btn btn-primary">Salvar nome</button>
         </form>
       {{end}}
+      {{template "trial-offer" .}}
       {{template "plan-validity" .}}
       {{if .Checkout.Order.Txid}}
         <section class="validity ending" aria-label="Pedido Pix">

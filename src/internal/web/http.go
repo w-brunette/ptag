@@ -66,6 +66,9 @@ type view struct {
 func render(c echo.Context, code int, name string, data view) error {
 	if customer, ok := c.Get("customer").(access.Customer); ok {
 		data.Account.DisplayName = customer.DisplayName
+		data.Account.TrialAvailable = customer.TrialAvailable
+		data.Account.TrialPending = customer.TrialPending
+		data.Account.TrialUntil = customer.TrialUntil
 		data.ProtectionActive = customer.ProtectionActive
 		data.SignedIn = true
 	}

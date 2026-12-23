@@ -164,6 +164,92 @@ func TestAdminPostgres(t *testing.T) {
 	if sent != 3 || !strings.Contains(get(path), "Retorno ao gratuito") {
 		t.Fatal("cancelamento incorreto")
 	}
+	t.Run("TesteGratis", func(t *testing.T) {
+		if err := db.SavePoint("before_trial").Error; err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if err := db.RollbackTo("before_trial").Error; err != nil {
+				t.Error(err)
+			}
+		})
+		const ask = "/minhas/teste"
+		const queue = "/admin/testes"
+		approve := path + "/teste"
+		post := url.Values{}
+		request("", ask, post, 303)
+		request(session, queue, nil, 403)
+		request(operatorSession, approve, post, 409)
+		offer := request(session, "/minhas", nil, 200)
+		if !strings.Contains(offer, "Solicitar teste grátis") {
+			t.Fatal("oferta ausente")
+		}
+		request(session, ask, post, 303)
+		request(session, ask, post, 303)
+		pending := request(session, "/minhas/assinatura", nil, 200)
+		if !strings.Contains(pending, "aguardando aprovação") || strings.Contains(pending, "Solicitar teste grátis") || strings.Contains(pending, "trial-banner") {
+			t.Fatal("estado pendente incorreto")
+		}
+		list := get(queue)
+		if strings.Count(list, approve) != 1 || !strings.Contains(list, customer) || !strings.Contains(get("/admin"), "Pedidos de teste grátis") {
+			t.Fatal("fila incorreta")
+		}
+		request(session, approve, post, 403)
+		if p, err := tags.New(db).Manager.Plan(ctx, id); err != nil || p.Active {
+			t.Fatal("acesso antes da aprovação", err)
+		}
+		request(operatorSession, approve, post, 303)
+		request(operatorSession, approve, post, 409)
+		p, err := tags.New(db).Manager.Plan(ctx, id)
+		if err != nil || !p.Active || p.Until == nil || p.StartedAt == nil || p.Until.Sub(*p.StartedAt) != 168*time.Hour {
+			t.Fatal("vigência incorreta", p, err)
+		}
+		active := request(session, "/minhas", nil, 200)
+		if !strings.Contains(active, "trial-banner") || !strings.Contains(request(session, "/minhas/assinatura", nil, 200), "trial-banner") || strings.Contains(get(queue), approve) || !strings.Contains(get(path), "Proteção · em teste") {
+			t.Fatal("estado após aprovação")
+		}
+		trialAlerts := access.Alerts{DB: db, Origin: origin, Send: func(_ context.Context, to, subject, body string) error {
+			if to != customer || !strings.Contains(subject, "teste gratuito") || !strings.Contains(body, p.Until.UTC().Format("02/01/2006 às 15:04")) {
+				t.Fatal("confirmação incorreta")
+			}
+			return nil
+		}}
+		if ok, err := trialAlerts.NextPlanNotice(ctx); err != nil || !ok {
+			t.Fatal("e-mail do teste", err)
+		}
+		if !strings.Contains(get("/admin/pagamentos"), "R$ 0,00 recebidos") {
+			t.Fatal("teste gerou receita")
+		}
+		store := admin.Store{DB: db}
+		if err := store.Subscribe(ctx, id, "mensal"); err != nil {
+			t.Fatal(err)
+		}
+		order, err := store.Order(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request(operatorSession, path+"/pix", url.Values{"pedido": {order.Txid}, "referencia": {"TESTE-PIX"}, "data": {today}}, 303)
+		paid, err := tags.New(db).Manager.Plan(ctx, id)
+		if err != nil || !paid.Active || !paid.Until.After(*p.Until) || strings.Contains(request(session, "/minhas", nil, 200), "trial-banner") {
+			t.Fatal("conversão do teste em assinatura", err)
+		}
+		expiredSession := login("teste-vencido@example.org")
+		expiredID, err := auth.Owner(ctx, expiredSession)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request(expiredSession, ask, post, 303)
+		expiredPath := "/admin/clientes/" + expiredID + "/teste"
+		request(operatorSession, expiredPath, post, 303)
+		if err := db.Exec("UPDATE customers SET trial_until=now(), personal_until=now() WHERE id=?", expiredID).Error; err != nil {
+			t.Fatal(err)
+		}
+		request(expiredSession, ask, post, 303)
+		request(operatorSession, expiredPath, post, 409)
+		if html := request(expiredSession, "/minhas", nil, 200); strings.Contains(html, "trial-banner") || strings.Contains(html, "Solicitar teste grátis") || !strings.Contains(html, "Plano Proteção vencido") {
+			t.Fatal("teste vencido")
+		}
+	})
 	t.Run("AssinaturaPix", func(t *testing.T) {
 		const checkout = "/minhas/assinatura"
 		create := url.Values{"acao": {"assinar"}, "periodo": {"mensal"}, "valor": {"0,01"}}
@@ -231,7 +317,7 @@ func TestAdminPostgres(t *testing.T) {
 		confirm := url.Values{"pedido": {order.Txid}, "referencia": {"PIX-01"}, "data": {today}}
 		request(session, path+"/pix", confirm, 403)
 		request(operatorSession, path+"/pix", confirm, 303)
-		if strings.Contains(request(session, "/minhas", nil, 200), "Ver pedido Pix") {
+		if html := request(session, "/minhas", nil, 200); strings.Contains(html, "Ver pedido Pix") || strings.Contains(html, "trial-banner") {
 			t.Fatal("pedido confirmado ainda aparece para o cliente")
 		}
 		if html := get("/admin"); strings.Contains(html, order.Txid) || !strings.Contains(html, "R$ 99,90 recebidos") || !strings.Contains(html, "Nenhum aviso de pagamento pendente") {
