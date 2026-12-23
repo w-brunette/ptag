@@ -125,7 +125,7 @@ A produção roda em um droplet Debian 13 da DigitalOcean (`143.198.15.211`), co
 | Variáveis de ambiente | `/etc/ptag/ptag.env` (somente root) |
 | Senha do banco `ptag` | `/etc/ptag/db_password` |
 | Serviço | `systemctl status ptag` e `journalctl -u ptag -f` |
-| Nginx | `/etc/nginx/sites-available/ptag`, com logs sem a query string |
+| [Nginx](deploy/nginx/ptag.conf) | `/etc/nginx/sites-available/ptag`, habilitado por `/etc/nginx/sites-enabled/ptag` |
 | Certificado | Let's Encrypt, renovado pelo `certbot.timer` |
 
 Para alterar uma variável, edite `/etc/ptag/ptag.env` e execute `systemctl restart ptag`.
@@ -159,19 +159,13 @@ cd /opt/ptag && cp -p .prev/ptag ptag && cp -p .prev/VERSION VERSION && rm -rf s
 
 ### Proxy HTTPS e segurança
 
-Em produção, defina `TRUSTED_PROXY_IP` com o IP do único proxy que se conecta diretamente ao Go. O servidor HTTP deve ficar acessível apenas ao proxy. Para um Nginx na mesma máquina, com o Go em `127.0.0.1:8080`, use `TRUSTED_PROXY_IP=127.0.0.1`. No bloco HTTPS com `server_name ptag.wevb.com.br;`, sobrescreva os cabeçalhos recebidos do cliente.
+Em produção, defina `TRUSTED_PROXY_IP` com o IP do único proxy que se conecta diretamente ao Go. O servidor HTTP deve ficar acessível apenas ao proxy. Para um Nginx na mesma máquina, com o Go em `127.0.0.1:8080`, use `TRUSTED_PROXY_IP=127.0.0.1`.
 
-```nginx
-location / {
-    proxy_pass http://127.0.0.1:8080;
-    proxy_set_header Host $http_host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Real-IP $remote_addr;
-    client_max_body_size 6m;
-}
-```
+A [configuração do site](deploy/nginx/ptag.conf) contém o proxy HTTPS, o redirecionamento de HTTP e o formato do log de acesso HTTPS em `/var/log/nginx/ptag.access.log`. Os certificados, a chave privada e os arquivos auxiliares do Certbot ficam no servidor em `/etc/letsencrypt/`.
 
-Configure o certificado e o redirecionamento de HTTP para HTTPS no proxy. O Go recusa conexões HTTP para uma origem HTTPS se o proxy ou os cabeçalhos não corresponderem à configuração. Respostas HTTPS incluem HSTS por um ano. Omita a query string dos logs do proxy, pois o link de confirmação contém um código de acesso. Nos formulários, use o endereço exato definido em `PUBLIC_URL`.
+O `scripts/deploy.sh` não atualiza o Nginx. Ao alterar o site no servidor, valide com `sudo nginx -t` antes de aplicar com `sudo systemctl reload nginx`. Mantenha a cópia do projeto sincronizada com a configuração do servidor.
+
+O Go recusa conexões HTTP para uma origem HTTPS se o proxy ou os cabeçalhos não corresponderem à configuração. Respostas HTTPS incluem HSTS por um ano. Omita a query string dos logs do proxy, pois o link de confirmação contém um código de acesso. Nos formulários, use o endereço exato definido em `PUBLIC_URL`.
 
 Os limites usam janelas fixas de um minuto por IP e por processo. São 180 requisições no total, até 10 pedidos de link somando `/entrar` e `/acesso` e 30 confirmações. O servidor responde com HTTP 429 e `Retry-After` ao atingir o limite. A contagem reinicia com o processo. Com várias réplicas, aplique também um limite compartilhado no proxy.
 
