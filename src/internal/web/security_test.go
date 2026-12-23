@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
+	"github.com/w-brunette/ptag/src/internal/access"
 )
 
 func TestSecurity(t *testing.T) {
@@ -115,7 +116,7 @@ func TestLocalLoginOrigin(t *testing.T) {
 	const origin = "http://127.0.0.1:8080"
 	e := echo.New()
 	e.Use(Security(origin, netip.Addr{}))
-	Digital{Origin: origin}.Register(e)
+	Digital{Origin: origin, Access: access.Service{}}.Register(e)
 	for _, tc := range []struct {
 		host, origin string
 		status       int

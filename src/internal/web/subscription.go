@@ -7,8 +7,7 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v4"
-	qrcode "github.com/skip2/go-qrcode"
-	"github.com/w-brunette/ptag/src/internal/admin"
+	admin "github.com/w-brunette/ptag/src/internal/admin/api"
 )
 
 type checkout struct {
@@ -21,9 +20,9 @@ type checkout struct {
 func (d Digital) subscription(c echo.Context) error {
 	r := c.Request()
 	ctx := r.Context()
-	store := admin.Store{DB: d.Access.DB}
+	service := d.Admin
 	id := owner(c)
-	pay := checkout{Enabled: d.Pix.Key != "" && d.AdminEmail != ""}
+	pay := checkout{Enabled: d.Pix != nil && d.Pix.Enabled() && d.Access.AdminEnabled()}
 	if r.Method == http.MethodPost {
 		r.Body = http.MaxBytesReader(c.Response(), r.Body, 4096)
 		if r.ParseForm() != nil {
@@ -35,9 +34,9 @@ func (d Digital) subscription(c echo.Context) error {
 			if !pay.Enabled {
 				return c.String(503, "Pagamento via Pix indisponível.")
 			}
-			err = store.Subscribe(ctx, id, f.Get("periodo"))
+			err = service.Subscribe(ctx, id, f.Get("periodo"))
 		} else {
-			err = store.UpdateOrder(ctx, id, f.Get("pedido"), f.Get("acao"))
+			err = service.UpdateOrder(ctx, id, f.Get("pedido"), f.Get("acao"))
 		}
 		switch {
 		case errors.Is(err, admin.ErrInvalid):
@@ -49,21 +48,21 @@ func (d Digital) subscription(c echo.Context) error {
 		}
 		return c.Redirect(303, "/minhas/assinatura")
 	}
-	order, err := store.Order(ctx, id)
+	order, err := service.Order(ctx, id)
 	if err != nil {
 		return err
 	}
 	pay.Order = order
 	if pay.Enabled && order.Txid != "" && order.ReportedAt == nil {
-		pay.Recipient = d.Pix.Name
+		pay.Recipient = d.Pix.RecipientName()
 		pay.Code = d.Pix.Payload(order.Txid, order.AmountCents)
-		png, err := qrcode.Encode(pay.Code, qrcode.Medium, 512)
+		png, err := d.Documents.QRCode(pay.Code, 512)
 		if err != nil {
 			return err
 		}
 		pay.QR = template.URL("data:image/png;base64," + base64.StdEncoding.EncodeToString(png))
 	}
-	plan, err := d.Tags.Manager.Plan(ctx, id)
+	plan, err := d.Tags.Plan(ctx, id)
 	if err != nil {
 		return err
 	}

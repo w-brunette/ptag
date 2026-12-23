@@ -46,3 +46,5 @@ func (r Revision) PublicFields() []Field {
 	}
 	return fields
 }
+
+func ValidModel(model string) bool { return model == "pet" || model == "produto" || model == "outro" }

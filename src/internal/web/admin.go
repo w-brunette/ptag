@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
-	"github.com/w-brunette/ptag/src/internal/access"
-	"github.com/w-brunette/ptag/src/internal/admin"
-	"github.com/w-brunette/ptag/src/tags"
+	access "github.com/w-brunette/ptag/src/internal/access/api"
+	admin "github.com/w-brunette/ptag/src/internal/admin/api"
+	tags "github.com/w-brunette/ptag/src/tags/api"
 )
 
 type adminPage struct {
@@ -50,32 +50,32 @@ func (d Digital) requireAdmin(next echo.HandlerFunc) echo.HandlerFunc {
 }
 
 func (d Digital) registerAdmin(g *echo.Group) {
-	store := admin.Store{DB: d.Access.DB, AdminEmail: d.AdminEmail}
+	service := d.Admin
 	g.POST("/clientes/:id/acessar", d.accessAsCustomer)
-	customers := adminList(store, "clientes")
+	customers := adminList(service, "clientes")
 	g.GET("/clientes", customers)
 	g.GET("", func(c echo.Context) error {
 		// Preserve existing search and filter links.
 		if len(c.QueryParams()) != 0 {
 			return customers(c)
 		}
-		m, err := store.Overview(c.Request().Context(), time.Now().In(saoPaulo).Format("2006-01")+"-01")
+		m, err := service.Overview(c.Request().Context(), time.Now().In(saoPaulo).Format("2006-01")+"-01")
 		if err != nil {
 			return err
 		}
-		orders, err := store.Pending(c.Request().Context(), "conferir", 5, 0)
+		orders, err := service.Pending(c.Request().Context(), "conferir", 5, 0)
 		if err != nil {
 			return err
 		}
 		return render(c, 200, "page.html", view{Admin: &adminPage{Screen: "overview", Metrics: m, Orders: orders}})
 	})
-	g.GET("/testes", adminList(store, "testes"))
+	g.GET("/testes", adminList(service, "testes"))
 	g.POST("/clientes/:id/teste", func(c echo.Context) error {
 		id := c.Param("id")
 		if !tags.ValidID(id) {
 			return echo.ErrNotFound
 		}
-		err := store.ApproveTrial(c.Request().Context(), owner(c), id)
+		err := service.ApproveTrial(c.Request().Context(), owner(c), id)
 		if errors.Is(err, admin.ErrConflict) {
 			return renderAdminError(c, 409, "Não há pedido de teste pendente para esta conta. Confira a vigência do plano.")
 		}
@@ -84,10 +84,10 @@ func (d Digital) registerAdmin(g *echo.Group) {
 		}
 		return c.Redirect(303, "/admin/testes?feito=aprovado")
 	})
-	g.GET("/assinaturas", adminList(store, "assinaturas"))
-	g.POST("/clientes/:id/pix", adminCustomer(store))
-	g.GET("/pagamentos", adminList(store, "pagamentos"))
-	g.GET("/recebimentos", adminList(store, "recebimentos"))
+	g.GET("/assinaturas", adminList(service, "assinaturas"))
+	g.POST("/clientes/:id/pix", adminCustomer(service))
+	g.GET("/pagamentos", adminList(service, "pagamentos"))
+	g.GET("/recebimentos", adminList(service, "recebimentos"))
 	g.POST("/convites", func(c echo.Context) error {
 		err := d.Access.Request(c.Request().Context(), c.Request().PostForm.Get("email"), "")
 		switch {
@@ -100,17 +100,17 @@ func (d Digital) registerAdmin(g *echo.Group) {
 		}
 		return c.Redirect(303, "/admin/clientes?feito=convite")
 	})
-	g.GET("/clientes/:id", adminCustomer(store))
-	g.POST("/clientes/:id/plano", adminCustomer(store))
-	g.POST("/clientes/:id/pagamentos", adminCustomer(store))
-	g.POST("/clientes/:id/anular", adminCustomer(store))
+	g.GET("/clientes/:id", adminCustomer(service))
+	g.POST("/clientes/:id/plano", adminCustomer(service))
+	g.POST("/clientes/:id/pagamentos", adminCustomer(service))
+	g.POST("/clientes/:id/anular", adminCustomer(service))
 }
 
 func renderAdminError(c echo.Context, status int, msg string) error {
 	return render(c, status, "page.html", view{Admin: &adminPage{Screen: "erro", Problem: msg}})
 }
 
-func adminList(store admin.Store, screen string) echo.HandlerFunc {
+func adminList(service admin.Service, screen string) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		ctx := c.Request().Context()
 		p := adminPage{Screen: screen, Page: 1, Month: time.Now().In(saoPaulo).Format("2006-01")}
@@ -165,19 +165,19 @@ func adminList(store admin.Store, screen string) echo.HandlerFunc {
 		offset := (p.Page - 1) * admin.PageSize
 		more := false
 		if screen == "testes" {
-			p.Trials, err = store.PendingTrials(ctx, offset)
+			p.Trials, err = service.PendingTrials(ctx, offset)
 			if len(p.Trials) > admin.PageSize {
 				more = true
 				p.Trials = p.Trials[:admin.PageSize]
 			}
 		} else if screen == "assinaturas" {
-			p.Orders, err = store.Pending(ctx, p.Filter, admin.PageSize+1, offset)
+			p.Orders, err = service.Pending(ctx, p.Filter, admin.PageSize+1, offset)
 			if len(p.Orders) > admin.PageSize {
 				more = true
 				p.Orders = p.Orders[:admin.PageSize]
 			}
 		} else if screen == "recebimentos" {
-			p.Receipts, err = store.Receipts(ctx, p.Start, p.End, p.Search, offset)
+			p.Receipts, err = service.Receipts(ctx, p.Start, p.End, p.Search, offset)
 			if len(p.Receipts) > admin.PageSize {
 				more = true
 				p.Receipts = p.Receipts[:admin.PageSize]
@@ -188,17 +188,17 @@ func adminList(store admin.Store, screen string) echo.HandlerFunc {
 				return echo.ErrNotFound
 			}
 		} else if screen == "clientes" {
-			p.Customers, err = store.Customers(ctx, p.Search, p.Filter, offset)
+			p.Customers, err = service.Customers(ctx, p.Search, p.Filter, offset)
 			if len(p.Customers) > admin.PageSize {
 				more = true
 				p.Customers = p.Customers[:admin.PageSize]
 			}
 		} else {
-			p.Metrics, err = store.Overview(ctx, month)
+			p.Metrics, err = service.Overview(ctx, month)
 			if err != nil {
 				return err
 			}
-			p.Payments, err = store.Payments(ctx, month, offset)
+			p.Payments, err = service.Payments(ctx, month, offset)
 			if len(p.Payments) > admin.PageSize {
 				more = true
 				p.Payments = p.Payments[:admin.PageSize]
@@ -222,7 +222,7 @@ func adminList(store admin.Store, screen string) echo.HandlerFunc {
 	}
 }
 
-func adminCustomer(store admin.Store) echo.HandlerFunc {
+func adminCustomer(service admin.Service) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		ctx := c.Request().Context()
 		id := c.Param("id")
@@ -238,7 +238,9 @@ func adminCustomer(store admin.Store) echo.HandlerFunc {
 			switch c.Path() {
 			case "/admin/clientes/:id/pix":
 				done = "pix"
-				err = store.ConfirmPix(ctx, owner(c), id, f.Get("pedido"), f.Get("referencia"), f.Get("data"), p.Today)
+				err = service.ConfirmPix(ctx, owner(c), id, admin.PixConfirmation{
+					Txid: f.Get("pedido"), Reference: f.Get("referencia"), PaidOn: f.Get("data"),
+				})
 				if errors.Is(err, admin.ErrConflict) {
 					return renderAdminError(c, 409, "Pedido já processado, cancelado ou referência em uso. Confira os pedidos Pix e os recebimentos.")
 				}
@@ -253,17 +255,19 @@ func adminCustomer(store admin.Store) echo.HandlerFunc {
 				} else if date == "gratuito" {
 					date = ""
 				}
-				err = store.SetPlan(ctx, owner(c), id, f.Get("anterior"), date, f.Get("avisar") == "sim")
+				err = service.SetPlan(ctx, owner(c), id, f.Get("anterior"), date, f.Get("avisar") == "sim")
 			case "/admin/clientes/:id/pagamentos":
 				done = "recebido"
-				err = store.Record(ctx, owner(c), id, f.Get("valor"), f.Get("meio"), f.Get("referencia"), f.Get("data"), p.Today)
+				err = service.Record(ctx, owner(c), id, admin.PaymentInput{
+					Amount: f.Get("valor"), Method: f.Get("meio"), Reference: f.Get("referencia"), PaidOn: f.Get("data"),
+				})
 			case "/admin/clientes/:id/anular":
 				done = "anulado"
 				n, parseErr := strconv.ParseInt(f.Get("pagamento"), 10, 64)
 				if parseErr != nil || n <= 0 {
 					return echo.ErrBadRequest
 				}
-				err = store.Void(ctx, owner(c), id, n)
+				err = service.Void(ctx, owner(c), id, n)
 			default:
 				return echo.ErrNotFound
 			}
@@ -290,7 +294,7 @@ func adminCustomer(store admin.Store) echo.HandlerFunc {
 		} else {
 			p.Notice = map[string]string{"pix": "Pix registrado e plano atualizado. Confirmação por e-mail agendada.", "plano": "Plano atualizado.", "recebido": "Recebimento registrado. A vigência do plano não mudou.", "anulado": "Registro anulado. Nenhum estorno bancário foi realizado."}[c.QueryParam("feito")]
 		}
-		p.Detail, err = store.Details(ctx, id)
+		p.Detail, err = service.Details(ctx, id)
 		if errors.Is(err, admin.ErrMissing) {
 			return echo.ErrNotFound
 		}

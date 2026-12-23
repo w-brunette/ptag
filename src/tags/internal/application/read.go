@@ -2,13 +2,13 @@ package application
 
 import (
 	"context"
-	"errors"
 	"time"
 
+	"github.com/w-brunette/ptag/src/tags/api"
 	"github.com/w-brunette/ptag/src/tags/internal/domain"
 )
 
-var ErrUnavailable = errors.New("profile unavailable")
+var ErrUnavailable = api.ErrUnavailable
 
 type Repository interface {
 	Find(context.Context, string) (domain.Tag, error)

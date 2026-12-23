@@ -5,8 +5,8 @@ import (
 	"net/http"
 
 	"github.com/labstack/echo/v4"
-	"github.com/w-brunette/ptag/src/internal/access"
-	"github.com/w-brunette/ptag/src/tags"
+	access "github.com/w-brunette/ptag/src/internal/access/api"
+	tags "github.com/w-brunette/ptag/src/tags/api"
 )
 
 func workspace(customer access.Customer) string {

@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/labstack/echo/v4"
-	"github.com/w-brunette/ptag/src/tags"
+	tags "github.com/w-brunette/ptag/src/tags/api"
 )
 
 func contact(service tags.Service) echo.HandlerFunc {
@@ -29,7 +29,7 @@ func contact(service tags.Service) echo.HandlerFunc {
 			}
 			lat, lon = &a, &b
 		}
-		err := service.Manager.Contact(req.Context(), strings.ToLower(c.Param("id")), form.Get("leitura"), form.Get("mensagem"), lat, lon)
+		err := service.Contact(req.Context(), strings.ToLower(c.Param("id")), form.Get("leitura"), form.Get("mensagem"), lat, lon)
 		switch {
 		case errors.Is(err, tags.ErrInvalid):
 			return reply(400, "Confira a localização e a mensagem de até 1.000 caracteres.")

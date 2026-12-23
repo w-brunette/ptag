@@ -3,6 +3,9 @@ package domain
 import (
 	"bytes"
 	"errors"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"net/url"
 	"regexp"
 	"slices"
@@ -10,10 +13,22 @@ import (
 	"unicode/utf8"
 )
 
-var ErrInvalid = errors.New("Confira a descrição, os campos e os tipos de dados.")
+const MaxPhotoBytes = 5 << 20
+
+var ErrPhoto = errors.New("invalid photo")
+var ErrInvalid = errors.New("invalid revision")
 var phone = regexp.MustCompile(`^\+[0-9][0-9 ()-]{6,24}$`)
 
 func (r Revision) Validate() error {
+	if len(r.Photo) > MaxPhotoBytes {
+		return ErrPhoto
+	}
+	if len(r.Photo) > 0 {
+		config, kind, err := image.DecodeConfig(bytes.NewReader(r.Photo))
+		if err != nil || (kind != "jpeg" && kind != "png") || config.Height <= 0 || config.Width <= 0 || config.Width > 32000000/config.Height {
+			return ErrPhoto
+		}
+	}
 	if strings.TrimSpace(r.Description) == "" || utf8.RuneCountInString(r.Description) > 1000 || len(r.Fields) > 50 {
 		return ErrInvalid
 	}

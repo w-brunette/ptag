@@ -3,8 +3,8 @@ package postgres
 import (
 	"context"
 
+	"github.com/w-brunette/ptag/src/tags/api"
 	"github.com/w-brunette/ptag/src/tags/internal/application"
-	"github.com/w-brunette/ptag/src/tags/internal/domain"
 	"gorm.io/gorm"
 )
 
@@ -13,7 +13,7 @@ func ledgerForOwner(db *gorm.DB, owner, id string, lock bool) (string, applicati
 		ID, Description    string
 		Enabled, Available bool
 	}
-	if !application.UUID.MatchString(id) {
+	if !api.ValidID(id) {
 		return "", application.Ledger{}, application.ErrUnavailable
 	}
 	query := `SELECT t.id,t.loans_enabled AS enabled,
@@ -102,10 +102,10 @@ func (r Repository) ApplyMovement(ctx context.Context, actor, id string, v appli
 				return result.Error
 			}
 			if result.RowsAffected == 0 {
-				return domain.ErrInvalid
+				return api.ErrInvalid
 			}
 			return nil
 		}
-		return domain.ErrInvalid
+		return api.ErrInvalid
 	})
 }

@@ -1,15 +1,11 @@
 package web
 
 import (
-	"bytes"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"html/template"
-	"image"
-	_ "image/jpeg"
-	_ "image/png"
 	"io"
 	"net/http"
 	"strconv"
@@ -17,20 +13,31 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
-	qrcode "github.com/skip2/go-qrcode"
-	"github.com/w-brunette/ptag/src/internal/access"
-	"github.com/w-brunette/ptag/src/internal/admin"
-	"github.com/w-brunette/ptag/src/internal/pix"
-	"github.com/w-brunette/ptag/src/tags"
+	access "github.com/w-brunette/ptag/src/internal/access/api"
+	admin "github.com/w-brunette/ptag/src/internal/admin/api"
+	tags "github.com/w-brunette/ptag/src/tags/api"
 )
 
+// The composition root supplies the rendering and payment adapters.
+type Documents interface {
+	QRCode(content string, size int) ([]byte, error)
+	LabelSheet(png []byte, id string) ([]byte, error)
+}
+
+type Pix interface {
+	Enabled() bool
+	RecipientName() string
+	Payload(txid string, cents int64) string
+}
+
 type Digital struct {
-	Pix        pix.Recipient
-	AdminEmail string
-	Access     access.Service
-	Tags       tags.Service
-	Origin     string
-	Local      bool
+	Documents Documents
+	Pix       Pix
+	Admin     admin.Service
+	Access    access.Service
+	Tags      tags.Service
+	Origin    string
+	Local     bool
 }
 type accountView struct {
 	TagStatus                                    string
@@ -63,7 +70,6 @@ func photoURL(data []byte) template.URL {
 }
 
 func (d Digital) Register(e *echo.Echo) {
-	d.Access.AdminEmail = d.AdminEmail
 	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			if c.Path() == "/" && c.Request().Method == http.MethodGet {
@@ -146,7 +152,7 @@ func (d Digital) Register(e *echo.Echo) {
 				return err
 			}
 			c.Set("owner", customer.ID)
-			customer.TrialAvailable = customer.TrialAvailable && d.AdminEmail != ""
+			customer.TrialAvailable = customer.TrialAvailable && d.Access.AdminEnabled()
 			c.Set("customer", customer)
 			err = next(c)
 			if errors.Is(err, tags.ErrUnavailable) {
@@ -156,11 +162,11 @@ func (d Digital) Register(e *echo.Echo) {
 		}
 	}
 	private := g.Group("/minhas", authenticated, requireCustomer)
-	if d.AdminEmail != "" {
+	if d.Access.AdminEnabled() {
 		d.registerAdmin(g.Group("/admin", authenticated, d.requireAdmin))
 		g.POST("/admin/voltar", d.returnToAdmin, authenticated)
 		private.POST("/teste", func(c echo.Context) error {
-			err := (admin.Store{DB: d.Access.DB}).RequestTrial(c.Request().Context(), owner(c))
+			err := d.Admin.RequestTrial(c.Request().Context(), owner(c))
 			if err != nil && !errors.Is(err, admin.ErrConflict) {
 				return err
 			}
@@ -184,7 +190,7 @@ func (d Digital) Register(e *echo.Echo) {
 	private.GET("", d.customerPage("dashboard"))
 	private.GET("/tags", d.customerPage("list"))
 	private.POST("/nova", func(c echo.Context) error {
-		id, err := d.Tags.Manager.IssueQR(c.Request().Context(), owner(c), c.FormValue("modelo"), c.FormValue("pedido"))
+		id, err := d.Tags.IssueQR(c.Request().Context(), owner(c), c.FormValue("modelo"), c.FormValue("pedido"))
 		if errors.Is(err, tags.ErrInvalid) {
 			return echo.ErrBadRequest
 		}
@@ -200,20 +206,20 @@ func (d Digital) Register(e *echo.Echo) {
 	private.GET("/:id/etiquetas.pdf", d.qr)
 	private.POST("/:id/preferencias", func(c echo.Context) error {
 		o := tags.Options{Lost: c.FormValue("perdido") == "sim", NotifyReads: c.FormValue("alertas") == "sim", AllowMessages: c.FormValue("mensagens") == "sim"}
-		if err := d.Tags.Manager.Configure(c.Request().Context(), owner(c), c.Param("id"), o); err != nil {
+		if err := d.Tags.Configure(c.Request().Context(), owner(c), c.Param("id"), o); err != nil {
 			return err
 		}
 		return c.Redirect(303, "/minhas/"+c.Param("id")+"#preferencias")
 	})
 	private.POST("/:id/pausa", func(c echo.Context) error {
-		if err := d.Tags.Manager.Pause(c.Request().Context(), owner(c), c.Param("id"), c.FormValue("pausa") == "sim"); err != nil {
+		if err := d.Tags.Pause(c.Request().Context(), owner(c), c.Param("id"), c.FormValue("pausa") == "sim"); err != nil {
 			return err
 		}
 		return c.Redirect(303, "/minhas/"+c.Param("id"))
 	})
 	private.GET("/:id/revisoes/:number", func(c echo.Context) error {
 		n, _ := strconv.Atoi(c.Param("number"))
-		rev, err := d.Tags.Manager.Snapshot(c.Request().Context(), owner(c), c.Param("id"), n)
+		rev, err := d.Tags.Snapshot(c.Request().Context(), owner(c), c.Param("id"), n)
 		if err != nil {
 			return err
 		}
@@ -221,17 +227,16 @@ func (d Digital) Register(e *echo.Echo) {
 		tag.PublicID = c.Param("id")
 		tag.Revision = n
 		tag.Current = rev
-		tag.Current.Fields = rev.PublicFields()
 		return account(c, accountView{Screen: "snapshot", Tag: tag})
 	})
 }
 func (d Digital) customerPage(screen string) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		items, err := d.Tags.Manager.List(c.Request().Context(), owner(c))
+		items, err := d.Tags.List(c.Request().Context(), owner(c))
 		if err != nil {
 			return err
 		}
-		plan, err := d.Tags.Manager.Plan(c.Request().Context(), owner(c))
+		plan, err := d.Tags.Plan(c.Request().Context(), owner(c))
 		if err != nil {
 			return err
 		}
@@ -248,12 +253,12 @@ func (d Digital) customerPage(screen string) echo.HandlerFunc {
 			a.Inventory = summarizeLoans(items)
 			a.Items = a.Inventory.Loans
 		default:
-			a.Checkout.Order, err = (admin.Store{DB: d.Access.DB}).Order(c.Request().Context(), owner(c))
+			a.Checkout.Order, err = d.Admin.Order(c.Request().Context(), owner(c))
 			if err != nil {
 				return err
 			}
 			if plan.Active && len(items) > 0 {
-				a.Activity, err = d.Tags.Manager.Activity(c.Request().Context(), owner(c), "")
+				a.Activity, err = d.Tags.Activity(c.Request().Context(), owner(c), "")
 				if err != nil {
 					return err
 				}
@@ -314,7 +319,7 @@ func (d Digital) confirm(c echo.Context) error {
 	}
 	c.SetCookie(d.sessionCookie(session, 86400))
 	destination := d.loginDestination(c)
-	if d.AdminEmail != "" {
+	if d.Access.AdminEnabled() {
 		customer, err := d.Access.Current(r.Context(), session)
 		if err != nil {
 			return err
@@ -333,14 +338,14 @@ func (d Digital) confirm(c echo.Context) error {
 }
 
 func (d Digital) details(c echo.Context) error {
-	tag, err := d.Tags.Manager.Details(c.Request().Context(), owner(c), c.Param("id"))
+	tag, err := d.Tags.Details(c.Request().Context(), owner(c), c.Param("id"))
 	if err != nil {
 		return err
 	}
 	a := accountView{Screen: "detail", Tag: tag, URL: d.Origin + "/t/" + tag.PublicID}
 	editor := strings.HasSuffix(c.Path(), "/editar")
 	if tag.Plan.Active && !editor {
-		a.Activity, err = d.Tags.Manager.Activity(c.Request().Context(), owner(c), tag.PublicID)
+		a.Activity, err = d.Tags.Activity(c.Request().Context(), owner(c), tag.PublicID)
 		if err != nil {
 			return err
 		}
@@ -349,15 +354,15 @@ func (d Digital) details(c echo.Context) error {
 }
 func (d Digital) qr(c echo.Context) error {
 	id := c.Param("id")
-	if _, err := d.Tags.Manager.Details(c.Request().Context(), owner(c), id); err != nil {
+	if _, err := d.Tags.Details(c.Request().Context(), owner(c), id); err != nil {
 		return err
 	}
-	png, err := qrcode.Encode(d.Origin+"/t/"+id, qrcode.Medium, 768)
+	png, err := d.Documents.QRCode(d.Origin+"/t/"+id, 768)
 	if err != nil {
 		return err
 	}
 	if strings.HasSuffix(c.Path(), "/etiquetas.pdf") {
-		data, err := labelSheet(png, id)
+		data, err := d.Documents.LabelSheet(png, id)
 		if err != nil {
 			return err
 		}
@@ -372,7 +377,8 @@ func (d Digital) qr(c echo.Context) error {
 
 func (d Digital) publish(c echo.Context) error {
 	req := c.Request()
-	if err := req.ParseMultipartForm(6 << 20); err != nil {
+	const maxMultipartBytes = 6 << 20
+	if err := req.ParseMultipartForm(maxMultipartBytes); err != nil {
 		return c.String(400, "Confira o tamanho da foto.")
 	}
 	var edit tags.Edit
@@ -386,21 +392,20 @@ func (d Digital) publish(c echo.Context) error {
 	f, _, err := req.FormFile("photo")
 	if err == nil {
 		defer f.Close()
-		data, err := io.ReadAll(io.LimitReader(f, (5<<20)+1))
-		config, kind, decodeErr := image.DecodeConfig(bytes.NewReader(data))
-		if err != nil || len(data) > 5<<20 || decodeErr != nil || (kind != "jpeg" && kind != "png") || config.Width*config.Height > 32000000 {
-			return c.String(400, "Use PNG ou JPEG de até 5 MB e 32 megapixels.")
+		data, err := io.ReadAll(io.LimitReader(f, maxMultipartBytes+1))
+		if err != nil || len(data) == 0 {
+			return c.String(400, tags.ErrPhoto.Error())
 		}
 		edit.Profile.Photo = data
 		edit.KeepPhoto = false
 	} else if !errors.Is(err, http.ErrMissingFile) {
 		return echo.ErrBadRequest
 	}
-	err = d.Tags.Manager.Publish(req.Context(), owner(c), c.Param("id"), edit)
+	err = d.Tags.Publish(req.Context(), owner(c), c.Param("id"), edit)
 	if errors.Is(err, tags.ErrConflict) {
 		return c.String(409, err.Error())
 	}
-	if errors.Is(err, tags.ErrInvalid) {
+	if errors.Is(err, tags.ErrInvalid) || errors.Is(err, tags.ErrPhoto) {
 		return c.String(400, err.Error())
 	}
 	if err != nil {

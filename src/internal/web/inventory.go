@@ -3,7 +3,7 @@ package web
 import (
 	"slices"
 
-	"github.com/w-brunette/ptag/src/tags"
+	tags "github.com/w-brunette/ptag/src/tags/api"
 )
 
 type inventory struct {

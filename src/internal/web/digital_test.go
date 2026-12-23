@@ -17,6 +17,8 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/w-brunette/ptag/src/internal/access"
+	"github.com/w-brunette/ptag/src/internal/admin"
+	"github.com/w-brunette/ptag/src/internal/documents"
 	"github.com/w-brunette/ptag/src/tags"
 )
 
@@ -29,7 +31,7 @@ func TestDigitalPostgres(t *testing.T) {
 	Register(e, svc)
 	const origin = "http://example.test"
 	e.Use(Security(origin, netip.Addr{}))
-	Digital{Access: access.Service{DB: tx, Deliver: delivery}, Tags: svc, Origin: origin}.Register(e)
+	Digital{Documents: documents.Renderer{}, Access: access.New(tx, "", delivery), Admin: admin.New(tx, ""), Tags: svc, Origin: origin}.Register(e)
 	var cookie *http.Cookie
 	call := func(method, path string, data io.Reader, kind string, status int) *httptest.ResponseRecorder {
 		t.Helper()

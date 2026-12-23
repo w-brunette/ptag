@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
-	"github.com/w-brunette/ptag/src/internal/access"
-	"github.com/w-brunette/ptag/src/internal/admin"
-	"github.com/w-brunette/ptag/src/tags"
+	access "github.com/w-brunette/ptag/src/internal/access/api"
+	admin "github.com/w-brunette/ptag/src/internal/admin/api"
+	tags "github.com/w-brunette/ptag/src/tags/api"
 )
 
 //go:embed *.html

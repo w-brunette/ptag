@@ -12,6 +12,8 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/w-brunette/ptag/src/internal/access"
+	"github.com/w-brunette/ptag/src/internal/admin"
+	"github.com/w-brunette/ptag/src/internal/documents"
 	"github.com/w-brunette/ptag/src/tags"
 )
 
@@ -20,7 +22,7 @@ func TestLoansPostgres(t *testing.T) {
 	ctx := context.Background()
 	const origin = "http://example.test"
 	var code string
-	auth := access.Service{DB: db, Deliver: func(_ context.Context, email, token string) error { code = token; return nil }}
+	auth := access.New(db, "", func(_ context.Context, email, token string) error { code = token; return nil })
 	login := func(email, model string) (string, string) {
 		if err := auth.Request(ctx, email, model); err != nil {
 			t.Fatal(err)
@@ -41,7 +43,7 @@ func TestLoansPostgres(t *testing.T) {
 	e := echo.New()
 	e.Use(Security(origin, netip.Addr{}))
 	Register(e, svc)
-	Digital{Access: auth, Tags: svc, Origin: origin}.Register(e)
+	Digital{Documents: documents.Renderer{}, Access: auth, Admin: admin.New(db, ""), Tags: svc, Origin: origin}.Register(e)
 	path := "/minhas/" + id + "/retiradas"
 	public := "/t/" + id
 	call := func(token, path string, form url.Values, want int) *httptest.ResponseRecorder {
@@ -136,7 +138,7 @@ func TestLoansPostgres(t *testing.T) {
 	if !strings.Contains(call(session, path, nil, 200).Body.String(), "Obra Alfa") {
 		t.Fatal("destino ausente")
 	}
-	ledger, err := svc.Manager.Ledger(ctx, actor, id)
+	ledger, err := svc.Ledger(ctx, actor, id)
 	if err != nil || ledger.Current == nil {
 		t.Fatal("retirada ausente", err)
 	}
@@ -152,7 +154,7 @@ func TestLoansPostgres(t *testing.T) {
 	if html := call(session, "/minhas/tags", nil, 200).Body.String(); strings.Contains(html, "Ana Silva") || strings.Contains(html, path) {
 		t.Fatal("dados de retirada expostos após vencimento")
 	}
-	items, err := svc.Manager.List(ctx, actor)
+	items, err := svc.List(ctx, actor)
 	if err != nil || len(items) != 1 || items[0].Borrower != "" || items[0].LoansEnabled || items[0].Overdue {
 		t.Fatal("retirada exposta na listagem", err)
 	}
@@ -161,7 +163,7 @@ func TestLoansPostgres(t *testing.T) {
 		t.Fatal("retirada perdida após renovação")
 	}
 	call(other, path, ret, 404)
-	if err := svc.Manager.Pause(ctx, actor, id, true); err != nil {
+	if err := svc.Pause(ctx, actor, id, true); err != nil {
 		t.Fatal(err)
 	}
 	call(session, path, ret, 303)
@@ -175,7 +177,7 @@ func TestLoansPostgres(t *testing.T) {
 	if !strings.Contains(call(session, path, nil, 200).Body.String(), "Devolução em") {
 		t.Fatal("histórico ausente")
 	}
-	if err := svc.Manager.Pause(ctx, actor, id, false); err != nil {
+	if err := svc.Pause(ctx, actor, id, false); err != nil {
 		t.Fatal(err)
 	}
 	call(session, path, take, 409)
@@ -184,7 +186,7 @@ func TestLoansPostgres(t *testing.T) {
 	for _, name := range []string{"Bia", "Carlos"} {
 		go func() {
 			<-start
-			results <- svc.Manager.Move(ctx, actor, id, tags.Movement{Action: "retirar", Borrower: name, LastID: ledger.LastID})
+			results <- svc.Move(ctx, actor, id, tags.Movement{Action: "retirar", Borrower: name, LastID: ledger.LastID})
 		}()
 	}
 	close(start)
@@ -204,7 +206,7 @@ func TestLoansPostgres(t *testing.T) {
 		t.Fatalf("sucesso %d conflitos %d", success, conflict)
 	}
 	call(session, path, ret, 409)
-	latest, err := svc.Manager.Ledger(ctx, actor, id)
+	latest, err := svc.Ledger(ctx, actor, id)
 	if err != nil || latest.Current == nil || len(latest.History) != 1 {
 		t.Fatal("histórico inconsistente", err)
 	}

@@ -58,7 +58,7 @@ func TestPlanCountdownPostgres(t *testing.T) {
 	if err := db.Raw("INSERT INTO customers(email) VALUES ('prazo@example.org') RETURNING id").Scan(&id).Error; err != nil {
 		t.Fatal(err)
 	}
-	manager := tags.New(db).Manager
+	manager := tags.New(db)
 	for _, days := range []int{8, 1, 0, -1} {
 		if err := db.Exec(`UPDATE customers SET personal_until=((now() AT TIME ZONE 'America/Sao_Paulo')::date + ?::int + time '23:59:59.999999') AT TIME ZONE 'America/Sao_Paulo' WHERE id=?`, days, id).Error; err != nil {
 			t.Fatal(err)
@@ -69,7 +69,7 @@ func TestPlanCountdownPostgres(t *testing.T) {
 		}
 	}
 
-	store := admin.Store{DB: db}
+	store := admin.New(db, "")
 	previous, err := manager.Plan(ctx, id)
 	if err != nil {
 		t.Fatal(err)

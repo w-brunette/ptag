@@ -7,13 +7,16 @@ O PTAG usa um monólito modular, com um processo web em Go e um banco PostgreSQL
 | Pacote | Responsabilidade |
 | --- | --- |
 | `src/cmd/ptag` | Ler a configuração, abrir o banco, montar as dependências e iniciar ou encerrar o Echo. |
-| `src/internal/web` | Adaptar HTTP para os casos de uso e renderizar HTML completo ou fragmentos HTMX. |
-| `src/tags` | Expor a consulta pública e as operações do titular para o restante do monólito. |
-| `src/tags/internal/domain` | Decidir disponibilidade e visibilidade em Go puro. |
-| `src/tags/internal/application` | Coordenar a leitura, definir a interface do repositório e retornar a projeção pública. |
-| `src/tags/internal/infrastructure/postgres` | Implementar o repositório com GORM e PostgreSQL. |
+| `src/internal/web` | Adaptar HTTP para os contratos públicos e renderizar HTML completo ou fragmentos HTMX. |
+| `src/tags/api`, `src/internal/access/api`, `src/internal/admin/api` | Definir as interfaces, os modelos e os erros disponíveis aos handlers. |
+| `src/tags` | Implementar as operações públicas e do titular. |
+| `src/internal/documents` | Gerar imagens de QR Code e etiquetas em PDF. |
+| `src/tags/internal/domain` | Validar perfil, foto e modelo, decidir disponibilidade e visibilidade em Go puro. |
+| `src/tags/internal/application` | Coordenar leituras, emissão, publicação, mensagens e movimentações por interfaces de repositório. |
+| `src/internal/access/internal/repository` e `src/internal/admin/internal/repository` | Definir os contratos de persistência de cada módulo. |
+| `internal/infrastructure/postgres` em tags, acesso e administração | Implementar consultas, gravações, bloqueios e transações com GORM e PostgreSQL. |
 
-O diretório `src/tags/internal` restringe os imports dos pacotes internos de tags ao próprio módulo, inclusive dentro do monólito. O domínio independe do Echo e do GORM. A aplicação recebe o repositório por injeção de dependência. O pacote `tags` monta a implementação concreta.
+O diretório `src/tags/internal` restringe os imports dos pacotes internos de tags ao próprio módulo, inclusive dentro do monólito. O domínio independe do Echo e do GORM. A aplicação recebe o repositório por injeção de dependência. O pacote `tags` monta a implementação concreta e converte os dados internos em [modelos públicos](../src/tags/api/api.go). Handlers nunca acessam infraestrutura, inclusive por meio de dependências indiretas das APIs. A montagem em `src/cmd/ptag` injeta os serviços, a geração de documentos e o Pix. A web não recebe conexões, chaves Pix ou clientes de e-mail. As regras de pagamento ficam em `src/internal/admin/internal/domain`, acessível apenas pelo módulo administrativo.
 
 ## Consulta pública
 
@@ -24,6 +27,14 @@ O diretório `src/tags/internal` restringe os imports dos pacotes internos de ta
 5. O Echo entrega HTML com cache desativado. Uma leitura representa uma solicitação ao servidor, inclusive recarregamentos ou acessos automáticos. Não comprova leitura física nem visualização humana.
 
 ## Persistência
+
+Cada módulo monta os repositórios em `postgres.go`. Os serviços recebem interfaces sem tipos do GORM. SQL e operações sobre tabelas ficam nas implementações de [tags](../src/tags/internal/infrastructure/postgres), [acesso](../src/internal/access/internal/infrastructure/postgres) e [administração](../src/internal/admin/internal/infrastructure/postgres).
+
+- `WithLogin` mantém o consumo do link, a criação da conta, a emissão opcional da tag e a sessão na mesma transação.
+- `WithBilling` mantém o bloqueio do pedido e da conta até concluir o pagamento, a alteração de vigência, os avisos e a vinculação ao pedido.
+- O repositório de notificações reserva cada aviso antes do envio. A chamada ao provedor ocorre fora da transação. A confirmação de entrega é uma operação separada.
+
+O [teste de reversão](../src/internal/web/repository_test.go) força falhas na última gravação do login e do Pix e repete as operações com o mesmo link e pedido.
 
 A CLI golang-migrate cria o esquema com `migrations/000001_initial.up.sql`. Cada alteração recebe uma nova versão sequencial. O GORM fica responsável pelo acesso aos dados. O processo web não altera tabelas na inicialização. Cada revisão guarda uma descrição e uma lista JSONB de campos com `label`, `kind`, `value` e `public`. Os tipos iniciais são `text`, `phone` e `url`. Chaves estrangeiras compostas impedem associar a revisão de outra tag ao perfil atual ou a uma leitura.
 
@@ -61,4 +72,4 @@ A migração `000002_impersonation` cria a tabela `admin_impersonations`. O aces
 
 A tabela `customers` registra o pedido de teste gratuito na conta. O titular sem Proteção ativo pode solicitar um teste em `/minhas` ou `/minhas/assinatura`. Em `/admin/testes`, a aprovação libera 168 horas a partir da confirmação, registra o operador em `plan_changes` e agenda o aviso por e-mail na mesma transação. A conta conserva a data final do teste para impedir uma segunda liberação. A faixa vermelha aparece enquanto essa data coincide com a vigência ativa. O teste não gera lançamento financeiro.
 
-O pacote `internal/admin` grava a alteração de plano, a identificação do operador e os avisos opcionais na mesma transação. Lançamentos de pagamentos e alterações de plano são independentes. Uma referência só pode existir uma vez entre pagamentos ativos. O comando `src/cmd/plano` atua diretamente na vigência, sem produzir registros do painel nem avisos.
+O pacote `internal/admin` grava a alteração de plano, a identificação do operador e os avisos opcionais na mesma transação. Lançamentos de pagamentos e alterações de plano são independentes. Uma referência só pode existir uma vez entre pagamentos ativos. O comando `src/cmd/plano` usa o repositório de operação por e-mail, sem produzir registros do painel nem avisos.

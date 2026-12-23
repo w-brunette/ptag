@@ -1,7 +1,6 @@
 package web
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"net/http/httptest"
@@ -13,21 +12,11 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v4"
-	"github.com/skip2/go-qrcode"
 	"github.com/w-brunette/ptag/src/internal/access"
+	"github.com/w-brunette/ptag/src/internal/admin"
+	"github.com/w-brunette/ptag/src/internal/documents"
 	"github.com/w-brunette/ptag/src/tags"
 )
-
-func TestLabelSheet(t *testing.T) {
-	png, err := qrcode.Encode("https://ptag.example/t/11111111-1111-4111-8111-111111111111", qrcode.Medium, 768)
-	if err != nil {
-		t.Fatal(err)
-	}
-	data, err := labelSheet(png, "11111111-1111-4111-8111-111111111111")
-	if err != nil || !bytes.HasPrefix(data, []byte("%PDF-")) || !bytes.Contains(data, []byte("/Subtype /Image")) || !bytes.Contains(data, []byte("/Count 1")) {
-		t.Fatalf("PDF inválido: %v", err)
-	}
-}
 
 func TestPersonalPostgres(t *testing.T) {
 	db := testDB(t)
@@ -39,7 +28,7 @@ func TestPersonalPostgres(t *testing.T) {
 	const email = "dono@example.org"
 	svc := tags.New(db)
 	var token string
-	auth := access.Service{DB: db, Deliver: func(_ context.Context, _ string, code string) error { token = code; return nil }}
+	auth := access.New(db, "", func(_ context.Context, _ string, code string) error { token = code; return nil })
 	login := func(addr string) string {
 		if err := auth.Request(ctx, addr, ""); err != nil {
 			t.Fatal(err)
@@ -65,7 +54,7 @@ func TestPersonalPostgres(t *testing.T) {
 	limitClock := time.Now()
 	e.Use(security(origin, netip.Addr{}, func() time.Time { return limitClock }))
 	Register(e, svc)
-	Digital{Access: auth, Tags: svc, Origin: origin}.Register(e)
+	Digital{Documents: documents.Renderer{}, Access: auth, Admin: admin.New(db, ""), Tags: svc, Origin: origin}.Register(e)
 	call := func(session, path string, form url.Values, status int) string {
 		t.Helper()
 		method := "GET"
@@ -146,9 +135,9 @@ func TestPersonalPostgres(t *testing.T) {
 	sql("UPDATE tags SET paused=true")
 	call("", public+"/mensagem", form, 410)
 	sql("UPDATE tags SET paused=false")
-	alerts := access.Alerts{DB: db, Origin: origin, Send: func(context.Context, string, string, string) error {
+	alerts := access.NewAlerts(db, origin, func(context.Context, string, string, string) error {
 		return errors.New("simulação de indisponibilidade")
-	}}
+	})
 	if _, err := alerts.Next(ctx); err == nil {
 		t.Fatal("esperava falha de entrega")
 	}
@@ -173,14 +162,14 @@ func TestPersonalPostgres(t *testing.T) {
 		t.Fatal("saldo de mensagens incorreto")
 	}
 	for i := 0; i < 10; i++ {
-		if err := svc.Manager.Contact(ctx, id, read(), "outra mensagem", nil, nil); err != nil {
+		if err := svc.Contact(ctx, id, read(), "outra mensagem", nil, nil); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if strings.Contains(call("", public, nil, 200), `name="leitura"`) {
 		t.Fatal("formulário após fim da cota")
 	}
-	if err := svc.Manager.Contact(ctx, id, form.Get("leitura"), "excedente", nil, nil); !errors.Is(err, tags.ErrUnavailable) {
+	if err := svc.Contact(ctx, id, form.Get("leitura"), "excedente", nil, nil); !errors.Is(err, tags.ErrUnavailable) {
 		t.Fatal("cota excedida", err)
 	}
 	sql("UPDATE tag_messages SET sent_at=now()-interval '1 month'")
@@ -212,7 +201,7 @@ func TestPersonalPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	details, err := svc.Manager.Details(ctx, ownerID, id)
+	details, err := svc.Details(ctx, ownerID, id)
 	if err != nil || details.Plan.Active || details.Lost || details.NotifyReads || details.AllowMessages || len(details.Messages) != 0 || len(details.History) != 0 {
 		t.Fatal("dados pagos disponíveis no servidor após o vencimento", err)
 	}

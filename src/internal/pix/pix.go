@@ -9,6 +9,9 @@ import (
 
 type Recipient struct{ Key, Name, City string }
 
+func (r Recipient) Enabled() bool         { return r.Key != "" }
+func (r Recipient) RecipientName() string { return r.Name }
+
 var keyPattern = regexp.MustCompile(`^([0-9]{11}|[0-9]{14}|\+[1-9][0-9]{1,14}|[a-z0-9._+%-]+@[a-z0-9.-]+\.[a-z]{2,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$`)
 var textPattern = regexp.MustCompile(`^[A-Z0-9][A-Z0-9 .-]*$`)
 

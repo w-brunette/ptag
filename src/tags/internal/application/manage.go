@@ -4,17 +4,16 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"math"
-	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/w-brunette/ptag/src/tags/api"
 	"github.com/w-brunette/ptag/src/tags/internal/domain"
 )
 
-var ErrConflict = errors.New("O perfil mudou. Reabra o cadastro para conferir a versão mais recente.")
+var ErrConflict = api.ErrConflict
 
 type Item struct {
 	LoanUnavailable              bool
@@ -39,7 +38,7 @@ type Plan struct {
 type Options struct{ Lost, NotifyReads, AllowMessages bool }
 
 const MonthlyMessages = 12
-const MonthlyReadings = 50
+const MonthlyReadings = api.MonthlyReadings
 
 type Quota struct {
 	Remaining int
@@ -81,14 +80,6 @@ type Activity struct {
 	Regions                   []Region
 }
 
-func (a Activity) Unlocated() int {
-	n := a.Reads
-	for _, region := range a.Regions {
-		n -= region.Readings
-	}
-	return n
-}
-
 type OwnerRepository interface {
 	Activity(context.Context, string, string) (Activity, error)
 	Ledger(context.Context, string, string) (Ledger, error)
@@ -103,36 +94,76 @@ type OwnerRepository interface {
 	Pause(context.Context, string, string, bool) error
 	Snapshot(context.Context, string, string, int) (domain.Revision, error)
 }
-type Manager struct{ OwnerRepository }
+type Manager struct{ repo OwnerRepository }
+
+func NewManager(repo OwnerRepository) Manager { return Manager{repo: repo} }
+
+func (m Manager) Snapshot(ctx context.Context, owner, id string, n int) (domain.Revision, error) {
+	v, err := m.repo.Snapshot(ctx, owner, id, n)
+	if err != nil {
+		return domain.Revision{}, err
+	}
+	v.Fields = v.PublicFields()
+	return v, nil
+}
+
+func (m Manager) Configure(ctx context.Context, owner, id string, o Options) error {
+	return m.repo.Configure(ctx, owner, id, o)
+}
+
+func (m Manager) Pause(ctx context.Context, owner, id string, paused bool) error {
+	return m.repo.Pause(ctx, owner, id, paused)
+}
+
+func (m Manager) List(ctx context.Context, owner string) ([]Item, error) {
+	return m.repo.List(ctx, owner)
+}
+
+func (m Manager) Plan(ctx context.Context, owner string) (Plan, error) {
+	return m.repo.Plan(ctx, owner)
+}
+
+func (m Manager) Details(ctx context.Context, owner, id string) (Details, error) {
+	return m.repo.Details(ctx, owner, id)
+}
+
+func (m Manager) Activity(ctx context.Context, owner, id string) (Activity, error) {
+	return m.repo.Activity(ctx, owner, id)
+}
+
+func (m Manager) Ledger(ctx context.Context, owner, id string) (Ledger, error) {
+	return m.repo.Ledger(ctx, owner, id)
+}
 
 func (m Manager) Publish(ctx context.Context, owner, id string, edit Edit) error {
 	if err := edit.Profile.Validate(); err != nil {
-		return err
+		if err == domain.ErrPhoto {
+			return api.ErrPhoto
+		}
+		return api.ErrInvalid
 	}
-	return m.Save(ctx, owner, id, edit)
+	return m.repo.Save(ctx, owner, id, edit)
 }
 
 // IssueQR scopes retries of the same form to one tag in the authenticated account.
 func (m Manager) IssueQR(ctx context.Context, owner, model, request string) (string, error) {
-	if request == "" || len(request) > 64 || (model != "pet" && model != "produto" && model != "outro") {
-		return "", domain.ErrInvalid
+	if request == "" || len(request) > 64 || !domain.ValidModel(model) {
+		return "", api.ErrInvalid
 	}
 	sum := sha256.Sum256([]byte(owner + ":" + model + ":" + request))
-	return m.CreateQR(ctx, owner, model, hex.EncodeToString(sum[:16]))
+	return m.repo.CreateQR(ctx, owner, model, hex.EncodeToString(sum[:16]))
 }
-
-var UUID = regexp.MustCompile("(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
 
 func (m Manager) Contact(ctx context.Context, publicID, reading, body string, lat, lon *float64) error {
 	body = strings.TrimSpace(body)
 	if body == "" || !utf8.ValidString(body) || utf8.RuneCountInString(body) > 1000 || strings.ContainsRune(body, 0) {
-		return domain.ErrInvalid
+		return api.ErrInvalid
 	}
 	if (lat == nil) != (lon == nil) || lat != nil && (math.IsNaN(*lat) || math.IsNaN(*lon) || math.Abs(*lat) > 90 || math.Abs(*lon) > 180) {
-		return domain.ErrInvalid
+		return api.ErrInvalid
 	}
-	if !UUID.MatchString(reading) || !UUID.MatchString(publicID) {
+	if !api.ValidID(reading) || !api.ValidID(publicID) {
 		return ErrUnavailable
 	}
-	return m.SaveMessage(ctx, publicID, reading, body, lat, lon)
+	return m.repo.SaveMessage(ctx, publicID, reading, body, lat, lon)
 }

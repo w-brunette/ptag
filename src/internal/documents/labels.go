@@ -1,13 +1,21 @@
-package web
+// Package documents renders QR images and printable label sheets.
+package documents
 
 import (
 	"bytes"
 
 	"github.com/go-pdf/fpdf"
+	qrcode "github.com/skip2/go-qrcode"
 )
 
-// labelSheet repeats the same QR, including its quiet zone, on one A4 page.
-func labelSheet(png []byte, id string) ([]byte, error) {
+type Renderer struct{}
+
+func (Renderer) QRCode(content string, size int) ([]byte, error) {
+	return qrcode.Encode(content, qrcode.Medium, size)
+}
+
+// LabelSheet repeats the same QR, including its quiet zone, on one A4 page.
+func (Renderer) LabelSheet(png []byte, id string) ([]byte, error) {
 	pdf := fpdf.New("P", "mm", "A4", "")
 	pdf.SetAutoPageBreak(false, 0)
 	pdf.AddPage()

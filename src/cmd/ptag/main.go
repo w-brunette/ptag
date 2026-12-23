@@ -12,7 +12,9 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/w-brunette/ptag/src/internal/access"
+	"github.com/w-brunette/ptag/src/internal/admin"
 	"github.com/w-brunette/ptag/src/internal/config"
+	"github.com/w-brunette/ptag/src/internal/documents"
 	"github.com/w-brunette/ptag/src/internal/web"
 	"github.com/w-brunette/ptag/src/tags"
 	"gorm.io/driver/postgres"
@@ -63,15 +65,15 @@ func run() error {
 	e.Server.WriteTimeout = 15 * time.Second
 	service := tags.New(db)
 	web.Register(e, service)
-	digital := web.Digital{
-		Origin: cfg.PublicURL, Tags: service, AdminEmail: cfg.AdminEmail, Pix: cfg.Pix,
+	digital := web.Digital{Documents: documents.Renderer{},
+		Origin: cfg.PublicURL, Tags: service, Admin: admin.New(db, cfg.AdminEmail), Pix: cfg.Pix,
 		Local:  cfg.SESFrom == "" && cfg.SMTP.Addr == "",
-		Access: access.Service{DB: db, Deliver: delivery.Links(cfg.PublicURL)},
+		Access: access.New(db, cfg.AdminEmail, delivery.Links(cfg.PublicURL)),
 	}
 	digital.Register(e)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	alerts := access.Alerts{DB: db, Origin: cfg.PublicURL, Send: delivery}
+	alerts := access.NewAlerts(db, cfg.PublicURL, delivery)
 	go alerts.Run(ctx)
 	done := make(chan error, 1)
 	go func() { done <- e.Start(cfg.HTTPAddr) }()

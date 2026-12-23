@@ -8,7 +8,7 @@ import (
 	_ "time/tzdata"
 
 	"github.com/labstack/echo/v4"
-	"github.com/w-brunette/ptag/src/tags"
+	tags "github.com/w-brunette/ptag/src/tags/api"
 )
 
 var saoPaulo = func() *time.Location {
@@ -41,7 +41,7 @@ func (d Digital) loans(c echo.Context) error {
 			}
 			input.LastID = n
 		}
-		err := d.Tags.Manager.Move(req.Context(), owner(c), id, input)
+		err := d.Tags.Move(req.Context(), owner(c), id, input)
 		switch {
 		case err == nil:
 			return c.Redirect(http.StatusSeeOther, "/minhas/"+id+"/retiradas")
@@ -56,7 +56,7 @@ func (d Digital) loans(c echo.Context) error {
 			return err
 		}
 	}
-	ledger, err := d.Tags.Manager.Ledger(c.Request().Context(), owner(c), id)
+	ledger, err := d.Tags.Ledger(c.Request().Context(), owner(c), id)
 	if err != nil {
 		return err
 	}

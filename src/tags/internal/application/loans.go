@@ -6,7 +6,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/w-brunette/ptag/src/tags/internal/domain"
+	"github.com/w-brunette/ptag/src/tags/api"
 )
 
 type Loan struct {
@@ -37,7 +37,7 @@ func validText(value string, limit int) bool {
 }
 
 func (m Manager) Move(ctx context.Context, actor, id string, v Movement) error {
-	if !UUID.MatchString(id) {
+	if !api.ValidID(id) {
 		return ErrUnavailable
 	}
 	v.Borrower = strings.TrimSpace(v.Borrower)
@@ -45,20 +45,20 @@ func (m Manager) Move(ctx context.Context, actor, id string, v Movement) error {
 	switch v.Action {
 	case "retirar":
 		if v.LastID < 0 || v.Borrower == "" || !validText(v.Borrower, 120) || !validText(v.Destination, 160) {
-			return domain.ErrInvalid
+			return api.ErrInvalid
 		}
 		if v.DueOn != "" {
 			if _, err := time.Parse("2006-01-02", v.DueOn); err != nil {
-				return domain.ErrInvalid
+				return api.ErrInvalid
 			}
 		}
 	case "devolver":
 		if v.LastID <= 0 {
-			return domain.ErrInvalid
+			return api.ErrInvalid
 		}
 	case "ativar", "desativar":
 	default:
-		return domain.ErrInvalid
+		return api.ErrInvalid
 	}
-	return m.ApplyMovement(ctx, actor, id, v)
+	return m.repo.ApplyMovement(ctx, actor, id, v)
 }

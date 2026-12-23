@@ -12,6 +12,7 @@ import (
 	"github.com/labstack/echo/v4"
 	"github.com/w-brunette/ptag/src/internal/access"
 	"github.com/w-brunette/ptag/src/internal/admin"
+	"github.com/w-brunette/ptag/src/internal/documents"
 	"github.com/w-brunette/ptag/src/internal/pix"
 	"github.com/w-brunette/ptag/src/tags"
 )
@@ -23,7 +24,8 @@ func TestAdminPostgres(t *testing.T) {
 	const operator = "admin@example.org"
 	const customer = "cliente@example.org"
 	var code string
-	auth := access.Service{DB: db, Deliver: func(_ context.Context, addr, token string) error { code = token; return nil }}
+	sendLink := func(_ context.Context, addr, token string) error { code = token; return nil }
+	auth := access.New(db, operator, sendLink)
 	login := func(email string) string {
 		if err := auth.Request(ctx, email, ""); err != nil {
 			t.Fatal(err)
@@ -40,7 +42,7 @@ func TestAdminPostgres(t *testing.T) {
 		e := echo.New()
 		e.Use(Security(origin, netip.Addr{}))
 		Register(e, tags.New(db))
-		Digital{Pix: recipient, Access: auth, Tags: tags.New(db), AdminEmail: address}.Register(e)
+		Digital{Documents: documents.Renderer{}, Pix: recipient, Access: access.New(db, address, sendLink), Tags: tags.New(db), Admin: admin.New(db, address)}.Register(e)
 		return e
 	}
 	e := server(operator)
@@ -115,7 +117,7 @@ func TestAdminPostgres(t *testing.T) {
 	if !strings.Contains(get("/admin?q=CLIENTE"), customer) || strings.Contains(get("/admin?plano=pessoal"), customer) {
 		t.Fatal("busca incorreta")
 	}
-	if _, err = tags.New(db).Manager.IssueQR(ctx, id, "produto", "teste"); err != nil {
+	if _, err = tags.New(db).IssueQR(ctx, id, "produto", "teste"); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(get(path), "Tags do cliente · 1") {
@@ -129,13 +131,13 @@ func TestAdminPostgres(t *testing.T) {
 		t.Fatal("assinatura ausente")
 	}
 	sent := 0
-	alerts := access.Alerts{DB: db, Origin: origin, Send: func(_ context.Context, to, subject, body string) error {
+	alerts := access.NewAlerts(db, origin, func(_ context.Context, to, subject, body string) error {
 		if to != customer || !strings.Contains(body, origin+"/minhas") {
 			t.Fatal("aviso incorreto")
 		}
 		sent++
 		return nil
-	}}
+	})
 	deliver := func(want bool) {
 		t.Helper()
 		if ok, err := alerts.NextPlanNotice(ctx); err != nil || ok != want {
@@ -157,7 +159,7 @@ func TestAdminPostgres(t *testing.T) {
 	if !strings.Contains(get("/admin/pagamentos"), "R$ 29,90 recebidos") || !strings.Contains(get(path), "ID-123") {
 		t.Fatal("pagamento ausente")
 	}
-	store := admin.Store{DB: db}
+	store := admin.New(db, "")
 	month := today[:7] + "-01"
 	m, err := store.Overview(ctx, month)
 	if err != nil || m.Personal != 1 || m.Free != 1 || m.Payers != 1 || m.Revenue != 2990 || m.Tags != 1 {
@@ -215,12 +217,12 @@ func TestAdminPostgres(t *testing.T) {
 			t.Fatal("fila incorreta")
 		}
 		request(session, approve, post, 403)
-		if p, err := tags.New(db).Manager.Plan(ctx, id); err != nil || p.Active {
+		if p, err := tags.New(db).Plan(ctx, id); err != nil || p.Active {
 			t.Fatal("acesso antes da aprovação", err)
 		}
 		request(operatorSession, approve, post, 303)
 		request(operatorSession, approve, post, 409)
-		p, err := tags.New(db).Manager.Plan(ctx, id)
+		p, err := tags.New(db).Plan(ctx, id)
 		if err != nil || !p.Active || p.Until == nil || p.StartedAt == nil || p.Until.Sub(*p.StartedAt) != 168*time.Hour {
 			t.Fatal("vigência incorreta", p, err)
 		}
@@ -228,19 +230,19 @@ func TestAdminPostgres(t *testing.T) {
 		if !strings.Contains(active, "trial-banner") || !strings.Contains(request(session, "/minhas/assinatura", nil, 200), "trial-banner") || strings.Contains(get(queue), approve) || !strings.Contains(get(path), "Proteção · em teste") {
 			t.Fatal("estado após aprovação")
 		}
-		trialAlerts := access.Alerts{DB: db, Origin: origin, Send: func(_ context.Context, to, subject, body string) error {
+		trialAlerts := access.NewAlerts(db, origin, func(_ context.Context, to, subject, body string) error {
 			if to != customer || !strings.Contains(subject, "teste gratuito") || !strings.Contains(body, p.Until.UTC().Format("02/01/2006 às 15:04")) {
 				t.Fatal("confirmação incorreta")
 			}
 			return nil
-		}}
+		})
 		if ok, err := trialAlerts.NextPlanNotice(ctx); err != nil || !ok {
 			t.Fatal("e-mail do teste", err)
 		}
 		if !strings.Contains(get("/admin/pagamentos"), "R$ 0,00 recebidos") {
 			t.Fatal("teste gerou receita")
 		}
-		store := admin.Store{DB: db}
+		store := admin.New(db, "")
 		if err := store.Subscribe(ctx, id, "mensal"); err != nil {
 			t.Fatal(err)
 		}
@@ -249,7 +251,7 @@ func TestAdminPostgres(t *testing.T) {
 			t.Fatal(err)
 		}
 		request(operatorSession, path+"/pix", url.Values{"pedido": {order.Txid}, "referencia": {"TESTE-PIX"}, "data": {today}}, 303)
-		paid, err := tags.New(db).Manager.Plan(ctx, id)
+		paid, err := tags.New(db).Plan(ctx, id)
 		if err != nil || !paid.Active || !paid.Until.After(*p.Until) || strings.Contains(request(session, "/minhas", nil, 200), "trial-banner") {
 			t.Fatal("conversão do teste em assinatura", err)
 		}
@@ -331,7 +333,7 @@ func TestAdminPostgres(t *testing.T) {
 		if !strings.Contains(get("/admin/assinaturas"), order.Txid) || !strings.Contains(request(session, checkout, nil, 200), "Não pague novamente") {
 			t.Fatal("status do pedido")
 		}
-		if plan, err := tags.New(db).Manager.Plan(ctx, id); err != nil || plan.Active {
+		if plan, err := tags.New(db).Plan(ctx, id); err != nil || plan.Active {
 			t.Fatal("ativação indevida", err)
 		}
 		confirm := url.Values{"pedido": {order.Txid}, "referencia": {"PIX-01"}, "data": {today}}
@@ -344,7 +346,7 @@ func TestAdminPostgres(t *testing.T) {
 			t.Fatal("Pix confirmado ainda pendente")
 		}
 		request(operatorSession, path+"/pix", confirm, 409)
-		plan, err := tags.New(db).Manager.Plan(ctx, id)
+		plan, err := tags.New(db).Plan(ctx, id)
 		if err != nil || !plan.Active || !strings.Contains(get("/admin/pagamentos"), "R$ 99,90 recebidos") {
 			t.Fatal(plan, err)
 		}
@@ -358,7 +360,7 @@ func TestAdminPostgres(t *testing.T) {
 		request(operatorSession, path+"/pix", confirm, 409)
 		confirm.Set("referencia", "PIX-02")
 		request(operatorSession, path+"/pix", confirm, 303)
-		renewed, err := tags.New(db).Manager.Plan(ctx, id)
+		renewed, err := tags.New(db).Plan(ctx, id)
 		if err != nil || !renewed.Until.After(*plan.Until) || !strings.Contains(get("/admin/pagamentos"), "R$ 109,80 recebidos") {
 			t.Fatal(renewed, err)
 		}
