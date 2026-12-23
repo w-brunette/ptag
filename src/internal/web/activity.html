@@ -4,7 +4,7 @@
   {{with .Activity}}
   <section class="activity" id="atividade" aria-labelledby="activity-title">
     <h2 id="activity-title">Atividade {{if $single}}da tag{{else}}das tags{{end}}</h2>
-    <small>Últimos 30 dias · Horário de Brasília</small>
+    <small>Últimos 30 dias · Horário de Brasília · Até {{monthlyReadings}} leituras por tag por mês (UTC)</small>
     <div class="activity-grid">
       <div>
         <h3>Leituras <strong>{{.Reads}}</strong></h3>

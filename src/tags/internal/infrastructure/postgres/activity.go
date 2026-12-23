@@ -25,10 +25,13 @@ func (r Repository) Activity(ctx context.Context, owner, publicID string) (appli
 		Lat, Lon string
 	}
 	err := db.Raw(scope+`
- , events AS (
- SELECT t.id, 'read' AS kind, r.read_at AS at, '' AS borrower,r.id AS reading_id
+ , readings AS (
+ SELECT r.tag_id,r.id,r.read_at,`+monthlyReadingRank+` AS position
  FROM owned t JOIN tag_readings r ON r.tag_id=t.id
  WHERE r.read_at >= now()-interval '30 days'
+ ), events AS (
+ SELECT tag_id AS id, 'read' AS kind, read_at AS at, '' AS borrower,id AS reading_id
+ FROM readings WHERE position<=?
  UNION ALL
  SELECT t.id, e.kind, e.at, l.borrower,NULL
  FROM owned t JOIN tag_loans l ON l.tag_id=t.id
@@ -49,7 +52,7 @@ func (r Repository) Activity(ctx context.Context, owner, publicID string) (appli
  FROM events e JOIN tag_messages m ON m.reading_id=e.reading_id
  WHERE m.latitude IS NOT NULL
  GROUP BY 7,8
- ORDER BY position,total DESC,lat,lon`, args...).Scan(&rows).Error
+ ORDER BY position,total DESC,lat,lon`, append(args, application.MonthlyReadings)...).Scan(&rows).Error
 	if err != nil {
 		return a, err
 	}

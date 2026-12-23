@@ -23,9 +23,12 @@ var (
 type Store struct{ DB *gorm.DB }
 
 type Metrics struct {
-	OpenPix, ReportedPix                                              int64
+	OpenPix, ReportedPix, ReportedAmount, ConfirmedPix, PixRevenue    int64
 	Customers, Free, Personal, Expiring, Payers, Tags, Reads, Revenue int64
 }
+
+func (m Metrics) AwaitingPix() int64 { return m.OpenPix - m.ReportedPix }
+
 type Customer struct {
 	ID, Email        string
 	Until            *time.Time
@@ -68,11 +71,14 @@ func (s Store) Overview(ctx context.Context, month string) (Metrics, error) {
  (SELECT count(*) FROM tags) AS tags,(SELECT count(*) FROM tag_readings) AS reads,
  (SELECT count(*) FROM subscription_orders WHERE `+openOrder+`) AS open_pix,
  (SELECT count(*) FROM subscription_orders WHERE `+openOrder+` AND reported_at IS NOT NULL) AS reported_pix,
- p.revenue,p.payers
+ (SELECT coalesce(sum(amount_cents),0) FROM subscription_orders WHERE `+openOrder+` AND reported_at IS NOT NULL) AS reported_amount,
+ p.revenue,p.payers,p.confirmed_pix,p.pix_revenue
  FROM customers RIGHT JOIN (
- SELECT coalesce(sum(amount_cents),0) AS revenue,count(DISTINCT customer_id) AS payers FROM manual_payments
+ SELECT coalesce(sum(p.amount_cents),0) AS revenue,count(DISTINCT p.customer_id) AS payers,
+ count(o.payment_id) AS confirmed_pix,coalesce(sum(p.amount_cents) FILTER (WHERE o.payment_id IS NOT NULL),0) AS pix_revenue
+ FROM manual_payments p LEFT JOIN subscription_orders o ON o.payment_id=p.id
  WHERE voided_at IS NULL AND paid_on>=?::date AND paid_on<?::date+interval '1 month'
- ) p ON true GROUP BY p.revenue,p.payers`, month, month).Scan(&m).Error
+ ) p ON true GROUP BY p.revenue,p.payers,p.confirmed_pix,p.pix_revenue`, month, month).Scan(&m).Error
 	m.Free = m.Customers - m.Personal
 	return m, err
 }

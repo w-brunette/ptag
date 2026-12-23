@@ -39,6 +39,12 @@ func (r Repository) owned(ctx context.Context, owner, id string, lock bool) (str
 	}
 	return row.ID, application.Item{PublicID: id, Model: row.Model, Revision: row.Revision, Paused: row.Paused, LoansEnabled: row.LoansEnabled}, nil
 }
+
+// The history and activity panels share the same UTC calendar and tie-breaker.
+const monthlyReadingRank = `row_number() OVER (
+ PARTITION BY r.tag_id,date_trunc('month',r.read_at,'UTC')
+ ORDER BY r.read_at DESC,r.id DESC)`
+
 func (r Repository) Details(ctx context.Context, owner, id string) (application.Details, error) {
 	key, item, err := r.owned(ctx, owner, id, false)
 	d := application.Details{Item: item}
@@ -55,7 +61,10 @@ func (r Repository) Details(ctx context.Context, owner, id string) (application.
 		d.LoansEnabled = false
 		return d, err
 	}
-	err = r.DB.WithContext(ctx).Raw("SELECT read_at AS at,revision,reason FROM tag_readings WHERE tag_id=? ORDER BY read_at DESC LIMIT 100", key).Scan(&d.History).Error
+	err = r.DB.WithContext(ctx).Raw(`SELECT read_at AS at,revision,reason FROM (
+ SELECT r.id,r.read_at,r.revision,r.reason,`+monthlyReadingRank+` AS position
+ FROM tag_readings r WHERE r.tag_id=?
+ ) history WHERE position<=? ORDER BY read_at DESC,id DESC LIMIT 100`, key, application.MonthlyReadings).Scan(&d.History).Error
 	return d, err
 }
 func (r Repository) Snapshot(ctx context.Context, owner, id string, n int) (domain.Revision, error) {

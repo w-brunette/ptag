@@ -29,10 +29,20 @@ func (s Store) Order(ctx context.Context, id string) (Order, error) {
 	return o, err
 }
 
-func (s Store) Pending(ctx context.Context, offset int) ([]Order, error) {
+func (s Store) Pending(ctx context.Context, status string, limit, offset int) ([]Order, error) {
+	condition := openOrder
+	switch status {
+	case "":
+	case "conferir":
+		condition += " AND reported_at IS NOT NULL"
+	case "aguardando":
+		condition += " AND reported_at IS NULL"
+	default:
+		return nil, ErrInvalid
+	}
 	var orders []Order
 	err := s.DB.WithContext(ctx).Raw(`SELECT o.*, c.email FROM subscription_orders o JOIN customers c ON c.id=o.customer_id
- WHERE `+openOrder+` ORDER BY reported_at NULLS LAST, created_at, txid LIMIT ? OFFSET ?`, PageSize+1, offset).Scan(&orders).Error
+ WHERE `+condition+` ORDER BY reported_at NULLS LAST, created_at, txid LIMIT ? OFFSET ?`, limit, offset).Scan(&orders).Error
 	return orders, err
 }
 

@@ -268,6 +268,28 @@ func TestDigitalPostgres(t *testing.T) {
 	if !strings.Contains(get(base, 200), "Ver revisão 1") || !strings.Contains(get(public, 200), "Após login") {
 		t.Fatal("histórico ou edição após login")
 	}
+	// Both tags have 51 reads this month, plus one earlier month on the first tag.
+	if err := tx.Exec(`UPDATE tag_readings SET read_at=now()-interval '40 days';
+ INSERT INTO tag_readings(tag_id,revision,read_at)
+ SELECT t.id,1,date_trunc('month',now(),'UTC') FROM tags t
+ JOIN customers c ON t.customer_id=c.id WHERE c.email='teste@example.org';
+ INSERT INTO tag_readings(tag_id,revision,read_at)
+ SELECT t.id,t.current_revision,now() FROM tags t JOIN customers c ON t.customer_id=c.id
+ CROSS JOIN generate_series(1,50) WHERE c.email='teste@example.org'`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if html := get(second, 200); strings.Count(html, "Ver revisão") != 50 || !strings.Contains(html, "Até 50 leituras por mês") {
+		t.Fatal("limite mensal da segunda tag")
+	}
+	if html := get(base, 200); strings.Count(html, "Ver revisão 3") != 51 || strings.Count(html, "Ver revisão 1") != 1 || !strings.Contains(html, "Ver revisão 2") {
+		t.Fatal("leituras antigas do mês ou histórico anterior incorreto")
+	}
+	if !strings.Contains(get(public, 200), "Após login") {
+		t.Fatal("limite de histórico bloqueou o perfil")
+	}
+	if html := get("/minhas", 200); !strings.Contains(html, "Leituras <strong>100</strong>") {
+		t.Fatal("limite de leituras por tag no painel")
+	}
 	if err := tx.Exec("UPDATE customer_sessions SET expires_at=now()").Error; err != nil {
 		t.Fatal(err)
 	}

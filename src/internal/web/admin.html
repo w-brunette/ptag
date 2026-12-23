@@ -11,13 +11,44 @@
       <div><span>Tags emitidas</span><strong>{{.Metrics.Tags}}</strong>{{.Metrics.Reads}} leituras registradas</div>
       <a class="admin-revenue" href="/admin/pagamentos"><span>Recebido no mês</span><strong>{{brl .Metrics.Revenue}}</strong>{{.Metrics.Payers}} clientes com pagamento</a>
     </div>
-    <h2>Acompanhamento</h2>
+    <div class="admin-heading">
+      <h2>Confirmações Pix</h2>
+      <a href="/admin/assinaturas">Todos os pedidos em aberto →</a>
+    </div>
     <div class="admin-panel follow-up">
-      <a href="/admin/assinaturas">
+      <a href="/admin/assinaturas?status=conferir">
         <span class="counter">{{.Metrics.ReportedPix}}</span>
-        <span><strong>Pix para conferir</strong>Pagamentos informados pelos clientes</span>
+        <span><strong>Pix para conferir</strong>{{brl .Metrics.ReportedAmount}} informados pelos clientes</span>
         <span aria-hidden="true">→</span>
       </a>
+      <a href="/admin/assinaturas?status=aguardando">
+        <span class="counter">{{.Metrics.AwaitingPix}}</span>
+        <span><strong>Aguardando pagamento</strong>Pedidos sem aviso do cliente</span>
+        <span aria-hidden="true">→</span>
+      </a>
+      <a href="/admin/pagamentos">
+        <span class="counter">{{.Metrics.ConfirmedPix}}</span>
+        <span><strong>Pedidos Pix confirmados no mês</strong>{{brl .Metrics.PixRevenue}} recebidos</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+    <section class="admin-panel">
+      <h2>Fila de conferência</h2>
+      {{if .Orders}}
+      <p>Até cinco avisos, do mais antigo ao mais recente. Confira cada Pix no extrato antes de ativar o plano.</p>
+      <div class="admin-scroll"><table>
+        <thead><tr><th>Cliente e pedido</th><th>Aviso (Brasília)</th><th>Plano</th><th>Valor</th><th>Ação</th></tr></thead>
+        <tbody>{{range .Orders}}<tr>
+          <td><a href="/admin/clientes/{{.CustomerID}}">{{.Email}}</a><br><small>{{.Txid}}</small></td>
+          <td data-label="Aviso (Brasília)">{{loanTime .ReportedAt}}</td>
+          <td data-label="Plano">{{if eq .Months 12}}Anual{{else}}Mensal{{end}}</td>
+          <td data-label="Valor">{{brl .AmountCents}}</td>
+          <td><a class="btn btn-outline-primary" href="/admin/assinaturas?status=conferir#pedido-{{.Txid}}">Conferir</a></td>
+        </tr>{{end}}</tbody>
+      </table></div>
+      {{else}}<p>Nenhum aviso de pagamento pendente.</p>{{end}}
+    </section>
+    <div class="admin-panel follow-up">
       <a href="/admin/clientes?plano=vencendo">
         <span class="counter">{{.Metrics.Expiring}}</span>
         <span><strong>Assinaturas a vencer</strong>Clientes com vencimento nos próximos 7 dias</span>
@@ -69,8 +100,13 @@
   {{else if eq .Screen "assinaturas"}}
     <small>Administração</small><h1>Pedidos Pix</h1>
     <p>Confira o valor e o identificador do pedido no extrato antes de ativar o plano. O aviso do cliente não comprova o pagamento.</p>
+    <nav class="section-links" aria-label="Filtrar pedidos Pix">
+      <a href="/admin/assinaturas" {{if not .Filter}}aria-current="page"{{end}}>Todos em aberto</a>
+      <a href="/admin/assinaturas?status=conferir" {{if eq .Filter "conferir"}}aria-current="page"{{end}}>Para conferir</a>
+      <a href="/admin/assinaturas?status=aguardando" {{if eq .Filter "aguardando"}}aria-current="page"{{end}}>Aguardando pagamento</a>
+    </nav>
     {{range .Orders}}
-    <section class="admin-panel">
+    <section class="admin-panel" id="pedido-{{.Txid}}">
       <a href="/admin/clientes/{{.CustomerID}}">{{.Email}}</a>
       <h2>Proteção {{if eq .Months 12}}anual{{else}}mensal{{end}} · {{brl .AmountCents}}</h2>
       <p>Pedido <strong>{{.Txid}}</strong> · {{loanTime .CreatedAt}} (Brasília)</p>

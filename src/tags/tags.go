@@ -22,6 +22,9 @@ type Edit = application.Edit
 type Details = application.Details
 type Options = application.Options
 type Plan = application.Plan
+
+const MonthlyReadings = application.MonthlyReadings
+
 type Activity = application.Activity
 type Item = application.Item
 type Ledger = application.Ledger

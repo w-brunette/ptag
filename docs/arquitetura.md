@@ -27,7 +27,7 @@ O diretório `src/tags/internal` restringe os imports dos pacotes internos de ta
 
 A CLI golang-migrate aplica os pares de arquivos SQL `.up.sql` e `.down.sql` de `migrations/`. Cada alteração recebe uma nova versão sequencial. O GORM fica responsável pelo acesso aos dados. O processo web não altera tabelas na inicialização. Cada revisão guarda uma descrição e uma lista JSONB de campos com `label`, `kind`, `value` e `public`. Os tipos iniciais são `text`, `phone` e `url`. Chaves estrangeiras compostas impedem associar a revisão de outra tag ao perfil atual ou a uma leitura.
 
-A publicação bloqueia a linha da tag, confere o proprietário e a revisão de origem, insere a nova revisão e atualiza a referência na mesma transação. A imagem é armazenada na revisão em PostgreSQL. A área privada mostra as últimas 100 leituras e permite visualizar os campos públicos da revisão original.
+A publicação bloqueia a linha da tag, confere o proprietário e a revisão de origem, insere a nova revisão e atualiza a referência na mesma transação. A imagem é armazenada na revisão em PostgreSQL. No plano Proteção, o histórico mostra as 50 leituras mais recentes de cada tag por mês civil em UTC, com até 100 registros na tela. O painel aplica o mesmo limite mensal antes de somar as leituras por região e por conta. As consultas públicas continuam registradas e o titular pode visualizar os campos públicos da revisão original.
 
 ## Fluxo digital
 

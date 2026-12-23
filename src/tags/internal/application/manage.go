@@ -39,6 +39,7 @@ type Plan struct {
 type Options struct{ Lost, NotifyReads, AllowMessages bool }
 
 const MonthlyMessages = 12
+const MonthlyReadings = 50
 
 type Quota struct {
 	Remaining int

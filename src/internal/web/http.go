@@ -36,17 +36,18 @@ func modelLabel(id string) string {
 }
 
 var page = template.Must(template.New("").Funcs(template.FuncMap{
-	"monthly":    func() int64 { return admin.Monthly },
-	"annual":     func() int64 { return admin.Annual },
-	"savings":    func() int64 { return admin.Monthly*12 - admin.Annual },
-	"tagModels":  func() []tagModel { return tagModels },
-	"modelLabel": modelLabel,
-	"brl":        admin.BRL,
-	"loanTime":   loanTime,
-	"localDate":  func(t time.Time) string { return t.In(saoPaulo).Format("02/01/2006") },
-	"localTime":  func(t time.Time) string { return t.In(saoPaulo).Format("02/01/2006 às 15:04") },
-	"photo":      photoURL,
-	"json":       func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err },
+	"monthlyReadings": func() int { return tags.MonthlyReadings },
+	"monthly":         func() int64 { return admin.Monthly },
+	"annual":          func() int64 { return admin.Annual },
+	"savings":         func() int64 { return admin.Monthly*12 - admin.Annual },
+	"tagModels":       func() []tagModel { return tagModels },
+	"modelLabel":      modelLabel,
+	"brl":             admin.BRL,
+	"loanTime":        loanTime,
+	"localDate":       func(t time.Time) string { return t.In(saoPaulo).Format("02/01/2006") },
+	"localTime":       func(t time.Time) string { return t.In(saoPaulo).Format("02/01/2006 às 15:04") },
+	"photo":           photoURL,
+	"json":            func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err },
 }).ParseFS(templates, "*.html"))
 
 type view struct {

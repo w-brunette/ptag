@@ -68,7 +68,11 @@ func (d Digital) registerAdmin(g *echo.Group) {
 		if err != nil {
 			return err
 		}
-		return render(c, 200, "page.html", view{Admin: &adminPage{Screen: "overview", Metrics: m}})
+		orders, err := store.Pending(c.Request().Context(), "conferir", 5, 0)
+		if err != nil {
+			return err
+		}
+		return render(c, 200, "page.html", view{Admin: &adminPage{Screen: "overview", Metrics: m, Orders: orders}})
 	})
 	g.GET("/assinaturas", adminList(store, "assinaturas"))
 	g.POST("/clientes/:id/pix", adminCustomer(store))
@@ -108,6 +112,10 @@ func adminList(store admin.Store, screen string) echo.HandlerFunc {
 		}
 		params := url.Values{}
 		if screen == "assinaturas" {
+			p.Filter = c.QueryParam("status")
+			if p.Filter != "" {
+				params.Set("status", p.Filter)
+			}
 			p.Today = time.Now().In(saoPaulo).Format("2006-01-02")
 		} else if screen == "pagamentos" {
 			if raw := c.QueryParam("mes"); raw != "" {
@@ -131,7 +139,7 @@ func adminList(store admin.Store, screen string) echo.HandlerFunc {
 		offset := (p.Page - 1) * admin.PageSize
 		more := false
 		if screen == "assinaturas" {
-			p.Orders, err = store.Pending(ctx, offset)
+			p.Orders, err = store.Pending(ctx, p.Filter, admin.PageSize+1, offset)
 			if len(p.Orders) > admin.PageSize {
 				more = true
 				p.Orders = p.Orders[:admin.PageSize]

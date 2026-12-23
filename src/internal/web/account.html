@@ -192,7 +192,7 @@
         <h2>Recursos do plano Proteção</h2>
         <p>{{if not .Revision}}Seu QR Code está pronto. Publique o perfil gratuitamente. {{end}}Uma assinatura libera os recursos abaixo para todas as suas tags.</p>
         <ul class="perks">
-          <li><a href="/minhas/assinatura">Consultar o histórico de leituras e as revisões{{template "paid-lock"}}</a></li>
+          <li><a href="/minhas/assinatura">Histórico de até {{monthlyReadings}} leituras por tag ao mês e revisões{{template "paid-lock"}}</a></li>
           <li><a href="/minhas/assinatura">Ativar modo perdido{{template "paid-lock"}}</a></li>
           <li><a href="/minhas/assinatura">Receber alertas de leitura{{template "paid-lock"}}</a></li>
           <li><a href="/minhas/assinatura">Receber mensagens com localização opcional{{template "paid-lock"}}</a></li>
@@ -212,7 +212,7 @@
         </article>
       {{else}}<p>Nenhuma mensagem recebida.</p>{{end}}
       <h2 id="historico" tabindex="-1">Histórico de leituras</h2>
-      <p>Últimas 100 consultas · Horários em UTC</p>
+      <p>Até {{monthlyReadings}} leituras por mês em UTC. Se houver mais, ficam visíveis as mais recentes. O histórico exibe até 100 registros no total.</p>
       {{range .History}}
         <div class="event">{{.At.UTC.Format "02/01/2006 15:04:05"}}
         {{if .Revision}}<a href="/minhas/{{$.Tag.PublicID}}/revisoes/{{.Revision}}">Ver revisão {{.Revision}}</a>{{else if eq .Reason "paused"}}Em pausa{{else if eq .Reason "expired"}}Vencida{{else}}Sem publicação{{end}}</div>
