@@ -143,6 +143,30 @@
     </section>
     {{else}}<p>Nenhum pedido pendente.</p>{{end}}
     {{template "admin-pager" .}}
+  {{else if eq .Screen "recebimentos"}}
+    <small>Administração</small><h1>Recebimentos</h1>
+    <section class="admin-panel">
+      <form class="admin-filters" action="/admin/recebimentos">
+        <label>De<input type="date" name="inicio" value="{{.Start}}"></label>
+        <label>Até<input type="date" name="fim" value="{{.End}}"></label>
+        <label>E-mail do cliente<input type="search" name="q" value="{{.Search}}" maxlength="254"></label>
+        <button class="btn btn-primary">Consultar</button>
+      </form>
+      <p><a href="/admin/recebimentos">Mês atual</a> · <a href="/admin/recebimentos?inicio=&amp;fim=&amp;q={{.Search}}">Todo o período</a></p>
+      <h2>{{brl .Metrics.Revenue}} recebidos</h2>
+      <p>O total inclui Pix confirmados e pagamentos manuais pela data de recebimento. Lançamentos anulados ficam de fora.</p>
+      {{if .Receipts}}
+      <div class="admin-scroll"><table>
+        <thead><tr><th>Cliente</th><th>Pagamentos</th><th>Total recebido</th></tr></thead>
+        <tbody>{{range .Receipts}}<tr>
+          <td><a href="/admin/clientes/{{.ID}}">{{.Email}}</a></td>
+          <td data-label="Pagamentos">{{.Payments}}</td>
+          <td data-label="Total recebido"><strong>{{brl .Amount}}</strong></td>
+        </tr>{{end}}</tbody>
+      </table></div>
+      {{else}}<p>Nenhum recebimento encontrado com esses filtros.</p>{{end}}
+      {{template "admin-pager" .}}
+    </section>
   {{else if eq .Screen "pagamentos"}}
     <small>Administração</small><h1>Pagamentos</h1>
     <section class="admin-panel">

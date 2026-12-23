@@ -109,6 +109,35 @@ func (s Store) Customers(ctx context.Context, q, filter string, offset int) ([]C
 	return rows, err
 }
 
+type CustomerReceipt struct {
+	ID, Email               string
+	Payments, Amount, Total int64
+}
+
+func (s Store) Receipts(ctx context.Context, start, end, search string, offset int) ([]CustomerReceipt, error) {
+	for _, date := range []string{start, end} {
+		if date != "" {
+			if _, err := time.Parse(time.DateOnly, date); err != nil || date < "0001-01-01" {
+				return nil, ErrInvalid
+			}
+		}
+	}
+	if (end != "" && start > end) || len(search) > 254 {
+		return nil, ErrInvalid
+	}
+	var rows []CustomerReceipt
+	err := s.DB.WithContext(ctx).Raw(`
+ SELECT c.id,c.email,count(*) AS payments,sum(p.amount_cents) AS amount,
+        sum(sum(p.amount_cents)) OVER ()::bigint AS total
+ FROM manual_payments p JOIN customers c ON c.id=p.customer_id
+ WHERE p.voided_at IS NULL AND strpos(lower(c.email),lower(?))>0
+   AND p.paid_on BETWEEN coalesce(nullif(?,'')::date,'-infinity'::date)
+                     AND coalesce(nullif(?,'')::date,'infinity'::date)
+ GROUP BY c.id,c.email ORDER BY amount DESC,c.email,c.id LIMIT ? OFFSET ?`,
+		search, start, end, PageSize+1, offset).Scan(&rows).Error
+	return rows, err
+}
+
 const paymentFields = `SELECT p.id,p.customer_id,c.email,p.paid_on,p.amount_cents,p.method,p.reference,p.voided_at,
  a.email AS admin,v.email AS voided_by FROM manual_payments p
  JOIN customers c ON c.id=p.customer_id JOIN customers a ON a.id=p.admin_id LEFT JOIN customers v ON v.id=p.voided_by `

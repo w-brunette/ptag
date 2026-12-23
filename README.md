@@ -59,6 +59,8 @@ Aplique as migrações pendentes e configure `ADMIN_EMAIL` com um único endere�
 - **Pagamentos** registra recebimentos já conferidos fora do PTAG. Informe o valor em reais sem separador de milhar, a data, o meio e uma referência única. A anulação preserva o histórico e não efetua estorno. Registrar ou anular não altera o plano. Após registrar um pagamento, ajuste a vigência do cliente na mesma tela.
 - **Recebido no mês** soma os lançamentos válidos pela data de recebimento, usando o calendário de Brasília. Os clientes com pagamento são contados uma vez por mês. A tabela inclui lançamentos anulados para conferência.
 
+- **Recebimentos** mostra o total do mês atual e os valores por cliente. Filtre pelo e-mail e pelas datas de recebimento, incluindo os dois dias selecionados. Use **Todo o período** para consultar o histórico completo. A soma inclui Pix confirmados e pagamentos manuais válidos em todas as páginas.
+
 ### Ativação manual pelo terminal
 
 Com o ambiente carregado, a migração inicial aplicada e o e-mail já confirmado, execute na raiz do repositório. Substitua o e-mail e escolha uma data futura. A data representa o primeiro dia fora do plano, às 00h UTC.

@@ -6,6 +6,7 @@
       <a href="/admin/assinaturas" {{if eq .Screen "assinaturas"}}aria-current="page"{{end}}>Pedidos Pix</a>
       <a href="/admin/testes" {{if eq .Screen "testes"}}aria-current="page"{{end}}>Testes grátis</a>
       <a href="/admin/pagamentos" {{if eq .Screen "pagamentos"}}aria-current="page"{{end}}>Pagamentos</a>
+      <a href="/admin/recebimentos" {{if eq .Screen "recebimentos"}}aria-current="page"{{end}}>Recebimentos</a>
     {{else}}
       {{with .Account}}
       <a href="/minhas" {{if eq .Screen "dashboard"}}aria-current="page"{{end}}>Visão geral</a>

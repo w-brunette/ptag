@@ -102,6 +102,7 @@ func TestAdminPostgres(t *testing.T) {
 	path := "/admin/clientes/" + id
 	request(session, "/admin", nil, 403)
 	request(session, "/admin/clientes", nil, 403)
+	request(session, "/admin/recebimentos", nil, 403)
 	if !strings.Contains(get("/admin/clientes"), customer) || strings.Contains(get("/admin"), customer) {
 		t.Fatal("lista e visão geral devem ser separadas")
 	}
@@ -423,6 +424,30 @@ func TestAdminPostgres(t *testing.T) {
 		}
 	})
 
+	t.Run("Recebimentos", func(t *testing.T) {
+		const report = "/admin/recebimentos"
+		request(operatorSession, report+"?inicio=2025-03-01&fim=2025-02-28", nil, 400)
+		request(operatorSession, report+"?inicio=2025-02-29", nil, 400)
+		if err := db.Exec(`WITH clients AS (
+ INSERT INTO customers(email) SELECT 'relatorio' || n || '@example.org' FROM generate_series(1,26) n
+ RETURNING id,email)
+ INSERT INTO manual_payments(customer_id,admin_id,amount_cents,method,reference,paid_on)
+ SELECT c.id,a.id,100,'Pix',c.email || d.day,d.day FROM clients c CROSS JOIN customers a
+ CROSS JOIN (VALUES (date '2024-01-31'),(date '2024-02-01'),(date '2024-02-02')) d(day)
+ WHERE a.email=?`, operator).Error; err != nil {
+			t.Fatal(err)
+		}
+		const period = report + "?inicio=2024-01-31&fim=2024-02-01&q=RELATORIO"
+		for _, url := range []string{period, period + "&pagina=2"} {
+			body := get(url)
+			if !strings.Contains(body, "R$ 52,00 recebidos") || !strings.Contains(body, "R$ 2,00") {
+				t.Fatal("total ou agrupamento incorreto", url)
+			}
+		}
+		if !strings.Contains(get(report+"?inicio=&fim=&q=relatorio1%40"), "R$ 3,00 recebidos") {
+			t.Fatal("histórico por cliente incorreto")
+		}
+	})
 	e = server("")
 	request(operatorSession, "/admin", nil, 404)
 }

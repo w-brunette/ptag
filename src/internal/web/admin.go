@@ -15,6 +15,8 @@ import (
 )
 
 type adminPage struct {
+	Start, End                                            string
+	Receipts                                              []admin.CustomerReceipt
 	Trials                                                []admin.TrialRequest
 	Screen, Search, Filter, Month, Today, Notice, Problem string
 	Previous, Next                                        string
@@ -85,6 +87,7 @@ func (d Digital) registerAdmin(g *echo.Group) {
 	g.GET("/assinaturas", adminList(store, "assinaturas"))
 	g.POST("/clientes/:id/pix", adminCustomer(store))
 	g.GET("/pagamentos", adminList(store, "pagamentos"))
+	g.GET("/recebimentos", adminList(store, "recebimentos"))
 	g.POST("/convites", func(c echo.Context) error {
 		err := d.Access.Request(c.Request().Context(), c.Request().PostForm.Get("email"), "")
 		switch {
@@ -129,6 +132,17 @@ func adminList(store admin.Store, screen string) echo.HandlerFunc {
 				params.Set("status", p.Filter)
 			}
 			p.Today = time.Now().In(saoPaulo).Format("2006-01-02")
+		} else if screen == "recebimentos" {
+			p.Start, p.End = c.QueryParam("inicio"), c.QueryParam("fim")
+			p.Search = strings.TrimSpace(c.QueryParam("q"))
+			if !c.QueryParams().Has("inicio") && !c.QueryParams().Has("fim") {
+				first, _ := time.Parse("2006-01", p.Month)
+				p.Start = first.Format(time.DateOnly)
+				p.End = first.AddDate(0, 1, -1).Format(time.DateOnly)
+			}
+			params.Set("inicio", p.Start)
+			params.Set("fim", p.End)
+			params.Set("q", p.Search)
 		} else if screen == "pagamentos" {
 			if raw := c.QueryParam("mes"); raw != "" {
 				if _, err := time.Parse("2006-01", raw); err != nil || raw < "2000-01" {
@@ -161,6 +175,17 @@ func adminList(store admin.Store, screen string) echo.HandlerFunc {
 			if len(p.Orders) > admin.PageSize {
 				more = true
 				p.Orders = p.Orders[:admin.PageSize]
+			}
+		} else if screen == "recebimentos" {
+			p.Receipts, err = store.Receipts(ctx, p.Start, p.End, p.Search, offset)
+			if len(p.Receipts) > admin.PageSize {
+				more = true
+				p.Receipts = p.Receipts[:admin.PageSize]
+			}
+			if len(p.Receipts) > 0 {
+				p.Metrics.Revenue = p.Receipts[0].Total
+			} else if p.Page > 1 && err == nil {
+				return echo.ErrNotFound
 			}
 		} else if screen == "clientes" {
 			p.Customers, err = store.Customers(ctx, p.Search, p.Filter, offset)
