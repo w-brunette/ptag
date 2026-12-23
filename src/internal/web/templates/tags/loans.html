@@ -1,7 +1,7 @@
 <h1>Retiradas e devoluções</h1>
 {{if .Message}}<p class="notice" role="alert">{{.Message}}</p>{{end}}
 {{with .Ledger}}
-  <a href="/minhas/{{.PublicID}}">{{or .Description "Ver tag"}} · #{{slice .PublicID 0 8}}</a>
+  <a href="/minhas/{{.PublicID}}">{{or .Description "Ver tag"}} · #{{shortID .PublicID}}</a>
   <section class="panel loan-panel">
     {{if not .Enabled}}
       <h2>Controlar retiradas deste item</h2>

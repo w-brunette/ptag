@@ -1,6 +1,6 @@
 <a href="/minhas/tags">← Minhas tags</a>
 <div class="tag-heading">
-  <small>{{template "components/model" .}} · #{{slice .PublicID 0 8}}</small>
+  <small>{{template "components/model" .}} · #{{shortID .PublicID}}</small>
   <h1>{{or .Current.Description "Perfil em branco"}}</h1>
   <div class="tag-options">
     <span>{{if .Paused}}Em pausa{{else if .Revision}}Publicado · Revisão {{.Revision}}{{else}}Aguardando cadastro{{end}}</span>

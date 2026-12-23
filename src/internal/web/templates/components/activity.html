@@ -1,6 +1,6 @@
 {{$single := .Single}}
 {{$loans := .ShowLoans}}
-{{with .Activity}}
+{{with .Stats}}
 <section class="activity{{if $single}} panel{{end}}" id="atividade" aria-labelledby="activity-title">
   <h2 id="activity-title">{{if $single}}Atividades da tag{{else}}Atividade das tags{{end}}</h2>
   <small>Últimos 30 dias · Horário de Brasília · Até {{monthlyReadings}} leituras por tag por mês (UTC)</small>
@@ -8,7 +8,7 @@
     <div>
       <h3>Leituras <strong>{{.Reads}}</strong></h3>
       {{range .Recent}}{{if eq .Kind "read"}}
-        <a href="/minhas/{{.PublicID}}#historico">{{if not $single}}{{or .Description (slice .PublicID 0 8)}} · {{end}}{{loanTime .At}}</a>
+        <a href="/minhas/{{.PublicID}}#historico">{{if not $single}}{{or .Description (shortID .PublicID)}} · {{end}}{{loanTime .At}}</a>
       {{end}}{{end}}
       {{if not .Reads}}Sem leituras no período.{{end}}
       {{if $single}}<a href="#historico">Histórico de leituras →</a>{{end}}

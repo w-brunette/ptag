@@ -1,3 +1,4 @@
+{{template "components/alerts" .}}
 <a href="/admin/clientes">← Clientes</a>
 {{with .Detail}}
 <div class="admin-heading">
@@ -45,7 +46,7 @@
   <h2>Tags do cliente · {{.Tags}}</h2>
   {{range .Items}}
     <div class="admin-line">
-      <div><strong>{{or .Description "Perfil em branco"}}</strong><small>{{template "components/model" .}} · #{{slice .PublicID 0 8}}</small></div>
+      <div><strong>{{or .Description "Perfil em branco"}}</strong><small>{{template "components/model" .}} · #{{shortID .PublicID}}</small></div>
       <span>{{if .Paused}}Em pausa{{else if .Description}}Publicada{{else}}Em cadastro{{end}} · {{.Reads}} leituras</span>
     </div>
   {{else}}<p>Este cliente ainda não emitiu tags.</p>{{end}}

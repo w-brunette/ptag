@@ -18,7 +18,7 @@ type Editor struct {
 }
 
 type Activity struct {
-	Activity          tags.Activity
+	Stats             tags.Activity
 	Single, ShowLoans bool
 }
 
@@ -29,7 +29,7 @@ type Detail struct {
 }
 
 func NewDetail(tag tags.Details, url string, activity tags.Activity) Detail {
-	return Detail{Tag: tag, URL: url, Activity: Activity{Activity: activity, Single: true, ShowLoans: SupportsLoans(tag.Model)}}
+	return Detail{Tag: tag, URL: url, Activity: Activity{Stats: activity, Single: true, ShowLoans: SupportsLoans(tag.Model)}}
 }
 
 func SupportsLoans(model string) bool { return model == "produto" || model == "outro" }

@@ -35,7 +35,7 @@ func (d Digital) customerPage(screen string) echo.HandlerFunc {
 			return err
 		}
 		if plan.Active && len(items) > 0 {
-			a.Activity.Activity, err = d.Tags.Activity(c.Request().Context(), owner(c), "")
+			a.Activity.Stats, err = d.Tags.Activity(c.Request().Context(), owner(c), "")
 			if err != nil {
 				return err
 			}

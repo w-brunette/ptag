@@ -11,7 +11,6 @@ type Pager struct {
 }
 
 type AdminDashboard struct {
-	Alerts
 	Metrics admin.Metrics
 	Orders  []admin.Order
 }

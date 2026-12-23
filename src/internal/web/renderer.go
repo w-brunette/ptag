@@ -23,37 +23,38 @@ var templates embed.FS
 
 type screen struct {
 	Layout, Active, Class, Script string
+	model                         any // Zero value for the startup render check.
 }
 
 var screens = map[string]screen{
-	"public/home":           {Layout: "public", Script: "htmx.min.js"},
-	"public/profile":        {Layout: "public"},
-	"public/contact-result": {Layout: "public"},
+	"public/home":           {model: views.Home{}, Layout: "public", Script: "htmx.min.js"},
+	"public/profile":        {model: views.Profile{}, Layout: "public"},
+	"public/contact-result": {model: views.ContactResult{}, Layout: "public"},
 	"public/unavailable":    {Layout: "public"},
-	"public/editor":         {Layout: "public", Script: "editor.js?v=phone1"},
+	"public/editor":         {model: views.Editor{}, Layout: "public", Script: "editor.js?v=phone1"},
 	"public/retention":      {Layout: "customer"},
-	"auth/request":          {Layout: "customer"},
-	"auth/limit":            {Layout: "customer"},
-	"auth/sent":             {Layout: "customer"},
-	"auth/signup":           {Layout: "customer"},
-	"auth/issue":            {Layout: "customer"},
-	"auth/login":            {Layout: "customer", Script: "login.js"},
-	"customer/dashboard":    {Layout: "customer", Active: "dashboard", Class: "inventory"},
-	"customer/subscription": {Layout: "customer", Active: "subscription", Class: "subscription", Script: "pix.js"},
-	"tags/list":             {Layout: "customer", Active: "tags", Class: "inventory", Script: "inventory.js?v=dashboard1"},
-	"tags/inventory":        {Layout: "customer", Active: "tags", Class: "inventory", Script: "inventory.js?v=dashboard1"},
-	"tags/detail":           {Layout: "customer", Active: "tags", Script: "tag-tabs.js"},
-	"tags/snapshot":         {Layout: "customer", Active: "tags"},
-	"tags/loans":            {Layout: "customer", Active: "tags"},
-	"tags/editor":           {Layout: "public", Active: "tags", Script: "editor.js?v=phone1"},
-	"admin/dashboard":       {Layout: "admin", Active: "overview"},
-	"admin/customers":       {Layout: "admin", Active: "clientes"},
-	"admin/customer-detail": {Layout: "admin", Active: "clientes"},
-	"admin/orders":          {Layout: "admin", Active: "assinaturas"},
-	"admin/trials":          {Layout: "admin", Active: "testes"},
-	"admin/receipts":        {Layout: "admin", Active: "recebimentos"},
-	"admin/payments":        {Layout: "admin", Active: "pagamentos"},
-	"admin/error":           {Layout: "admin"},
+	"auth/request":          {model: views.Auth{}, Layout: "customer"},
+	"auth/limit":            {model: views.Auth{}, Layout: "customer"},
+	"auth/sent":             {model: views.Auth{}, Layout: "customer"},
+	"auth/signup":           {model: views.Auth{}, Layout: "customer"},
+	"auth/issue":            {model: views.Auth{}, Layout: "customer"},
+	"auth/login":            {model: views.Auth{}, Layout: "customer", Script: "login.js"},
+	"customer/dashboard":    {model: views.Dashboard{}, Layout: "customer", Active: "dashboard", Class: "inventory"},
+	"customer/subscription": {model: views.Subscription{}, Layout: "customer", Active: "subscription", Class: "subscription", Script: "pix.js"},
+	"tags/list":             {model: views.TagList{}, Layout: "customer", Active: "tags", Class: "inventory", Script: "inventory.js?v=dashboard1"},
+	"tags/inventory":        {model: views.TagList{}, Layout: "customer", Active: "tags", Class: "inventory", Script: "inventory.js?v=dashboard1"},
+	"tags/detail":           {model: views.Detail{}, Layout: "customer", Active: "tags", Script: "tag-tabs.js"},
+	"tags/snapshot":         {model: views.Snapshot{}, Layout: "customer", Active: "tags"},
+	"tags/loans":            {model: views.Loans{}, Layout: "customer", Active: "tags"},
+	"tags/editor":           {model: views.Editor{}, Layout: "public", Active: "tags", Script: "editor.js?v=phone1"},
+	"admin/dashboard":       {model: views.AdminDashboard{}, Layout: "admin", Active: "overview"},
+	"admin/customers":       {model: views.Customers{}, Layout: "admin", Active: "clientes"},
+	"admin/customer-detail": {model: views.CustomerDetail{}, Layout: "admin", Active: "clientes"},
+	"admin/orders":          {model: views.Orders{}, Layout: "admin", Active: "assinaturas"},
+	"admin/trials":          {model: views.Trials{}, Layout: "admin", Active: "testes"},
+	"admin/receipts":        {model: views.Receipts{}, Layout: "admin", Active: "recebimentos"},
+	"admin/payments":        {model: views.Payments{}, Layout: "admin", Active: "pagamentos"},
+	"admin/error":           {model: views.Alerts{}, Layout: "admin"},
 }
 
 type pageData struct {
@@ -121,6 +122,11 @@ func newRenderer(files fs.FS) (*renderer, error) {
 				return nil, err
 			}
 		}
+		// Execute each page once. html/template checks referenced components
+		// and escaping contexts before rendering the model.
+		if err := page.ExecuteTemplate(io.Discard, "layouts/base", newPage(name, s, views.Session{}, s.model)); err != nil {
+			return nil, fmt.Errorf("página %s: %w", name, err)
+		}
 		r.pages[name] = page
 	}
 	return r, nil
@@ -158,6 +164,7 @@ func functions() template.FuncMap {
 		"tagModels":       func() []views.TagModel { return views.TagModels },
 		"modelLabel":      views.ModelLabel,
 		"supportsLoans":   views.SupportsLoans,
+		"shortID":         func(id string) string { return id[:min(8, len(id))] },
 		"brl":             admin.BRL,
 		"loanTime":        func(t time.Time) string { return t.In(views.SaoPaulo).Format("02/01/2006 15:04") },
 		"localDate":       func(t time.Time) string { return t.In(views.SaoPaulo).Format("02/01/2006") },

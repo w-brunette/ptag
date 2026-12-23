@@ -20,7 +20,7 @@
     {{range .Items}}
     <article class="panel" data-status="{{if .Paused}}paused{{else if .Revision}}published{{else}}draft{{end}} {{if .Borrower}}borrowed{{if .Overdue}} late{{end}}{{else if not .LoansEnabled}}setup{{else if .LoanUnavailable}}suspended{{else}}available{{end}}">
       <div class="tag-meta">
-        <small>{{template "components/model" .}} · #{{slice .PublicID 0 8}}</small>
+        <small>{{template "components/model" .}} · #{{shortID .PublicID}}</small>
         <span class="tag-state{{if and .Revision (not .Paused)}} published{{end}}">{{if .Paused}}Em pausa{{else if .Revision}}Publicada{{else}}Aguardando cadastro{{end}}</span>
       </div>
       <h2 class="tag-title"><a href="/minhas/{{.PublicID}}">{{or .Description "Perfil em branco"}}</a></h2>
