@@ -1,16 +1,27 @@
 # Textos para divulgar o PTAG
 
-## Amigos e família
+## WhatsApp para amigos e família
 
-Oi, pessoal! 👋 Criei o PTAG pra ajudar quem encontra algo perdido a falar com o dono.
+```text
+Oi, pessoal! 👋 Criei o *PTAG* e queria compartilhar com vocês!
 
-Você cria um QR Code grátis, imprime e coloca na mala, na mochila ou na coleira do pet. Se você incluir seu telefone, quem encontrar pode apontar a câmera do celular e te ligar. Nem precisa instalar aplicativo!
+*Um QR Code pra recuperar o que você perdeu e lembrar o que emprestou.*
 
-Quer experimentar a versão completa? Em **Meu plano**, peça o teste grátis. Assim que eu aprovar, você tem **7 dias pra usar tudo**, sem cobrança automática.
+🎒 Perdeu a mochila ou a carteira? Marque como perdido e quem encontrar poderá entrar em contato com você.
 
-Se puderem testar, me contar o que acharam e mandar o link pros amigos, vão me ajudar muito 😊
+🐶 Coloque uma etiqueta na coleira do seu pet.
 
-https://ptag.wevb.com.br/
+🔧 Emprestou uma ferramenta? Registre quem pegou e quando devolveu.
+
+É só criar a etiqueta, imprimir e colar. Quem ler o QR Code não precisa instalar nenhum aplicativo!
+
+✅ Crie suas etiquetas gratuitamente.
+🎁 Experimente a versão completa grátis por 7 dias, sem cobrança automática. Basta solicitar em *Meu plano*.
+
+👉 https://ptag.wevb.com.br/
+
+Se puderem testar, dar sugestões e compartilhar com os amigos, vão me ajudar muito! 😊
+```
 
 ## Reddit, LinkedIn e outros grupos
 
