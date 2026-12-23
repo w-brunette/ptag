@@ -5,32 +5,12 @@ import (
 	"time"
 
 	"github.com/w-brunette/ptag/src/tags/api"
-	"github.com/w-brunette/ptag/src/tags/internal/domain"
+	"github.com/w-brunette/ptag/src/tags/internal/repository"
 )
-
-var ErrUnavailable = api.ErrUnavailable
-
-type Repository interface {
-	Find(context.Context, string) (domain.Tag, error)
-	Revision(context.Context, string, int) (domain.Revision, error)
-	Record(context.Context, Reading) (Receipt, error)
-}
-
-type Reading struct {
-	TagID    string
-	Revision int
-	Reason   string
-	At       time.Time
-}
-
-type Receipt struct {
-	Lost      bool
-	ReadingID string
-}
 
 type Profile struct {
 	LoansEnabled bool
-	Receipt
+	repository.Receipt
 	PublicID    string
 	Photo       []byte
 	Description string
@@ -38,14 +18,14 @@ type Profile struct {
 }
 type Field struct{ Label, Kind, Value string }
 
-type Reader struct{ Repo Repository }
+type Reader struct{ Repo repository.Readings }
 
 func (r Reader) Read(ctx context.Context, publicID string) (Profile, error) {
 	tag, err := r.Repo.Find(ctx, publicID)
 	if err != nil {
 		return Profile{}, err
 	}
-	reading := Reading{TagID: tag.ID, At: time.Now().UTC()}
+	reading := repository.Reading{TagID: tag.ID, At: time.Now().UTC()}
 	reading.Reason = tag.UnavailableAt(reading.At)
 	var profile Profile
 	if reading.Reason == "" {
@@ -69,7 +49,7 @@ func (r Reader) Read(ctx context.Context, publicID string) (Profile, error) {
 		}
 	}
 	if reading.Reason != "" {
-		return Profile{}, ErrUnavailable
+		return Profile{}, api.ErrUnavailable
 	}
 	return profile, nil
 }

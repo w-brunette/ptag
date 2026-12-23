@@ -11,12 +11,12 @@ O PTAG usa um monólito modular, com um processo web em Go e um banco PostgreSQL
 | `src/tags/api`, `src/internal/access/api`, `src/internal/admin/api` | Definir as interfaces, os modelos e os erros disponíveis aos handlers. |
 | `src/tags` | Implementar as operações públicas e do titular. |
 | `src/internal/documents` | Gerar imagens de QR Code e etiquetas em PDF. |
-| `src/tags/internal/domain` | Validar perfil, foto e modelo, decidir disponibilidade e visibilidade em Go puro. |
-| `src/tags/internal/application` | Coordenar leituras, emissão, publicação, mensagens e movimentações por interfaces de repositório. |
-| `src/internal/access/internal/repository` e `src/internal/admin/internal/repository` | Definir os contratos de persistência de cada módulo. |
+| `internal/domain` em cada módulo | Validar identidade em Acesso, planos e pagamentos em Administração, perfis, mensagens e empréstimos em Tags. |
+| `internal/application` em cada módulo | Coordenar os casos de uso pelas interfaces de repositório. |
+| `internal/repository` em cada módulo | Definir contratos de persistência e os dados das operações. |
 | `internal/infrastructure/postgres` em tags, acesso e administração | Implementar consultas, gravações, bloqueios e transações com GORM e PostgreSQL. |
 
-O diretório `src/tags/internal` restringe os imports dos pacotes internos de tags ao próprio módulo, inclusive dentro do monólito. O domínio independe do Echo e do GORM. A aplicação recebe o repositório por injeção de dependência. O pacote `tags` monta a implementação concreta e converte os dados internos em [modelos públicos](../src/tags/api/api.go). Handlers nunca acessam infraestrutura, inclusive por meio de dependências indiretas das APIs. A montagem em `src/cmd/ptag` injeta os serviços, a geração de documentos e o Pix. A web não recebe conexões, chaves Pix ou clientes de e-mail. As regras de pagamento ficam em `src/internal/admin/internal/domain`, acessível apenas pelo módulo administrativo.
+Cada módulo usa um diretório `internal` próprio. O compilador impede que outros módulos importem esses pacotes. O [teste de arquitetura](../src/internal/web/boundary_test.go) restringe o domínio à biblioteca padrão e impede que a aplicação importe adaptadores concretos. O domínio independe do Echo e do GORM. A aplicação recebe o repositório por injeção de dependência. O pacote `tags` monta a implementação concreta e converte os dados internos em [modelos públicos](../src/tags/api/api.go). Handlers nunca acessam infraestrutura, inclusive por meio de dependências indiretas das APIs. A montagem em `src/cmd/ptag` injeta os serviços, a geração de documentos e o Pix. A web não recebe conexões, chaves Pix ou clientes de e-mail. As regras de pagamento ficam em `src/internal/admin/internal/domain`, acessível apenas pelo módulo administrativo.
 
 ## Consulta pública
 
@@ -30,6 +30,7 @@ O diretório `src/tags/internal` restringe os imports dos pacotes internos de ta
 
 Cada módulo monta os repositórios em `postgres.go`. Os serviços recebem interfaces sem tipos do GORM. SQL e operações sobre tabelas ficam nas implementações de [tags](../src/tags/internal/infrastructure/postgres), [acesso](../src/internal/access/internal/infrastructure/postgres) e [administração](../src/internal/admin/internal/infrastructure/postgres).
 
+- `ApplyMovement` bloqueia a tag antes de consultar a última movimentação e a data de São Paulo. O [domínio de empréstimos](../src/tags/internal/domain/loans.go) verifica a transição e o prazo antes da gravação, ainda sob o mesmo bloqueio.
 - `WithLogin` mantém o consumo do link, a criação da conta, a emissão opcional da tag e a sessão na mesma transação.
 - `WithBilling` mantém o bloqueio do pedido e da conta até concluir o pagamento, a alteração de vigência, os avisos e a vinculação ao pedido.
 - O repositório de notificações reserva cada aviso antes do envio. A chamada ao provedor ocorre fora da transação. A confirmação de entrega é uma operação separada.
@@ -52,7 +53,7 @@ O esquema inicial inclui a opção por tag e a tabela `tag_loans`. Cada linha re
 
 ## Mensagens e avisos
 
-O esquema inicial inclui vigência por conta, preferências por tag, mensagens e uma fila de e-mails. O operador gerencia a vigência com `src/cmd/plano`. A leitura autorizada expõe o identificador aleatório daquela leitura para o formulário por 30 minutos. O servidor confere a tag, a validade, as preferências e o saldo novamente no envio. A transação bloqueia a tag para serializar a contagem mensal e vincula cada mensagem a uma única leitura.
+O esquema inicial inclui vigência por conta, preferências por tag, mensagens e uma fila de e-mails. O administrador gerencia a vigência pelo painel. A leitura autorizada expõe o identificador aleatório daquela leitura para o formulário por 30 minutos. O servidor confere a tag, a validade, as preferências e o saldo novamente no envio. A transação bloqueia a tag para serializar a contagem mensal e vincula cada mensagem a uma única leitura.
 
 O servidor grava o aviso na mesma transação da leitura ou mensagem. O consumidor usa `SKIP LOCKED` e libera a conexão antes de chamar o provedor. Há até cinco tentativas em 24 horas. Uma interrupção após o envio e antes da confirmação no banco pode duplicar um aviso. Os registros não têm expurgo automático. O histórico mostra as 100 mensagens mais recentes. O visitante só compartilha coordenadas ao optar pelo envio.
 
@@ -76,4 +77,4 @@ A migração `000002_impersonation` cria a tabela `admin_impersonations`. O aces
 
 A tabela `customers` registra o pedido de teste gratuito na conta. O titular sem Proteção ativo pode solicitar um teste em `/minhas` ou `/minhas/assinatura`. Em `/admin/testes`, a aprovação libera 168 horas a partir da confirmação, registra o operador em `plan_changes` e agenda o aviso por e-mail na mesma transação. A conta conserva a data final do teste para impedir uma segunda liberação. A faixa vermelha aparece enquanto essa data coincide com a vigência ativa. O teste não gera lançamento financeiro.
 
-O pacote `internal/admin` grava a alteração de plano, a identificação do operador e os avisos opcionais na mesma transação. Lançamentos de pagamentos e alterações de plano são independentes. Uma referência só pode existir uma vez entre pagamentos ativos. O comando `src/cmd/plano` usa o repositório de operação por e-mail, sem produzir registros do painel nem avisos.
+O pacote `internal/admin` grava a alteração de plano, a identificação do operador e os avisos opcionais na mesma transação. Lançamentos de pagamentos e alterações de plano são independentes. Uma referência só pode existir uma vez entre pagamentos ativos.

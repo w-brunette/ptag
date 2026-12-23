@@ -3,11 +3,12 @@ package postgres
 import (
 	"context"
 
-	"github.com/w-brunette/ptag/src/tags/internal/application"
+	"github.com/w-brunette/ptag/src/tags/api"
+	"github.com/w-brunette/ptag/src/tags/internal/repository"
 )
 
-func (r Repository) Activity(ctx context.Context, owner, publicID string) (application.Activity, error) {
-	var a application.Activity
+func (r Repository) Activity(ctx context.Context, owner, publicID string) (repository.Activity, error) {
+	var a repository.Activity
 	db := r.DB.WithContext(ctx)
 	scope := `WITH owned AS (
  SELECT t.id,t.public_id,t.current_revision FROM tags t
@@ -21,7 +22,7 @@ func (r Repository) Activity(ctx context.Context, owner, publicID string) (appli
 	scope += ") "
 	// Count each kind before limiting the rows shown on the dashboard.
 	var rows []struct {
-		application.ActivityEvent
+		repository.ActivityEvent
 		Lat, Lon string
 	}
 	err := db.Raw(scope+`
@@ -52,14 +53,14 @@ func (r Repository) Activity(ctx context.Context, owner, publicID string) (appli
  FROM events e JOIN tag_messages m ON m.reading_id=e.reading_id
  WHERE m.latitude IS NOT NULL
  GROUP BY 7,8
- ORDER BY position,total DESC,lat,lon`, append(args, application.MonthlyReadings)...).Scan(&rows).Error
+ ORDER BY position,total DESC,lat,lon`, append(args, api.MonthlyReadings)...).Scan(&rows).Error
 	if err != nil {
 		return a, err
 	}
 	for _, row := range rows {
 		switch row.Kind {
 		case "region":
-			a.Regions = append(a.Regions, application.Region{Lat: row.Lat, Lon: row.Lon, Readings: row.Total})
+			a.Regions = append(a.Regions, repository.Region{Lat: row.Lat, Lon: row.Lon, Readings: row.Total})
 			continue
 		case "read":
 			a.Reads = row.Total

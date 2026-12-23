@@ -3,12 +3,14 @@ package postgres
 import (
 	"context"
 
-	"github.com/w-brunette/ptag/src/tags/internal/application"
+	"github.com/w-brunette/ptag/src/tags/api"
+	"github.com/w-brunette/ptag/src/tags/internal/domain"
+	"github.com/w-brunette/ptag/src/tags/internal/repository"
 	"gorm.io/gorm"
 )
 
-func (r Repository) Plan(ctx context.Context, owner string) (application.Plan, error) {
-	var plan application.Plan
+func (r Repository) Plan(ctx context.Context, owner string) (repository.Plan, error) {
+	var plan repository.Plan
 	// Use the database clock for both access and the calendar countdown. A renewal
 	// preserves the original activation date. Legacy grants may have no history.
 	err := r.DB.WithContext(ctx).Raw(`SELECT personal_until AS until,
@@ -24,7 +26,7 @@ func (r Repository) Plan(ctx context.Context, owner string) (application.Plan, e
 	return plan, err
 }
 
-func (r Repository) personalDetails(ctx context.Context, owner, key string, d *application.Details) error {
+func (r Repository) personalDetails(ctx context.Context, owner, key string, d *repository.Details) error {
 	db := r.DB.WithContext(ctx)
 	var err error
 	d.Plan, err = r.Plan(ctx, owner)
@@ -46,14 +48,14 @@ func (r Repository) personalDetails(ctx context.Context, owner, key string, d *a
  WHERE r.tag_id=? ORDER BY sent_at DESC LIMIT 100`, key).Scan(&d.Messages).Error
 }
 
-func (r Repository) Configure(ctx context.Context, owner, id string, o application.Options) error {
+func (r Repository) Configure(ctx context.Context, owner, id string, o repository.Options) error {
 	res := r.DB.WithContext(ctx).Exec(`UPDATE tags t SET lost=?,notify_reads=?,allow_messages=?
  FROM customers c WHERE c.id=t.customer_id AND c.id=? AND t.public_id::text=? AND c.personal_until>now()`, o.Lost, o.NotifyReads, o.AllowMessages, owner, id)
 	if res.Error != nil {
 		return res.Error
 	}
 	if res.RowsAffected == 0 {
-		return application.ErrUnavailable
+		return api.ErrUnavailable
 	}
 	return nil
 }
@@ -65,8 +67,8 @@ func enqueue(tx *gorm.DB, key, kind string) error {
  WHERE tag_id=? AND kind=? AND created_at>now()-interval '5 minutes')`, key, kind, key, kind).Error
 }
 
-func (r Repository) Record(ctx context.Context, v application.Reading) (application.Receipt, error) {
-	var out application.Receipt
+func (r Repository) Record(ctx context.Context, v repository.Reading) (repository.Receipt, error) {
+	var out repository.Receipt
 	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var id string
 		// Protection may have expired or been cancelled while loading the revision.
@@ -78,7 +80,7 @@ func (r Repository) Record(ctx context.Context, v application.Reading) (applicat
 		if id == "" || v.Reason != "" {
 			return nil
 		}
-		var o application.Options
+		var o repository.Options
 		if err := tx.Raw(`SELECT lost,allow_messages,notify_reads FROM tags t JOIN customers c ON t.customer_id=c.id
  WHERE t.id=? AND c.personal_until>now() AND NOT t.paused AND t.access_until>now()
  AND t.current_revision=? FOR NO KEY UPDATE OF t`, v.TagID, v.Revision).Scan(&o).Error; err != nil {
@@ -102,12 +104,12 @@ func (r Repository) Record(ctx context.Context, v application.Reading) (applicat
 	return out, err
 }
 
-func monthlyQuota(db *gorm.DB, key string) (application.Quota, error) {
-	var q application.Quota
+func monthlyQuota(db *gorm.DB, key string) (repository.Quota, error) {
+	var q repository.Quota
 	err := db.Raw(`SELECT greatest(0,? - count(*)) AS remaining,
  (date_trunc('month',now() AT TIME ZONE 'UTC') + interval '1 month') AT TIME ZONE 'UTC' AS renews
  FROM tag_messages m JOIN tag_readings r ON r.id=m.reading_id
- WHERE r.tag_id=? AND m.sent_at>=date_trunc('month',now(),'UTC')`, application.MonthlyMessages, key).Scan(&q).Error
+ WHERE r.tag_id=? AND m.sent_at>=date_trunc('month',now(),'UTC')`, domain.MonthlyMessages, key).Scan(&q).Error
 	return q, err
 }
 
@@ -123,7 +125,7 @@ func (r Repository) SaveMessage(ctx context.Context, publicID, reading, body str
 			return res.Error
 		}
 		if key == "" {
-			return application.ErrUnavailable
+			return api.ErrUnavailable
 		}
 		// The tag lock serializes quota checks even for distinct readings.
 		quota, err := monthlyQuota(tx, key)
@@ -131,14 +133,14 @@ func (r Repository) SaveMessage(ctx context.Context, publicID, reading, body str
 			return err
 		}
 		if quota.Remaining == 0 {
-			return application.ErrUnavailable
+			return api.ErrUnavailable
 		}
 		res = tx.Exec(`INSERT INTO tag_messages(reading_id,body,latitude,longitude) VALUES(?,?,?,?) ON CONFLICT DO NOTHING`, reading, body, lat, lon)
 		if res.Error != nil {
 			return res.Error
 		}
 		if res.RowsAffected == 0 {
-			return application.ErrConflict
+			return api.ErrConflict
 		}
 		return enqueue(tx, key, "message")
 	})

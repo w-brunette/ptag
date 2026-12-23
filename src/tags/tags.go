@@ -7,6 +7,7 @@ import (
 	"github.com/w-brunette/ptag/src/tags/api"
 	"github.com/w-brunette/ptag/src/tags/internal/application"
 	"github.com/w-brunette/ptag/src/tags/internal/domain"
+	"github.com/w-brunette/ptag/src/tags/internal/repository"
 )
 
 var (
@@ -45,7 +46,7 @@ func (s Service) Read(ctx context.Context, id string) (Profile, error) {
 func (s Service) Publish(ctx context.Context, owner, id string, edit Edit) error {
 	rev := domain.Revision{Photo: edit.Profile.Photo, Description: edit.Profile.Description,
 		Fields: convert(edit.Profile.Fields, func(f Field) domain.Field { return domain.Field(f) })}
-	return s.manager.Publish(ctx, owner, id, application.Edit{Base: edit.Base, KeepPhoto: edit.KeepPhoto, Profile: rev})
+	return s.manager.Publish(ctx, owner, id, repository.Edit{Base: edit.Base, KeepPhoto: edit.KeepPhoto, Profile: rev})
 }
 
 func (s Service) IssueQR(ctx context.Context, owner, model, request string) (string, error) {
@@ -53,7 +54,7 @@ func (s Service) IssueQR(ctx context.Context, owner, model, request string) (str
 }
 
 func (s Service) Move(ctx context.Context, owner, id string, v Movement) error {
-	return s.manager.Move(ctx, owner, id, application.Movement(v))
+	return s.manager.Move(ctx, owner, id, domain.Movement(v))
 }
 
 func (s Service) Contact(ctx context.Context, id, reading, body string, lat, lon *float64) error {
@@ -61,7 +62,7 @@ func (s Service) Contact(ctx context.Context, id, reading, body string, lat, lon
 }
 
 func (s Service) Configure(ctx context.Context, owner, id string, o Options) error {
-	return s.manager.Configure(ctx, owner, id, application.Options(o))
+	return s.manager.Configure(ctx, owner, id, repository.Options(o))
 }
 
 func (s Service) Pause(ctx context.Context, owner, id string, paused bool) error {
@@ -70,7 +71,7 @@ func (s Service) Pause(ctx context.Context, owner, id string, paused bool) error
 
 func (s Service) List(ctx context.Context, owner string) ([]Item, error) {
 	items, err := s.manager.List(ctx, owner)
-	return convert(items, func(i application.Item) Item { return Item(i) }), err
+	return convert(items, func(i repository.Item) Item { return Item(i) }), err
 }
 
 func (s Service) Plan(ctx context.Context, owner string) (Plan, error) {
@@ -84,7 +85,7 @@ func (s Service) Ledger(ctx context.Context, owner, id string) (Ledger, error) {
 		return Ledger{}, err
 	}
 	return Ledger{PublicID: v.PublicID, Description: v.Description, Enabled: v.Enabled, Available: v.Available, LastID: v.LastID,
-		Current: (*Loan)(v.Current), History: convert(v.History, func(l application.Loan) Loan { return Loan(l) })}, nil
+		Current: (*Loan)(v.Current), History: convert(v.History, func(l repository.Loan) Loan { return Loan(l) })}, nil
 }
 
 func (s Service) Activity(ctx context.Context, owner, id string) (Activity, error) {
@@ -93,8 +94,8 @@ func (s Service) Activity(ctx context.Context, owner, id string) (Activity, erro
 		return Activity{}, err
 	}
 	return Activity{Reads: v.Reads, Checkouts: v.Checkouts, Returns: v.Returns,
-		Recent:  convert(v.Recent, func(e application.ActivityEvent) ActivityEvent { return ActivityEvent(e) }),
-		Regions: convert(v.Regions, func(r application.Region) Region { return Region(r) })}, nil
+		Recent:  convert(v.Recent, func(e repository.ActivityEvent) ActivityEvent { return ActivityEvent(e) }),
+		Regions: convert(v.Regions, func(r repository.Region) Region { return Region(r) })}, nil
 }
 
 func (s Service) Details(ctx context.Context, owner, id string) (Details, error) {
@@ -103,8 +104,8 @@ func (s Service) Details(ctx context.Context, owner, id string) (Details, error)
 		return Details{}, err
 	}
 	return Details{Options: Options(v.Options), Plan: Plan(v.Plan), Quota: Quota(v.Quota), Item: Item(v.Item),
-		Current: revision(v.Current), Messages: convert(v.Messages, func(m application.Message) Message { return Message(m) }),
-		History: convert(v.History, func(e application.Event) Event { return Event(e) })}, nil
+		Current: revision(v.Current), Messages: convert(v.Messages, func(m repository.Message) Message { return Message(m) }),
+		History: convert(v.History, func(e repository.Event) Event { return Event(e) })}, nil
 }
 
 // Snapshot returns only the fields that were public in this revision.

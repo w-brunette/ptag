@@ -45,7 +45,3 @@ type BillingTx interface {
 	InsertPayment(ctx context.Context, actor, id string, p domain.Payment) (int64, error)
 	SettleOrder(txid string, payment int64) error
 }
-
-type PlanOperator interface {
-	SetUntilByEmail(ctx context.Context, email string, until *time.Time) error
-}

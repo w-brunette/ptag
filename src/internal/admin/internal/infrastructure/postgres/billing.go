@@ -75,17 +75,6 @@ func (s billingTx) SavePlan(actor string, c api.Customer, until *time.Time, noti
 	return nil
 }
 
-func (s Repository) SetUntilByEmail(ctx context.Context, email string, until *time.Time) error {
-	result := s.db.WithContext(ctx).Exec("UPDATE customers SET personal_until=? WHERE email=?", until, email)
-	if result.Error != nil {
-		return result.Error
-	}
-	if result.RowsAffected != 1 {
-		return api.ErrMissing
-	}
-	return nil
-}
-
 func (s Repository) InsertPayment(ctx context.Context, actor, id string, p domain.Payment) (int64, error) {
 	var payment int64
 	res := s.db.WithContext(ctx).Raw(`INSERT INTO manual_payments(customer_id,admin_id,amount_cents,method,reference,paid_on)

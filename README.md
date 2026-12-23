@@ -61,19 +61,11 @@ Aplique as migrações pendentes e configure `ADMIN_EMAIL` com um único endere�
 
 - **Recebimentos** mostra o total do mês atual e os valores por cliente. Filtre pelo e-mail e pelas datas de recebimento, incluindo os dois dias selecionados. Use **Todo o período** para consultar o histórico completo. A soma inclui Pix confirmados e pagamentos manuais válidos em todas as páginas.
 
-### Ativação manual pelo terminal
+### Alteração manual pelo painel
 
-Com o ambiente carregado, a migração inicial aplicada e o e-mail já confirmado, execute na raiz do repositório. Substitua o e-mail e escolha uma data futura. A data representa o primeiro dia fora do plano, às 00h UTC.
+No painel administrativo, abra **Clientes**, selecione a conta e altere a vigência do plano Proteção ou confirme o retorno ao gratuito. A data representa o primeiro dia fora do plano, às 00h UTC. A alteração registra o administrador responsável e permite enviar um aviso ao cliente. O lançamento manual de pagamento é uma operação separada.
 
-```sh
-# Ativar ou renovar até o início da data indicada
-go run ./src/cmd/plano cliente@example.org 2028-01-01
-
-# Para encerrar antecipadamente, use este comando separadamente
-go run ./src/cmd/plano cliente@example.org gratuito
-```
-
-O comando requer acesso de escrita ao banco e não cria clientes. Não há integração de pagamentos ou renovação automática. Depois da alteração, recarregue **Minhas tags**. No vencimento, todas as tags da conta perdem o modo perdido, os alertas e o acesso às mensagens privadas e localizações. Os QR Codes e a edição continuam disponíveis. Retiradas em aberto e o histórico de devoluções ficam preservados, com acesso suspenso até a renovação. Somente o plano Proteção ou o teste gratuito ativo registra novas leituras. A renovação restaura o acesso ao histórico anterior, sem incluir consultas do período gratuito. A reativação restaura as preferências e o acesso às mensagens anteriores.
+Depois da alteração, recarregue **Minhas tags**. No vencimento, todas as tags da conta perdem o modo perdido, os alertas e o acesso às mensagens privadas e localizações. Os QR Codes e a edição continuam disponíveis. Retiradas em aberto e o histórico de devoluções ficam preservados, com acesso suspenso até a renovação. Somente o plano Proteção ou o teste gratuito ativo registra novas leituras. A renovação restaura o acesso ao histórico anterior, sem incluir consultas do período gratuito. A reativação restaura as preferências e o acesso às mensagens anteriores.
 
 ### Conferir alertas e mensagens
 

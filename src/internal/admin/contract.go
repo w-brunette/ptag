@@ -15,3 +15,12 @@ type PaymentInput = api.PaymentInput
 type Order = api.Order
 type PixConfirmation = api.PixConfirmation
 type TrialRequest = api.TrialRequest
+
+var (
+	ErrMissing  = api.ErrMissing
+	ErrInvalid  = api.ErrInvalid
+	ErrConflict = api.ErrConflict
+)
+
+const Monthly = api.Monthly
+const Annual = api.Annual

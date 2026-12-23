@@ -1,4 +1,4 @@
-package access
+package application
 
 import (
 	"context"
@@ -11,7 +11,11 @@ import (
 type Alerts struct {
 	notices repository.Notifications
 	Origin  string
-	Send    SendMail
+	Send    func(context.Context, string, string, string) error
+}
+
+func NewAlerts(notices repository.Notifications, origin string, send func(context.Context, string, string, string) error) Alerts {
+	return Alerts{notices: notices, Origin: origin, Send: send}
 }
 
 func (a Alerts) Run(ctx context.Context) {

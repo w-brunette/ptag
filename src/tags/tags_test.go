@@ -9,10 +9,11 @@ import (
 
 	"github.com/w-brunette/ptag/src/tags/internal/application"
 	"github.com/w-brunette/ptag/src/tags/internal/domain"
+	"github.com/w-brunette/ptag/src/tags/internal/repository"
 )
 
 // The unimplemented repository methods panic if validation lets a write through.
-type snapshotRepo struct{ application.OwnerRepository }
+type snapshotRepo struct{ repository.Owner }
 
 func (snapshotRepo) Snapshot(context.Context, string, string, int) (domain.Revision, error) {
 	return domain.Revision{Description: "Ficha", Fields: []domain.Field{

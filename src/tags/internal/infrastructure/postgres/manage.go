@@ -3,13 +3,15 @@ package postgres
 import (
 	"context"
 	"encoding/json"
-	"github.com/w-brunette/ptag/src/tags/internal/application"
+
+	"github.com/w-brunette/ptag/src/tags/api"
 	"github.com/w-brunette/ptag/src/tags/internal/domain"
+	"github.com/w-brunette/ptag/src/tags/internal/repository"
 	"gorm.io/gorm"
 )
 
-func (r Repository) List(ctx context.Context, owner string) ([]application.Item, error) {
-	var items []application.Item
+func (r Repository) List(ctx context.Context, owner string) ([]repository.Item, error) {
+	var items []repository.Item
 	err := r.DB.WithContext(ctx).Raw(`SELECT t.public_id,t.model,t.paused,t.current_revision AS revision,v.description,
  (t.loans_enabled AND c.personal_until>now()) AS loans_enabled,(t.paused OR t.current_revision IS NULL OR t.access_until IS NULL OR t.access_until<=now()) AS loan_unavailable,
  l.borrower,l.due_on < (now() AT TIME ZONE 'America/Sao_Paulo')::date AS overdue
@@ -19,7 +21,7 @@ func (r Repository) List(ctx context.Context, owner string) ([]application.Item,
 	return items, err
 }
 
-func (r Repository) owned(ctx context.Context, owner, id string, lock bool) (string, application.Item, error) {
+func (r Repository) owned(ctx context.Context, owner, id string, lock bool) (string, repository.Item, error) {
 	var row struct {
 		ID, Model    string
 		Revision     int
@@ -32,12 +34,12 @@ func (r Repository) owned(ctx context.Context, owner, id string, lock bool) (str
 	}
 	res := r.DB.WithContext(ctx).Raw(query, owner, id).Scan(&row)
 	if res.Error != nil {
-		return "", application.Item{}, res.Error
+		return "", repository.Item{}, res.Error
 	}
 	if res.RowsAffected == 0 {
-		return "", application.Item{}, application.ErrUnavailable
+		return "", repository.Item{}, api.ErrUnavailable
 	}
-	return row.ID, application.Item{PublicID: id, Model: row.Model, Revision: row.Revision, Paused: row.Paused, LoansEnabled: row.LoansEnabled}, nil
+	return row.ID, repository.Item{PublicID: id, Model: row.Model, Revision: row.Revision, Paused: row.Paused, LoansEnabled: row.LoansEnabled}, nil
 }
 
 // The history and activity panels share the same UTC calendar and tie-breaker.
@@ -45,9 +47,9 @@ const monthlyReadingRank = `row_number() OVER (
  PARTITION BY r.tag_id,date_trunc('month',r.read_at,'UTC')
  ORDER BY r.read_at DESC,r.id DESC)`
 
-func (r Repository) Details(ctx context.Context, owner, id string) (application.Details, error) {
+func (r Repository) Details(ctx context.Context, owner, id string) (repository.Details, error) {
 	key, item, err := r.owned(ctx, owner, id, false)
-	d := application.Details{Item: item}
+	d := repository.Details{Item: item}
 	if err != nil {
 		return d, err
 	}
@@ -64,7 +66,7 @@ func (r Repository) Details(ctx context.Context, owner, id string) (application.
 	err = r.DB.WithContext(ctx).Raw(`SELECT read_at AS at,revision,reason FROM (
  SELECT r.id,r.read_at,r.revision,r.reason,`+monthlyReadingRank+` AS position
  FROM tag_readings r WHERE r.tag_id=?
- ) history WHERE position<=? ORDER BY read_at DESC,id DESC LIMIT 100`, key, application.MonthlyReadings).Scan(&d.History).Error
+ ) history WHERE position<=? ORDER BY read_at DESC,id DESC LIMIT 100`, key, api.MonthlyReadings).Scan(&d.History).Error
 	return d, err
 }
 func (r Repository) Snapshot(ctx context.Context, owner, id string, n int) (domain.Revision, error) {
@@ -77,11 +79,11 @@ func (r Repository) Snapshot(ctx context.Context, owner, id string, n int) (doma
 		return domain.Revision{}, err
 	}
 	if !plan.Active || n < 1 || n > item.Revision {
-		return domain.Revision{}, application.ErrUnavailable
+		return domain.Revision{}, api.ErrUnavailable
 	}
 	return r.Revision(ctx, key, n)
 }
-func (r Repository) Save(ctx context.Context, owner, id string, edit application.Edit) error {
+func (r Repository) Save(ctx context.Context, owner, id string, edit repository.Edit) error {
 	return r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		repo := Repository{DB: tx}
 		key, item, err := repo.owned(ctx, owner, id, true)
@@ -89,7 +91,7 @@ func (r Repository) Save(ctx context.Context, owner, id string, edit application
 			return err
 		}
 		if item.Revision != edit.Base {
-			return application.ErrConflict
+			return api.ErrConflict
 		}
 		next := edit.Profile
 		if item.Revision > 0 {
@@ -125,7 +127,7 @@ func (r Repository) Pause(ctx context.Context, owner, id string, paused bool) er
 		return res.Error
 	}
 	if res.RowsAffected == 0 {
-		return application.ErrUnavailable
+		return api.ErrUnavailable
 	}
 	return nil
 }
@@ -142,7 +144,7 @@ func (r Repository) CreateQR(ctx context.Context, owner, model, key string) (str
 		return "", result.Error
 	}
 	if id == "" {
-		return "", application.ErrUnavailable
+		return "", api.ErrUnavailable
 	}
 	return id, nil
 }

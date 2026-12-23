@@ -4,7 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/w-brunette/ptag/src/tags/internal/application"
+
+	"github.com/w-brunette/ptag/src/tags/api"
 	"github.com/w-brunette/ptag/src/tags/internal/domain"
 	"gorm.io/gorm"
 )
@@ -19,7 +20,7 @@ func (r Repository) Find(ctx context.Context, id string) (domain.Tag, error) {
 		Joins("LEFT JOIN customers c ON c.id=t.customer_id").
 		Where("t.public_id = ?", id).Take(&tag).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return tag, application.ErrUnavailable
+		return tag, api.ErrUnavailable
 	}
 	return tag, err
 }
