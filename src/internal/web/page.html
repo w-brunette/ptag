@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   {{$private := or .Admin (eq .Account.Screen "list" "inventory" "subscription" "loans" "detail" "snapshot")}}
   <title>PTAG · {{if .Admin}}Administração{{else if eq .Account.Screen "subscription"}}Meu plano{{else if $private}}Área do cliente{{else}}Identificação digital{{end}}</title>
-  <link rel="stylesheet" href="/static/app.css?v=trial1">
+  <link rel="stylesheet" href="/static/app.css?v=examples1">
   <script src="/static/loading.js" defer></script>
   {{if eq .Account.Screen "login"}}<script src="/static/login.js" defer></script>{{end}}
   {{if .Profile.ReadingID}}<script src="/static/contact.js" defer></script>{{end}}
@@ -56,6 +56,26 @@
     </section>
     <section id="ajuda">
       <h2>Como funciona?</h2>
+      <p>Escolha o que mostrar no perfil, imprima o QR Code e fixe a etiqueta no item ou na coleira do seu pet.</p>
+      <div class="tag-examples">
+        {{range tagModels}}
+        <article>
+          <h3>{{template "model-icon" .}}{{.Label}}</h3>
+          <ul>
+            {{if eq .ID "produto"}}
+              <li>Na furadeira, mostre o modelo e o número de série.</li>
+              <li>Na impressora, indique qual cartucho usar.</li>
+            {{else if eq .ID "outro"}}
+              <li>Na mala, deixe um telefone para quem a encontrar.</li>
+              <li>Na mochila escolar, informe a turma para facilitar a devolução.</li>
+            {{else if eq .ID "pet"}}
+              <li>Na coleira do cachorro, coloque o nome dele e seu telefone.</li>
+              <li>Na caixa de transporte do gato, indique quem chamar em uma emergência.</li>
+            {{end}}
+          </ul>
+        </article>
+        {{end}}
+      </div>
       <details><summary>Como uso o QR Code?</summary><p>Depois de publicar o perfil, baixe o QR Code em Minhas tags. Você pode imprimi-lo e fixá-lo no item que quer identificar.</p></details>
       <details><summary>Como alguém consulta a tag?</summary><p>Basta apontar a câmera do celular para o QR Code. O perfil abre no navegador, sem aplicativo, senha ou pagamento para quem consulta.</p></details>
       <details><summary>Posso mudar os dados depois?</summary><p>Sim. Entre em Minhas tags e edite o perfil. O mesmo QR Code continua funcionando.</p></details>
@@ -120,13 +140,7 @@
       <p>Crie um QR Code gratuito para baixar e imprimir. Qualquer pessoa pode consultar o perfil pelo celular.</p>
       {{range tagModels}}
       <a class="choice" href="/?modelo={{.ID}}">
-        {{if eq .ID "produto"}}
-        <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16 3 29 10V23L16 30 3 23V10ZM3 10 16 17 29 10M16 17V30M10 7 22 13V18"/></svg>
-        {{else if eq .ID "outro"}}
-        <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="8" width="20" height="20" rx="4"/><path d="M12 8V3h8v5M11 13v10m5-10v10m5-10v10M10 28v2m12-2v2"/></svg>
-        {{else if eq .ID "pet"}}
-        <svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><ellipse cx="6" cy="14" rx="3" ry="4"/><ellipse cx="13" cy="8" rx="3" ry="4"/><ellipse cx="21" cy="8" rx="3" ry="4"/><ellipse cx="27" cy="15" rx="3" ry="4"/><path d="M7 24Q7 21 13 16Q17 12 21 16Q29 24 24 27C21 29 19 26 16 26S7 30 7 24"/></svg>
-        {{end}}
+        {{template "model-icon" .}}
         <span><strong>{{.Label}}</strong>{{.Description}}</span>
       </a>
       {{end}}
@@ -161,3 +175,12 @@
 </div>
 {{end}}
 {{define "model"}}{{modelLabel .Model}}{{end}}
+{{define "model-icon"}}
+        {{if eq .ID "produto"}}
+        <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16 3 29 10V23L16 30 3 23V10ZM3 10 16 17 29 10M16 17V30M10 7 22 13V18"/></svg>
+        {{else if eq .ID "outro"}}
+        <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="8" width="20" height="20" rx="4"/><path d="M12 8V3h8v5M11 13v10m5-10v10m5-10v10M10 28v2m12-2v2"/></svg>
+        {{else if eq .ID "pet"}}
+        <svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><ellipse cx="6" cy="14" rx="3" ry="4"/><ellipse cx="13" cy="8" rx="3" ry="4"/><ellipse cx="21" cy="8" rx="3" ry="4"/><ellipse cx="27" cy="15" rx="3" ry="4"/><path d="M7 24Q7 21 13 16Q17 12 21 16Q29 24 24 27C21 29 19 26 16 26S7 30 7 24"/></svg>
+        {{end}}
+{{end}}
