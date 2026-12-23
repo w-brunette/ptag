@@ -206,8 +206,14 @@ func TestAdminPostgres(t *testing.T) {
 			t.Fatal("filtro antes do aviso")
 		}
 		request(operatorSession, "/admin/assinaturas?status=invalido", nil, 400)
+		if html := request(session, "/minhas", nil, 200); !strings.Contains(html, "Aguardando pagamento ou aviso") || !strings.Contains(html, "Pix · R$ 99,90") {
+			t.Fatal("pedido Pix ausente na área do cliente")
+		}
 		update.Set("acao", "informar")
 		request(session, checkout, update, 303)
+		if !strings.Contains(request(session, "/minhas", nil, 200), "Aguarde a conferência e não pague novamente") || strings.Contains(get("/minhas"), "Ver pedido Pix") {
+			t.Fatal("aviso de pagamento incorreto na área do cliente")
+		}
 		dashboard := get("/admin")
 
 		if !strings.Contains(dashboard, "#pedido-"+order.Txid) || !strings.Contains(dashboard, "R$ 99,90 informados") {
@@ -225,6 +231,9 @@ func TestAdminPostgres(t *testing.T) {
 		confirm := url.Values{"pedido": {order.Txid}, "referencia": {"PIX-01"}, "data": {today}}
 		request(session, path+"/pix", confirm, 403)
 		request(operatorSession, path+"/pix", confirm, 303)
+		if strings.Contains(request(session, "/minhas", nil, 200), "Ver pedido Pix") {
+			t.Fatal("pedido confirmado ainda aparece para o cliente")
+		}
 		if html := get("/admin"); strings.Contains(html, order.Txid) || !strings.Contains(html, "R$ 99,90 recebidos") || !strings.Contains(html, "Nenhum aviso de pagamento pendente") {
 			t.Fatal("Pix confirmado ainda pendente")
 		}

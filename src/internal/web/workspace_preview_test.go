@@ -49,3 +49,34 @@ func TestWorkspaceNavigation(t *testing.T) {
 		})
 	}
 }
+
+func TestClientMetrics(t *testing.T) {
+	a := accountView{Screen: "list", DisplayName: "Ana", Plan: tags.Plan{Active: true}, Items: []tags.Item{
+		{PublicID: "12345678", Description: "Furadeira", Model: "produto", Revision: 2, Borrower: "Rui", Overdue: true},
+		{PublicID: "22345678", Description: "Megui", Model: "pet", Revision: 1},
+		{PublicID: "32345678", Description: "Mochila", Model: "outro", Paused: true, Revision: 1},
+		{PublicID: "42345678", Model: "pet"},
+	}}
+	metrics := a.TagMetrics()
+	if len(metrics) != 6 {
+		t.Fatal(metrics)
+	}
+	for i, want := range []int{4, 2, 1, 1, 1, 1} {
+		if metrics[i].Count != want {
+			t.Fatal(metrics)
+		}
+	}
+	var b strings.Builder
+	if err := page.ExecuteTemplate(&b, "page.html", view{SignedIn: true, ProtectionActive: true, Account: a}); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range metrics {
+		if !strings.Contains(b.String(), `data-filter="`+m.Status+`"`) || !strings.Contains(b.String(), `<option value="`+m.Status+`"`) {
+			t.Fatal("filtro ausente", m)
+		}
+	}
+	a.Plan.Active = false
+	if len(a.TagMetrics()) != 4 {
+		t.Fatal("indicadores de retirada no plano gratuito")
+	}
+}

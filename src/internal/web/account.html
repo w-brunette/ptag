@@ -45,6 +45,7 @@
   {{if eq .Screen "subscription"}}
     {{template "subscription" .}}
   {{else if eq .Screen "list" "inventory"}}
+    {{$metrics := .TagMetrics}}
     {{if eq .Screen "list"}}
       <small>Área do cliente</small>
       <h1>Minhas tags</h1>
@@ -67,8 +68,8 @@
       {{end}}
       {{if .Items}}
         <div class="tag-metrics" role="group" aria-label="Resumo das tags">
-          {{range .TagMetrics}}
-            <button type="button" data-filter="{{.Status}}" disabled>
+          {{range $metrics}}
+            <button type="button" data-filter="{{.Status}}" {{if and (eq .Status "late") .Count}}class="overdue"{{end}} disabled>
               <strong>{{.Count}}</strong>{{.Label}}
             </button>
           {{end}}
@@ -111,7 +112,7 @@
               <option value="available">Disponível</option><option value="setup">Configurar retiradas</option>
               <option value="suspended">Retiradas suspensas</option>
             {{else}}
-              {{range .TagMetrics}}{{if .Status}}<option value="{{.Status}}">{{.Label}}</option>{{end}}{{end}}
+              {{range $metrics}}{{if .Status}}<option value="{{.Status}}">{{.Label}}</option>{{end}}{{end}}
             {{end}}
           </select>
         </label>
