@@ -156,7 +156,7 @@ As propostas desta seção ainda dependem de aprovação. As três primeiras dec
 
 ### 3. Por quanto tempo preservar o histórico?
 
-A [política de retenção](../src/internal/web/retention.html) fica disponível sem login em `/politica-de-retencao`. Para assinaturas pagas sem renovação, o cancelamento da conta está previsto para 7 dias corridos após o vencimento. A exclusão permanente está prevista para 7 dias após o cancelamento, ressalvados os registros cuja conservação seja obrigatória. A regra não se aplica ao uso exclusivamente gratuito nem ao teste encerrado sem contratação. O cancelamento e a exclusão ainda não são automatizados.
+A [política de retenção](../src/internal/web/templates/public/retention.html) fica disponível sem login em `/politica-de-retencao`. Para assinaturas pagas sem renovação, o cancelamento da conta está previsto para 7 dias corridos após o vencimento. A exclusão permanente está prevista para 7 dias após o cancelamento, ressalvados os registros cuja conservação seja obrigatória. A regra não se aplica ao uso exclusivamente gratuito nem ao teste encerrado sem contratação. O cancelamento e a exclusão ainda não são automatizados.
 
 ## Para uma próxima versão
 

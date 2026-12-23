@@ -60,9 +60,13 @@ O servidor grava o aviso na mesma transação da leitura ou mensagem. O consumid
 
 HTML renderizado por Go e Bootstrap 5 compilado com Sass. Apenas os estilos básicos e botões foram importados. A troca dos exemplos usa HTMX com links que também funcionam sem JavaScript. Usar JavaScript puro e Fetch API para interações que precisem tratar dados no navegador. Evitar duplicar chamadas que o HTMX já atende. Alpine.js fica reservado para casos que exijam estado local mais complexo.
 
+Os [templates](../src/internal/web/templates) ficam agrupados por área em `public`, `auth`, `customer`, `tags` e `admin`. Use `layouts` para a estrutura das páginas e `components` para trechos compartilhados. Mantenha os fragmentos específicos de uma tela na própria área, como `public/journey`, que o HTMX atualiza ao trocar de exemplo.
+
+Para criar uma página, adicione o HTML na área correspondente e registre o caminho sem extensão, como `tags/detail`, em `screens` no [renderizador](../src/internal/web/renderer.go). Informe o layout e o modelo de apresentação. Na inicialização, o renderizador verifica as páginas com os modelos registrados. No handler, obtenha os dados pela API pública e passe o modelo para `c.Render`. Mantenha as regras de negócio no domínio.
+
 ## Pendências
 
-As etiquetas NFC continuam previstas para uma etapa futura. A [política de retenção](../src/internal/web/retention.html) está publicada na aplicação. O cancelamento e o expurgo previstos ainda dependem de automação.
+As etiquetas NFC continuam previstas para uma etapa futura. A [política de retenção](../src/internal/web/templates/public/retention.html) está publicada na aplicação. O cancelamento e o expurgo previstos ainda dependem de automação.
 
 ## Administração
 

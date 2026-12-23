@@ -6,7 +6,7 @@
 
 | Área | Responsabilidade atual |
 | --- | --- |
-| [Inicialização](../src/cmd/ptag/main.go) e [web](../src/internal/web) | Montagem dos serviços, HTTP, sessão, formulários e HTML. |
+| [Inicialização](../src/cmd/ptag/main.go) e [web](../src/internal/web) | Montagem dos serviços, [handlers HTTP](../src/internal/web/handlers), [modelos de apresentação](../src/internal/web/views) e [renderização do HTML](../src/internal/web/renderer.go). |
 | [Tags](../src/tags) | Perfis, revisões, visibilidade, leituras, mensagens e empréstimos. É o módulo com separação mais clara entre domínio, aplicação e persistência. |
 | [Acesso](../src/internal/access) | Identidade, sessões, acesso como cliente e entrega de avisos. Durante a confirmação do login, solicita a emissão à API de tags na mesma transação. |
 | [Administração](../src/internal/admin) e [Pix](../src/internal/pix) | O pacote administrativo coordena planos, testes, pedidos e recebimentos. O pacote Pix gera os dados de cobrança. |
