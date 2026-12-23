@@ -170,6 +170,9 @@ func TestAdminPostgres(t *testing.T) {
 	if !strings.Contains(get("/admin/pagamentos"), "R$ 0,00 recebidos") || !strings.Contains(get(path), "Anulado por") {
 		t.Fatal("anulação incorreta")
 	}
+	if !strings.Contains(get("/admin/recebimentos"), "R$ 0,00 recebidos") {
+		t.Fatal("recebimento anulado incluído no relatório")
+	}
 	soon := time.Now().UTC().AddDate(0, 0, 3).Format("2006-01-02")
 	request(operatorSession, path+"/plano", url.Values{"ate": {soon}, "anterior": {future}, "avisar": {"sim"}}, 303)
 	if !strings.Contains(get("/admin?plano=vencendo"), customer) {
@@ -358,6 +361,9 @@ func TestAdminPostgres(t *testing.T) {
 		renewed, err := tags.New(db).Manager.Plan(ctx, id)
 		if err != nil || !renewed.Until.After(*plan.Until) || !strings.Contains(get("/admin/pagamentos"), "R$ 109,80 recebidos") {
 			t.Fatal(renewed, err)
+		}
+		if !strings.Contains(get("/admin/recebimentos"), "R$ 109,80 recebidos") {
+			t.Fatal("total de Pix confirmados incorreto")
 		}
 	})
 	t.Run("AcessoComoCliente", func(t *testing.T) {
