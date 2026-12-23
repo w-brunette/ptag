@@ -44,6 +44,12 @@ small { color:$primary; font-weight:600; }
 #ajuda { border-top:1px solid #d9e2dd; padding:2.25rem 0 4rem; }
 .tag-examples {
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin:1.25rem 0;
+  &.scenarios {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));
+    article { background:#f0faf5; }
+    h3 { line-height:1.35; margin-bottom:.9rem; }
+    p { margin-bottom:.65rem; }
+  }
   h3 { display:flex; align-items:center; gap:.7rem; font-size:1.12rem; }
   ul { padding-left:1.1rem; margin:1rem 0 0; }
   li + li { margin-top:.6rem; }
