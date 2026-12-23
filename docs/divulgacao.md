@@ -43,3 +43,11 @@ go run ./src/cmd/reddit -comunidade NOME -publicar
 ```
 
 Quando a comunidade exigir categoria, acrescente `-categoria ID` com o identificador correspondente. Se faltar confirmação, confira o perfil antes de reenviar.
+
+### Várias comunidades
+
+No VS Code, escolha **Reddit — Prévia** e pressione F5. Informe, por exemplo, `SaaSBrasil, MicroSaaSBR`. Há três rascunhos de exemplo em [posts](../src/cmd/reddit/posts). Confira as regras de cada grupo antes de usar **Reddit — Publicar** com a mesma lista.
+
+Para conferir pelo terminal, use `go run ./src/cmd/reddit -comunidade SaaSBrasil,MicroSaaSBR`. Acrescentar `-publicar` envia os textos em sequência.
+
+Cada comunidade do lote precisa de um arquivo próprio em `src/cmd/reddit/posts/nome.txt`, com nome em minúsculas, título, linha em branco e corpo. No envio individual, esse arquivo tem preferência sobre o texto padrão. O comando ignora nomes repetidos e valida a lista inteira antes de enviar. Se houver erro durante o envio, ele para. Confira as publicações já realizadas antes de retomar apenas as pendentes. Para categorias específicas, envie individualmente.

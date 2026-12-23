@@ -1,15 +1,11 @@
-Criei o PTAG para facilitar a devolução de objetos perdidos com um QR Code
+Perdeu a mochila ou esqueceu pra quem emprestou a furadeira?
 
-Se você encontrasse uma mochila no ônibus, como avisaria o dono?
+Criei o PTAG pra ajudar nos dois casos. Você gera uma etiqueta com QR Code grátis e coloca na mochila, na carteira ou na maleta de ferramentas.
 
-Criei o PTAG pensando nisso. Você gera uma etiqueta com QR Code, imprime e coloca na mochila, na mala ou na coleira do cachorro. Quem encontra aponta a câmera do celular e vê as informações que você escolheu mostrar, sem instalar aplicativo nem criar conta.
+No plano Proteção, dá pra marcar um item como perdido. Quem encontrar pode ler o código e te mandar uma mensagem sem instalar nada. Se emprestar a furadeira, você registra quem pegou e quando devolveu.
 
-Se trocar de telefone, basta atualizar o cadastro da etiqueta. O QR Code continua funcionando.
-
-Criar e editar etiquetas é grátis. No plano Proteção, dá pra receber mensagens privadas e registrar empréstimos e devoluções. Por exemplo, você consegue conferir quem levou sua furadeira e se já devolveu.
-
-Dá pra experimentar a versão completa grátis por 7 dias. É só pedir em “Meu plano”. O prazo começa quando eu aprovar o pedido, sem cobrança automática.
+Peça 7 dias grátis da versão completa em “Meu plano”. O teste começa após aprovação, sem cobrança automática.
 
 https://ptag.wevb.com.br/
 
-Queria ouvir a opinião de vocês. Se encontrassem uma mochila com essa etiqueta, o que faria vocês se sentirem seguros pra ler o QR Code?
+O que vocês etiquetariam primeiro?

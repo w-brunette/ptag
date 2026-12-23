@@ -160,8 +160,8 @@
     </div>
     {{if eq .Step 1}}
       {{if .NFCUnavailable}}<p class="notice" role="status">As etiquetas NFC estão indisponíveis no momento. Se preferir um QR Code digital, escolha um perfil abaixo.</p>{{end}}
-      <h1>O que você quer identificar?</h1>
-      <p>Crie um QR Code gratuito para baixar e imprimir. Qualquer pessoa pode consultar o perfil pelo celular.</p>
+      <h1>Um QR Code pra recuperar o que você perdeu e lembrar o que emprestou</h1>
+      <p>Escolha o que você quer identificar e crie sua etiqueta grátis para baixar e imprimir.</p>
       {{range tagModels}}
       <a class="choice" href="/?modelo={{.ID}}">
         {{template "model-icon" .}}

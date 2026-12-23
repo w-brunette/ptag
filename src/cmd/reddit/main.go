@@ -1,9 +1,9 @@
-// Comando local para enviar uma publicação de texto por vez.
+// Comando local para enviar publicações personalizadas por comunidade.
 package main
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -22,7 +22,7 @@ import (
 var post string
 
 func main() {
-	community := flag.String("comunidade", "", "nome da comunidade sem r/")
+	community := flag.String("comunidade", "", "comunidades separadas por vírgula")
 	publish := flag.Bool("publicar", false, "enviar pela API do Reddit após aprovação para esse uso")
 	flair := flag.String("categoria", "", "identificador da categoria exigida pela comunidade")
 	flag.Parse()
@@ -32,30 +32,86 @@ func main() {
 	}
 }
 
+//go:embed posts/*.txt
+var drafts embed.FS
+
+var validCommunity = regexp.MustCompile(`^[a-z0-9_]{2,21}$`)
+
+func prepare(list string, flair string) ([]url.Values, error) {
+	var names []string
+	seen := map[string]bool{}
+	for _, raw := range strings.Split(list, ",") {
+		name := strings.TrimSpace(strings.TrimPrefix(strings.ToLower(strings.TrimSpace(raw)), "r/"))
+		if !validCommunity.MatchString(name) {
+			return nil, fmt.Errorf("comunidade inválida %q", raw)
+		}
+		if !seen[name] {
+			names = append(names, name)
+			seen[name] = true
+		}
+	}
+	if flair != "" && len(names) > 1 {
+		return nil, errors.New("a categoria é específica de uma comunidade. Envie separadamente com -categoria")
+	}
+	var forms []url.Values
+	bodies := map[string]string{}
+	for _, name := range names {
+		path := "posts/" + name + ".txt"
+		data, err := drafts.ReadFile(path)
+		if err != nil {
+			if len(names) > 1 {
+				return nil, fmt.Errorf("crie um texto próprio para r/%s em src/cmd/reddit/%s antes de publicar em lote", name, path)
+			}
+			data = []byte(post)
+		}
+		title, body, ok := strings.Cut(strings.TrimSpace(strings.ReplaceAll(string(data), "\r\n", "\n")), "\n\n")
+		if !ok || strings.Contains(title, "\n") {
+			return nil, fmt.Errorf("revise o título e o texto de r/%s", name)
+		}
+		key := strings.ToLower(strings.Join(strings.Fields(body), " "))
+		if other := bodies[key]; other != "" {
+			return nil, fmt.Errorf("texto repetido em r/%s e r/%s", other, name)
+		}
+		bodies[key] = name
+		form := url.Values{"api_type": {"json"}, "kind": {"self"}, "sr": {name}, "title": {title}, "text": {body}, "resubmit": {"false"}}
+		if flair != "" {
+			form.Set("flair_id", flair)
+		}
+		forms = append(forms, form)
+	}
+	return forms, nil
+}
+
 func run(community string, publish bool, flair string) error {
-	title, body, _ := strings.Cut(strings.TrimSpace(post), "\n\n")
-	fmt.Println(post)
-	if !publish {
+	if strings.TrimSpace(community) == "" && !publish {
+		fmt.Println(post)
 		fmt.Println("Prévia local. Nada foi enviado.")
 		return nil
 	}
-	if !regexp.MustCompile(`^[a-zA-Z0-9_]{2,21}$`).MatchString(community) {
-		return errors.New("informe uma comunidade com -comunidade, sem r/")
+	forms, err := prepare(community, flair)
+	if err != nil {
+		return err
+	}
+	for _, form := range forms {
+		fmt.Printf("r/%s\n%s\n\n%s\n\n", form.Get("sr"), form.Get("title"), form.Get("text"))
+	}
+	if !publish {
+		fmt.Println("Prévia local. Nada foi enviado.")
+		return nil
 	}
 	user, token := os.Getenv("REDDIT_USER"), os.Getenv("REDDIT_ACCESS_TOKEN")
 	if user == "" || token == "" {
 		return errors.New("configure REDDIT_USER e REDDIT_ACCESS_TOKEN no ambiente local")
 	}
-	form := url.Values{"api_type": {"json"}, "kind": {"self"}, "sr": {community}, "title": {title}, "text": {body}, "resubmit": {"false"}}
-	if flair != "" {
-		form.Set("flair_id", flair)
-	}
 	client := &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	link, err := submit(client, user, token, form)
-	if err != nil {
-		return err
+	for _, form := range forms {
+		community := form.Get("sr")
+		link, err := submit(client, user, token, form)
+		if err != nil {
+			return fmt.Errorf("envio interrompido em r/%s, %w", community, err)
+		}
+		fmt.Println("Publicação enviada para r/"+community, link)
 	}
-	fmt.Println("Publicação enviada para r/"+community, link)
 	return nil
 }
 

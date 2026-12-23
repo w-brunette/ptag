@@ -1,0 +1,13 @@
+Um QR Code pra recuperar o que você perdeu e lembrar o que emprestou
+
+No PTAG, meu projeto, você cria e imprime etiquetas grátis. No plano Proteção, dá pra usar de dois jeitos.
+
+Perdeu a carteira ou a mochila? Marque o item como perdido. Você recebe um alerta por e-mail quando alguém lê a etiqueta, e a pessoa pode te escrever sem instalar nada.
+
+Emprestou a furadeira? Registre quem levou e marque a devolução quando ela voltar.
+
+Qual desses usos faria vocês testar o produto?
+
+https://ptag.wevb.com.br/
+
+Em “Meu plano”, dá pra pedir 7 dias grátis da versão completa. O teste começa após aprovação.

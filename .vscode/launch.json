@@ -16,7 +16,8 @@
       "request": "launch",
       "mode": "debug",
       "program": "${workspaceFolder}/src/cmd/reddit",
-      "cwd": "${workspaceFolder}"
+      "cwd": "${workspaceFolder}",
+      "args": ["-comunidade=${input:redditPreview}"]
     },
     {
       "name": "Reddit — Publicar",
@@ -31,9 +32,14 @@
   ],
   "inputs": [
     {
+      "id": "redditPreview",
+      "type": "promptString",
+      "description": "Prévia de comunidades separadas por vírgula (vazio para o texto padrão)"
+    },
+    {
       "id": "redditCommunity",
       "type": "promptString",
-      "description": "Publicar agora em qual comunidade? Digite o nome sem r/"
+      "description": "Publicar agora nas comunidades (separe os nomes por vírgula)"
     }
   ]
 }

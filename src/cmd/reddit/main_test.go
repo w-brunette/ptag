@@ -32,3 +32,22 @@ func TestSubmit(t *testing.T) {
 		}
 	}
 }
+
+func TestPrepare(t *testing.T) {
+	forms, err := prepare(" SaaSBrasil, r/MicroSaaSBR,saasbrasil ", "")
+	if err != nil || len(forms) != 2 || forms[0].Get("sr") != "saasbrasil" || forms[1].Get("sr") != "microsaasbr" || forms[0].Get("text") == forms[1].Get("text") {
+		t.Fatal("lista ou textos incorretos", err)
+	}
+	for _, list := range []string{"", "saasbrasil,", "saasbrasil,../test", "saasbrasil,semrascunho"} {
+		if forms, err := prepare(list, ""); err == nil || forms != nil {
+			t.Fatal("lista aceita indevidamente", list)
+		}
+	}
+	if _, err := prepare("saasbrasil,microsaasbr", "id"); err == nil {
+		t.Fatal("categoria compartilhada")
+	}
+	forms, err = prepare("test", "id")
+	if err != nil || len(forms) != 1 || forms[0].Get("flair_id") != "id" || !strings.HasPrefix(post, forms[0].Get("title")) {
+		t.Fatal("envio individual", err)
+	}
+}
