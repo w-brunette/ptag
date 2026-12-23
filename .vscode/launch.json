@@ -9,6 +9,31 @@
       "program": "${workspaceFolder}/src/cmd/ptag",
       "cwd": "${workspaceFolder}",
       "envFile": "${workspaceFolder}/.env"
+    },
+    {
+      "name": "Reddit — Prévia",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/src/cmd/reddit",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Reddit — Publicar",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/src/cmd/reddit",
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env",
+      "args": ["-comunidade", "${input:redditCommunity}", "-publicar"]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "redditCommunity",
+      "type": "promptString",
+      "description": "Publicar agora em qual comunidade? Digite o nome sem r/"
     }
   ]
 }

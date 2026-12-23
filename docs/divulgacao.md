@@ -27,3 +27,19 @@ Quer experimentar a **versão completa grátis por 7 dias**? Solicite o teste em
 https://ptag.wevb.com.br/
 
 O que vocês identificariam primeiro? Se conhecem alguém que vive perdendo as chaves ou emprestando ferramentas, compartilhem o link com esses amigos!
+
+## Publicação pelo Reddit
+
+O comando local usa o texto em português de [post.txt](../src/cmd/reddit/post.txt). A primeira linha é o título. Para conferir a prévia sem enviar nada, execute `go run ./src/cmd/reddit`.
+
+Antes de usar a API externa, obtenha [aprovação do Reddit para o uso comercial](https://support.reddithelp.com/hc/en-us/requests/new?tf_42139884615700=api_request_type_enterprise_clone&ticket_form_id=14868593862164) e confira as regras da comunidade sobre divulgação e automação. A [política do Reddit](https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy) proíbe publicar textos iguais ou substancialmente semelhantes em várias comunidades.
+
+Para um aplicativo externo aprovado, configure no ambiente do processo `REDDIT_USER` (sem u/) e `REDDIT_ACCESS_TOKEN` (token OAuth temporário com escopo `submit`). O comando não faz login nem lê arquivos .env. Evite salvar o token no projeto ou no histórico do terminal.
+
+Substitua NOME pelo nome da comunidade sem r/. Este comando publica imediatamente uma vez.
+
+```sh
+go run ./src/cmd/reddit -comunidade NOME -publicar
+```
+
+Quando a comunidade exigir categoria, acrescente `-categoria ID` com o identificador correspondente. Se faltar confirmação, confira o perfil antes de reenviar.
