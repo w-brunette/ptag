@@ -158,7 +158,13 @@
   {{else if eq .Screen "cliente"}}
     <a href="/admin/clientes">← Clientes</a>
     {{with .Detail}}
-    <h1>{{.Email}}</h1>
+    <div class="admin-heading">
+      <h1>{{.Email}}</h1>
+      <form action="/admin/clientes/{{.ID}}/acessar" method="post">
+        <button class="btn btn-primary">Acessar como cliente</button>
+      </form>
+    </div>
+    <p>O acesso dura até 30 minutos. As alterações feitas na área do cliente ficam salvas na conta dele.</p>
     <div class="admin-pair">
       <section class="admin-panel">
         <h2>Assinatura</h2>

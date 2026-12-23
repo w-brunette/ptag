@@ -39,10 +39,12 @@ func TestAdminPostgres(t *testing.T) {
 	server := func(address string) *echo.Echo {
 		e := echo.New()
 		e.Use(Security(origin, netip.Addr{}))
+		Register(e, tags.New(db))
 		Digital{Pix: recipient, Access: auth, Tags: tags.New(db), AdminEmail: address}.Register(e)
 		return e
 	}
 	e := server(operator)
+	var location string
 	request := func(session, path string, form url.Values, status int) string {
 		t.Helper()
 		method := "GET"
@@ -57,6 +59,7 @@ func TestAdminPostgres(t *testing.T) {
 		}
 		w := httptest.NewRecorder()
 		e.ServeHTTP(w, r)
+		location = w.Header().Get("Location")
 		if w.Code != status {
 			t.Fatalf("%s %s status %d, esperado %d: %.180s", method, path, w.Code, status, w.Body.String())
 		}
@@ -67,8 +70,21 @@ func TestAdminPostgres(t *testing.T) {
 	}
 	get := func(path string) string { t.Helper(); return request(operatorSession, path, nil, 200) }
 	request("", "/admin", nil, 303)
-	if !strings.Contains(get("/minhas"), "Painel administrativo") {
-		t.Fatal("atalho ausente")
+	for _, route := range []string{"/", "/minhas", "/entrar", "/minhas/assinatura"} {
+		request(operatorSession, route, nil, 303)
+		if location != "/admin" {
+			t.Fatal("admin fora do painel", route, location)
+		}
+	}
+	request(operatorSession, "/minhas/nova", url.Values{}, 403)
+	request("", "/acesso", url.Values{"email": {operator}, "modelo": {"produto"}}, 200)
+	request("", "/confirmar", url.Values{"codigo": {code}}, 303)
+	if location != "/admin" {
+		t.Fatal("destino após login", location)
+	}
+	var tagCount int
+	if err := db.Raw("SELECT count(*) FROM tags").Scan(&tagCount).Error; err != nil || tagCount != 0 {
+		t.Fatal("emissão indevida no login", err)
 	}
 	code = ""
 	request(operatorSession, "/admin/convites", url.Values{"email": {customer}}, 303)
@@ -279,7 +295,7 @@ func TestAdminPostgres(t *testing.T) {
 			t.Fatal("Pix ausente")
 		}
 		update := url.Values{"acao": {"cancelar"}, "pedido": {order.Txid}}
-		request(operatorSession, checkout, update, 404)
+		request(operatorSession, checkout, update, 403)
 		request(session, checkout, update, 303)
 		create.Set("periodo", "anual")
 		request(session, checkout, create, 303)
@@ -297,7 +313,7 @@ func TestAdminPostgres(t *testing.T) {
 		}
 		update.Set("acao", "informar")
 		request(session, checkout, update, 303)
-		if !strings.Contains(request(session, "/minhas", nil, 200), "Aguarde a conferência e não pague novamente") || strings.Contains(get("/minhas"), "Ver pedido Pix") {
+		if !strings.Contains(request(session, "/minhas", nil, 200), "Aguarde a conferência e não pague novamente") || strings.Contains(get("/admin"), "Ver pedido Pix") {
 			t.Fatal("aviso de pagamento incorreto na área do cliente")
 		}
 		dashboard := get("/admin")
@@ -343,6 +359,70 @@ func TestAdminPostgres(t *testing.T) {
 			t.Fatal(renewed, err)
 		}
 	})
+	t.Run("AcessoComoCliente", func(t *testing.T) {
+		opID, err := auth.Owner(ctx, operatorSession)
+		if err != nil {
+			t.Fatal(err)
+		}
+		start := path + "/acessar"
+
+		post := url.Values{}
+		if strings.Contains(get("/admin/clientes"), operator) || !strings.Contains(get(path), start) {
+			t.Fatal("lista de clientes ou opção de acesso incorreta")
+		}
+		request(session, start, post, 403)
+		request(session, "/admin/voltar", post, 403)
+		request(operatorSession, "/admin/clientes/"+opID+"/acessar", post, 403)
+		request(operatorSession, "/admin/clientes/11111111-1111-4111-8111-111111111111/acessar", post, 404)
+		request(operatorSession, start, post, 303)
+		if location != "/minhas" {
+			t.Fatal(location)
+		}
+		acting := get("/minhas")
+		if !strings.Contains(acting, customer) || !strings.Contains(acting, "Voltar ao painel") || !strings.Contains(acting, "/minhas/nova?como="+id) || !strings.Contains(get("/minhas/assinatura"), "/minhas/assinatura?como="+id) {
+			t.Fatal("contexto do cliente incorreto")
+		}
+		if strings.Contains(request(session, "/minhas", nil, 200), "Voltar ao painel") {
+			t.Fatal("sessão do cliente alterada")
+		}
+		request(operatorSession, "/admin", nil, 403)
+		request(operatorSession, start, post, 403)
+		request(operatorSession, path+"/plano", post, 403)
+		otherSession := login(operator)
+		request(otherSession, "/minhas", nil, 303)
+		if location != "/admin" {
+			t.Fatal("outra sessão afetada")
+		}
+		request(operatorSession, "/minhas/teste?como="+opID, post, 409)
+		request(operatorSession, "/minhas/teste", post, 409)
+		request(operatorSession, "/minhas/nova?como="+id, url.Values{"pedido": {"suporte"}, "modelo": {"outro"}}, 303)
+		newTag := strings.TrimSuffix(location, "/editar")
+		request(session, newTag, nil, 200)
+		request(operatorSession, newTag, nil, 200)
+		request(operatorSession, "/admin/voltar", post, 303)
+		if location != path {
+			t.Fatal(location)
+		}
+		request(operatorSession, "/minhas", nil, 303)
+		request(operatorSession, newTag, nil, 303)
+		request(operatorSession, "/minhas/nova?como="+id, post, 403)
+		var ended int
+		if err := db.Raw("SELECT count(*) FROM admin_impersonations WHERE admin_id=? AND customer_id=? AND ended_at IS NOT NULL", opID, id).Scan(&ended).Error; err != nil || ended != 1 {
+			t.Fatal("auditoria ausente", err)
+		}
+		request(otherSession, start, post, 303)
+		if err := db.Exec("UPDATE admin_impersonations SET started_at=now()-interval '31 min',expires_at=now() WHERE session_digest IS NOT NULL").Error; err != nil {
+			t.Fatal(err)
+		}
+		request(otherSession, "/minhas", nil, 303)
+		request(otherSession, start, post, 303)
+		request(otherSession, "/sair", post, 303)
+		request(otherSession, "/admin", nil, 303)
+		if location != "/entrar" {
+			t.Fatal("logout não encerrou a sessão")
+		}
+	})
+
 	e = server("")
 	request(operatorSession, "/admin", nil, 404)
 }

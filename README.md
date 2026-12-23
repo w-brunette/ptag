@@ -49,10 +49,11 @@ Em **Minhas tags**, crie um QR Code ou use a busca por descrição, código ou r
 
 ### Painel administrativo
 
-Aplique a migração inicial e configure `ADMIN_EMAIL` com um único endereço de sua confiança no ambiente do servidor. Reinicie a aplicação, entre com esse endereço pelo link de uso único e abra **Minhas tags → Painel administrativo** ou [acesse /admin localmente](http://127.0.0.1:8080/admin). Em produção, configure a variável separadamente. Vazia, ela desabilita as rotas. Quem tiver acesso a uma sessão ativa dessa conta terá acesso administrativo.
+Aplique as migrações pendentes e configure `ADMIN_EMAIL` com um único endereço de sua confiança no ambiente do servidor. Reinicie a aplicação e entre com esse endereço pelo link de uso único. A conta administrativa abre diretamente o [painel administrativo](http://127.0.0.1:8080/admin) e não possui área de cliente própria. Em produção, configure a variável separadamente. Vazia, ela desabilita as rotas. Quem tiver acesso a uma sessão ativa dessa conta terá acesso administrativo.
 
 - **Visão geral** resume as contas e os recebimentos. Em **Acompanhamento**, confira os avisos de Pix e as assinaturas que vencem nos próximos sete dias.
 - **Clientes** em `/admin/clientes` permite procurar e-mails, filtrar planos, consultar as tags emitidas e identificar vencimentos nos próximos sete dias. Para cadastrar alguém, use **Convidar cliente**. A conta só aparece depois que o destinatário confirmar o e-mail.
+- **Acessar como cliente** fica no detalhe de cada conta em **Clientes**. A sessão do administrador passa a usar as permissões do cliente em todas as abas por até 30 minutos. A faixa no topo identifica a conta. As alterações são reais. Clique em **Voltar ao painel** para encerrar o acesso ou em **Sair** para encerrar a sessão inteira.
 - **Assinatura** permite ativar, renovar, alterar a data final ou cancelar o plano Proteção. A validade termina às 00h UTC da data indicada. O cancelamento mantém os QR Codes. O histórico mostra o operador e as últimas 25 alterações realizadas pelo painel.
 - **Avisos** são opcionais. Ao marcar a opção, a fila envia uma confirmação da mudança e, para vigências superiores a sete dias, agenda um lembrete sete dias antes do fim. A fila ignora avisos substituídos por uma mudança mais recente.
 - **Pagamentos** registra recebimentos já conferidos fora do PTAG. Informe o valor em reais sem separador de milhar, a data, o meio e uma referência única. A anulação preserva o histórico e não efetua estorno. Registrar ou anular não altera o plano. Após registrar um pagamento, ajuste a vigência do cliente na mesma tela.
@@ -255,7 +256,7 @@ migrate create -ext sql -dir migrations -seq nome_da_alteracao
 
 A versão 1 (`000001_initial.up.sql`) cria as 13 tabelas da aplicação em um banco vazio. A migração inicial é somente de criação e não possui arquivo de reversão. Evite `down` para essa versão, pois a CLI pode remover o registro da versão sem excluir as tabelas.
 
-Para bancos com o histórico anterior, faça um backup e confira o esquema antes de atualizar. A nova versão 1 corresponde à antiga versão 7. Se o banco estiver em uma versão anterior à 7, complete primeiro as migrações com os arquivos da revisão anterior. Somente após verificar que o esquema é equivalente, use `migrate -path migrations -database "$DATABASE_URL" force 1` para alinhar o registro sem alterar os dados.
+Para bancos com o histórico anterior, faça um backup e confira o esquema antes de atualizar. A nova versão 1 corresponde à antiga versão 7. A versão 2 atual registra os acessos administrativos à área de clientes. Se o banco estiver em uma versão anterior à 7, complete primeiro as migrações com os arquivos da revisão anterior. Somente após verificar que o esquema é equivalente, use `migrate -path migrations -database "$DATABASE_URL" force 1` para alinhar o registro sem alterar os dados. Em seguida, aplique as novas migrações com `up`.
 
 ## Verificar
 

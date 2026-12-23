@@ -26,22 +26,13 @@ type adminPage struct {
 	Detail                                                admin.Details
 }
 
-func (d Digital) isAdmin(c echo.Context) (bool, error) {
-	if d.AdminEmail == "" {
-		return false, nil
-	}
-	var allowed bool
-	err := d.Access.DB.WithContext(c.Request().Context()).Raw("SELECT EXISTS(SELECT 1 FROM customers WHERE id=? AND email=?)", owner(c), d.AdminEmail).Scan(&allowed).Error
-	return allowed, err
-}
-
 func (d Digital) requireAdmin(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c echo.Context) error {
-		allowed, err := d.isAdmin(c)
-		if err != nil {
-			return err
+		customer := c.Get("customer").(access.Customer)
+		if !customer.Admin || customer.Impersonating() {
+			return echo.ErrForbidden
 		}
-		if !allowed {
+		if strings.EqualFold(c.Param("id"), customer.ActorID) {
 			return echo.ErrForbidden
 		}
 		c.Response().Header().Set("Referrer-Policy", "same-origin")
@@ -57,7 +48,8 @@ func (d Digital) requireAdmin(next echo.HandlerFunc) echo.HandlerFunc {
 }
 
 func (d Digital) registerAdmin(g *echo.Group) {
-	store := admin.Store{DB: d.Access.DB}
+	store := admin.Store{DB: d.Access.DB, AdminEmail: d.AdminEmail}
+	g.POST("/clientes/:id/acessar", d.accessAsCustomer)
 	customers := adminList(store, "clientes")
 	g.GET("/clientes", customers)
 	g.GET("", func(c echo.Context) error {

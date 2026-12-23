@@ -20,7 +20,10 @@ var (
 	ErrConflict = errors.New("dados alterados ou referência já utilizada")
 )
 
-type Store struct{ DB *gorm.DB }
+type Store struct {
+	DB         *gorm.DB
+	AdminEmail string
+}
 
 type Metrics struct {
 	PendingTrials                                                     int64
@@ -82,7 +85,7 @@ func (s Store) Overview(ctx context.Context, month string) (Metrics, error) {
  count(o.payment_id) AS confirmed_pix,coalesce(sum(p.amount_cents) FILTER (WHERE o.payment_id IS NOT NULL),0) AS pix_revenue
  FROM manual_payments p LEFT JOIN subscription_orders o ON o.payment_id=p.id
  WHERE voided_at IS NULL AND paid_on>=?::date AND paid_on<?::date+interval '1 month'
- ) p ON true GROUP BY p.revenue,p.payers,p.confirmed_pix,p.pix_revenue`, month, month).Scan(&m).Error
+ ) p ON customers.email<>? GROUP BY p.revenue,p.payers,p.confirmed_pix,p.pix_revenue`, month, month, s.AdminEmail).Scan(&m).Error
 	m.Free = m.Customers - m.Personal
 	return m, err
 }
@@ -102,7 +105,7 @@ func (s Store) Customers(ctx context.Context, q, filter string, offset int) ([]C
 	}
 	var rows []Customer
 	err := s.DB.WithContext(ctx).Raw("SELECT "+customerFields+" FROM customers c WHERE "+clause+`
- AND strpos(lower(c.email),lower(?))>0 ORDER BY expiring DESC,c.personal_until NULLS LAST,c.email LIMIT ? OFFSET ?`, q, PageSize+1, offset).Scan(&rows).Error
+ AND c.email<>? AND strpos(lower(c.email),lower(?))>0 ORDER BY expiring DESC,c.personal_until NULLS LAST,c.email LIMIT ? OFFSET ?`, s.AdminEmail, q, PageSize+1, offset).Scan(&rows).Error
 	return rows, err
 }
 

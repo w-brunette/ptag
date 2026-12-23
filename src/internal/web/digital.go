@@ -39,7 +39,7 @@ type accountView struct {
 	DisplayName                                  string
 	Inventory                                    inventory
 	Checkout                                     checkout
-	Admin                                        bool
+	ActingID, ActingEmail                        string
 	Ledger                                       tags.Ledger
 	Movement                                     tags.Movement
 	Today                                        string
@@ -62,6 +62,7 @@ func photoURL(data []byte) template.URL {
 }
 
 func (d Digital) Register(e *echo.Echo) {
+	d.Access.AdminEmail = d.AdminEmail
 	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			if c.Path() == "/" && c.Request().Method == http.MethodGet {
@@ -69,6 +70,9 @@ func (d Digital) Register(e *echo.Echo) {
 					c.Response().Header().Set("Cache-Control", "no-store")
 					customer, err := d.Access.Current(c.Request().Context(), cookie.Value)
 					if err == nil {
+						if customer.Admin {
+							return c.Redirect(303, workspace(customer))
+						}
 						c.Set("customer", customer)
 					} else if !errors.Is(err, access.ErrInvalid) {
 						return err
@@ -86,9 +90,9 @@ func (d Digital) Register(e *echo.Echo) {
 	})
 	g.GET("/entrar", func(c echo.Context) error {
 		if cookie, err := c.Cookie("ptag_session"); err == nil {
-			_, err = d.Access.Owner(c.Request().Context(), cookie.Value)
+			customer, err := d.Access.Current(c.Request().Context(), cookie.Value)
 			if err == nil {
-				return c.Redirect(http.StatusSeeOther, "/minhas")
+				return c.Redirect(http.StatusSeeOther, workspace(customer))
 			}
 			if !errors.Is(err, access.ErrInvalid) {
 				return err
@@ -150,9 +154,10 @@ func (d Digital) Register(e *echo.Echo) {
 			return err
 		}
 	}
-	private := g.Group("/minhas", authenticated)
+	private := g.Group("/minhas", authenticated, requireCustomer)
 	if d.AdminEmail != "" {
 		d.registerAdmin(g.Group("/admin", authenticated, d.requireAdmin))
+		g.POST("/admin/voltar", d.returnToAdmin, authenticated)
 		private.POST("/teste", func(c echo.Context) error {
 			err := (admin.Store{DB: d.Access.DB}).RequestTrial(c.Request().Context(), owner(c))
 			if err != nil && !errors.Is(err, admin.ErrConflict) {
@@ -184,10 +189,6 @@ func (d Digital) Register(e *echo.Echo) {
 		if err != nil {
 			return err
 		}
-		allowed, err := d.isAdmin(c)
-		if err != nil {
-			return err
-		}
 		var pay checkout
 		if c.QueryParam("aba") != "retiradas" {
 			pay.Order, err = (admin.Store{DB: d.Access.DB}).Order(c.Request().Context(), owner(c))
@@ -215,7 +216,7 @@ func (d Digital) Register(e *echo.Echo) {
 		if c.QueryParam("nome") == "invalido" {
 			message = invalidName
 		}
-		return account(c, accountView{Screen: screen, Checkout: pay, Activity: activity, Message: message, Inventory: summary, Admin: allowed, Plan: plan, Items: items, RequestID: rand.Text()})
+		return account(c, accountView{Screen: screen, Checkout: pay, Activity: activity, Message: message, Inventory: summary, Plan: plan, Items: items, RequestID: rand.Text()})
 	})
 	private.POST("/nova", func(c echo.Context) error {
 		id, err := d.Tags.Manager.IssueQR(c.Request().Context(), owner(c), c.FormValue("modelo"), c.FormValue("pedido"))
@@ -307,6 +308,15 @@ func (d Digital) confirm(c echo.Context) error {
 	}
 	c.SetCookie(d.sessionCookie(session, 86400))
 	destination := d.loginDestination(c)
+	if d.AdminEmail != "" {
+		customer, err := d.Access.Current(r.Context(), session)
+		if err != nil {
+			return err
+		}
+		if customer.Admin {
+			return c.Redirect(303, "/admin")
+		}
+	}
 	if id != "" {
 		return c.Redirect(303, "/minhas/"+id+"/editar")
 	}

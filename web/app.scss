@@ -426,3 +426,10 @@ form[aria-busy="true"] button { cursor:progress; opacity:.7; }
   strong, a { color:inherit; font-weight:700; }
   a { margin-left:.4rem; white-space:nowrap; }
 }
+
+.acting-banner {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+  gap:.6rem 1.25rem; padding:.7rem 1rem; text-align:center; overflow-wrap:anywhere;
+  color:#673b12; background:#fff1d9; font-size:.95rem;
+  .btn { background:white; color:$primary; padding:.5rem .85rem; }
+}

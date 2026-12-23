@@ -47,7 +47,7 @@
         <p role="status" class="notice">Pagamento informado. Aguarde a conferência da equipe PTAG. Não pague novamente.</p>
         <a href="/minhas/assinatura">Atualizar situação</a>
         <details><summary>Avisei por engano</summary>
-          <form method="post" action="/minhas/assinatura">
+          <form method="post" action="/minhas/assinatura{{with $.ActingID}}?como={{.}}{{end}}">
             <input type="hidden" name="pedido" value="{{.Order.Txid}}">
             <button class="btn btn-outline-primary" name="acao" value="corrigir">Ainda não paguei · retirar aviso</button>
           </form>
@@ -60,7 +60,7 @@
           <button type="button" id="copy-pix" class="btn btn-outline-primary" hidden>Copiar código Pix</button>
           <small id="copy-status" role="status"></small>
         {{else}}<p>Pix temporariamente indisponível.</p>{{end}}
-        <form method="post" action="/minhas/assinatura">
+        <form method="post" action="/minhas/assinatura{{with $.ActingID}}?como={{.}}{{end}}">
           <input type="hidden" name="pedido" value="{{.Order.Txid}}">
           <button class="btn btn-primary" name="acao" value="informar">Já paguei · avisar a equipe</button>
           <button class="btn btn-outline-primary" name="acao" value="cancelar">Ainda não paguei · cancelar pedido</button>
@@ -69,7 +69,7 @@
     {{else}}
       <h2>{{if $.Plan.Until}}Renovar assinatura{{else}}Assinar o plano Proteção{{end}}</h2>
       {{if $.Plan.Active}}<p>Ao renovar, o novo período começa quando o atual terminar.</p>{{end}}
-      <form method="post" action="/minhas/assinatura">
+      <form method="post" action="/minhas/assinatura{{with $.ActingID}}?como={{.}}{{end}}">
         <label class="period"><input type="radio" name="periodo" value="mensal" checked> Mensal · {{brl monthly}}</label>
         <label class="period"><input type="radio" name="periodo" value="anual"> Anual · {{brl annual}} <small>Economize {{brl savings}} por ano</small></label>
         <button class="btn btn-primary" name="acao" value="assinar"{{if not .Enabled}} disabled aria-describedby="pix-unavailable"{{end}}>{{if and $.Plan.Until (not $.TrialUntil)}}Renovar com Pix{{else}}Gerar QR Code Pix{{end}}</button>
@@ -95,7 +95,7 @@
       <div><strong>Experimente o plano Proteção por 7 dias grátis</strong>
         <p>O teste começa após a aprovação da equipe. Uma vez por conta, sem cobrança automática.</p>
       </div>
-      <form method="post" action="/minhas/teste"><button class="btn btn-primary">Solicitar teste grátis</button></form>
+      <form method="post" action="/minhas/teste{{with $.ActingID}}?como={{.}}{{end}}"><button class="btn btn-primary">Solicitar teste grátis</button></form>
     </section>
   {{end}}
 {{end}}

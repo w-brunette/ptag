@@ -21,7 +21,7 @@ func TestWorkspaceNavigation(t *testing.T) {
 			[]string{"Minhas tags", "Retiradas", "Meu plano", `href="/minhas/12345678">QR Code`, `id="tag-filter"`}, "Painel administrativo"},
 		{"protecao", view{SignedIn: true, ProtectionActive: true, Account: accountView{Screen: "list"}}, []string{"Minhas tags"}, `class="plan-link"`},
 		{"admin", view{SignedIn: true, Admin: &adminPage{Screen: "overview", Metrics: admin.Metrics{ReportedPix: 2, OpenPix: 7}}},
-			[]string{"Visão geral", "Clientes", "Pedidos Pix", "Pagamentos", "Área do cliente", `<span class="counter">2</span>`}, "Criar minha primeira tag"},
+			[]string{"Visão geral", "Clientes", "Pedidos Pix", "Pagamentos", `<span class="counter">2</span>`}, "Área do cliente"},
 		{"login", view{Account: accountView{Screen: "request"}}, []string{"Entrar ou criar conta"}, "workspace-nav"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

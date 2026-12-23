@@ -57,7 +57,9 @@ HTML renderizado por Go e Bootstrap 5 compilado com Sass. Apenas os estilos bás
 
 ## Administração
 
-As rotas de `/admin` usam a sessão da conta e comparam o e-mail do titular no banco com `ADMIN_EMAIL` em cada requisição. A configuração vazia mantém o painel desativado. O esquema inicial inclui lançamentos em centavos, registro de alterações de vigência e fila de avisos. O painel não expõe coordenadas, mensagens, dados de retirada ou campos privados das revisões.
+As rotas de `/admin` usam a sessão da conta e comparam o e-mail do titular no banco com `ADMIN_EMAIL` em cada requisição. A configuração vazia mantém o painel desativado. O esquema inicial inclui lançamentos em centavos, registro de alterações de vigência e fila de avisos. O painel não exibe coordenadas, mensagens, dados de retirada ou campos privados das revisões. O administrador entra diretamente em `/admin`, sem emissão de tags próprias. O e-mail administrativo fica fora da lista e da contagem de clientes.
+
+A migração `000002_impersonation` cria a tabela `admin_impersonations`. O acesso como cliente registra o administrador, a conta escolhida, o início, o limite de tempo e o encerramento explícito. O vínculo vale apenas para a sessão que iniciou o acesso, por até 30 minutos. A autenticação continua sendo a do administrador. Em cada requisição, o servidor verifica o e-mail administrativo antes de aplicar a identidade do cliente. Durante esse período o administrador vê os dados privados e pode executar as ações disponíveis ao cliente, inclusive alterações persistentes. O painel fica bloqueado até o retorno ou vencimento. A sessão original do cliente permanece independente.
 
 A tabela `customers` registra o pedido de teste gratuito na conta. O titular sem Proteção ativo pode solicitar um teste em `/minhas` ou `/minhas/assinatura`. Em `/admin/testes`, a aprovação libera 168 horas a partir da confirmação, registra o operador em `plan_changes` e agenda o aviso por e-mail na mesma transação. A conta conserva a data final do teste para impedir uma segunda liberação. A faixa vermelha aparece enquanto essa data coincide com a vigência ativa. O teste não gera lançamento financeiro.
 

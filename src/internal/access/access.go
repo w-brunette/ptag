@@ -24,8 +24,9 @@ var (
 
 type Delivery func(ctx context.Context, email, token string) error
 type Service struct {
-	DB      *gorm.DB
-	Deliver Delivery
+	AdminEmail string
+	DB         *gorm.DB
+	Deliver    Delivery
 }
 
 func token() string {
@@ -45,6 +46,9 @@ func (s Service) Request(ctx context.Context, email, model string) error {
 	case "", "pet", "produto", "outro":
 	default:
 		return ErrInvalid
+	}
+	if email == s.AdminEmail {
+		model = ""
 	}
 	db := s.DB.WithContext(ctx)
 	code := token()
@@ -120,7 +124,7 @@ func (s Service) Confirm(ctx context.Context, code, name string) (session, publi
 				return err
 			}
 		}
-		if link.Model != "" {
+		if link.Model != "" && link.Email != s.AdminEmail {
 			if err := tx.Raw(`INSERT INTO tags(customer_id,model) VALUES (?,?) RETURNING public_id`, owner, link.Model).Scan(&publicID).Error; err != nil {
 				return err
 			}
@@ -131,19 +135,28 @@ func (s Service) Confirm(ctx context.Context, code, name string) (session, publi
 }
 
 type Customer struct {
+	ActorID, Email               string
+	Admin                        bool
 	ID, DisplayName              string
 	ProtectionActive             bool
 	TrialAvailable, TrialPending bool
 	TrialUntil                   *time.Time
 }
 
+func (c Customer) Impersonating() bool { return c.Admin && c.ID != c.ActorID }
+
 func (s Service) Current(ctx context.Context, session string) (Customer, error) {
 	var customer Customer
-	err := s.DB.WithContext(ctx).Raw(`SELECT c.id,c.display_name,coalesce(c.personal_until>now(),false) AS protection_active,
+	err := s.DB.WithContext(ctx).Raw(`SELECT a.id AS actor_id,a.email=? AND a.email<>'' AS admin,
+ c.id,c.email,c.display_name,coalesce(c.personal_until>now(),false) AS protection_active,
  c.trial_requested_at IS NULL AND (c.personal_until IS NULL OR c.personal_until<=now()) AS trial_available,
  c.trial_requested_at IS NOT NULL AND c.trial_until IS NULL AND (c.personal_until IS NULL OR c.personal_until<=now()) AS trial_pending,
  CASE WHEN c.personal_until>now() AND c.personal_until=c.trial_until THEN c.trial_until END AS trial_until
- FROM customer_sessions s JOIN customers c ON c.id=s.customer_id WHERE s.digest=? AND s.expires_at>now()`, digest(session)).Scan(&customer).Error
+ FROM customer_sessions s JOIN customers a ON a.id=s.customer_id
+ LEFT JOIN admin_impersonations i ON i.session_digest=s.digest AND i.admin_id=a.id
+ AND i.expires_at>now() AND i.ended_at IS NULL AND a.email=? AND a.email<>''
+ JOIN customers c ON c.id=coalesce(i.customer_id,a.id)
+ WHERE s.digest=? AND s.expires_at>now()`, s.AdminEmail, s.AdminEmail, digest(session)).Scan(&customer).Error
 	if err == nil && customer.ID == "" {
 		err = ErrInvalid
 	}
@@ -152,9 +165,15 @@ func (s Service) Current(ctx context.Context, session string) (Customer, error) 
 
 func (s Service) Owner(ctx context.Context, session string) (string, error) {
 	customer, err := s.Current(ctx, session)
-	return customer.ID, err
+	return customer.ActorID, err
 }
 
 func (s Service) Logout(ctx context.Context, session string) error {
-	return s.DB.WithContext(ctx).Exec("DELETE FROM customer_sessions WHERE digest=?", digest(session)).Error
+	return s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		key := digest(session)
+		if err := tx.Exec("UPDATE admin_impersonations SET session_digest=NULL,ended_at=least(now(),expires_at) WHERE session_digest=?", key).Error; err != nil {
+			return err
+		}
+		return tx.Exec("DELETE FROM customer_sessions WHERE digest=?", key).Error
+	})
 }
