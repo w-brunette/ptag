@@ -70,7 +70,7 @@ go run ./src/cmd/plano cliente@example.org 2028-01-01
 go run ./src/cmd/plano cliente@example.org gratuito
 ```
 
-O comando requer acesso de escrita ao banco e não cria clientes. Não há integração de pagamentos ou renovação automática. Depois da alteração, recarregue **Minhas tags**. No vencimento, todas as tags da conta perdem o modo perdido, os alertas e o acesso às mensagens privadas e localizações. Os QR Codes e a edição continuam disponíveis. Retiradas em aberto e o histórico de devoluções ficam preservados, com acesso suspenso até a renovação. As leituras são preservadas e o acesso ao histórico retorna com a renovação. A reativação restaura as preferências e o acesso às mensagens anteriores.
+O comando requer acesso de escrita ao banco e não cria clientes. Não há integração de pagamentos ou renovação automática. Depois da alteração, recarregue **Minhas tags**. No vencimento, todas as tags da conta perdem o modo perdido, os alertas e o acesso às mensagens privadas e localizações. Os QR Codes e a edição continuam disponíveis. Retiradas em aberto e o histórico de devoluções ficam preservados, com acesso suspenso até a renovação. Somente o plano Proteção ou o teste gratuito ativo registra novas leituras. A renovação restaura o acesso ao histórico anterior, sem incluir consultas do período gratuito. A reativação restaura as preferências e o acesso às mensagens anteriores.
 
 ### Conferir alertas e mensagens
 
@@ -222,7 +222,7 @@ npm run build
 go run ./src/cmd/ptag
 ```
 
-Abra a [página inicial](http://127.0.0.1:8080/) ou a [tag de demonstração](http://127.0.0.1:8080/t/11111111-1111-4111-8111-111111111111). A cada acesso à tag, confira o histórico com o comando abaixo.
+Abra a [página inicial](http://127.0.0.1:8080/) ou a [tag de demonstração](http://127.0.0.1:8080/t/11111111-1111-4111-8111-111111111111). A tag de demonstração não tem titular e não gera histórico. Para conferir os registros, abra uma tag de uma conta com Proteção ativo e execute o comando abaixo.
 
 ```sh
 docker exec ptag-dev psql -U postgres -d ptag -c 'SELECT * FROM tag_readings ORDER BY read_at DESC'

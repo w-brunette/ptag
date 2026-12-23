@@ -19,15 +19,15 @@ O diretório `src/tags/internal` restringe os imports dos pacotes internos de ta
 
 1. `GET /t/:id` recebe o UUID público, distinto da chave interna da tag.
 2. A aplicação consulta o estado da tag. O domínio verifica pausa, publicação e validade.
-3. A aplicação carrega a revisão selecionada por número e inclui apenas os campos públicos na resposta. O repositório grava a leitura com esse mesmo número. Se o registro falhar, a requisição falha.
-4. Uma tag conhecida indisponível registra a tentativa sem revisão e com motivo privado. Uma tag inexistente não gera leitura. Ambas recebem a mesma página neutra.
+3. A aplicação carrega a revisão selecionada por número e inclui apenas os campos públicos na resposta. Somente com assinatura ou teste ativo, o repositório grava a leitura com esse mesmo número. A consulta inicial verifica a vigência para evitar abrir uma transação de escrita no plano gratuito. A inserção confere novamente a vigência. Se o registro falhar, a requisição falha.
+4. Uma tag conhecida indisponível registra a tentativa sem revisão e com motivo privado apenas durante a vigência do Proteção. Uma tag inexistente não gera leitura. Ambas recebem a mesma página neutra.
 5. O Echo entrega HTML com cache desativado. Uma leitura representa uma solicitação ao servidor, inclusive recarregamentos ou acessos automáticos. Não comprova leitura física nem visualização humana.
 
 ## Persistência
 
 A CLI golang-migrate cria o esquema com `migrations/000001_initial.up.sql`. Cada alteração recebe uma nova versão sequencial. O GORM fica responsável pelo acesso aos dados. O processo web não altera tabelas na inicialização. Cada revisão guarda uma descrição e uma lista JSONB de campos com `label`, `kind`, `value` e `public`. Os tipos iniciais são `text`, `phone` e `url`. Chaves estrangeiras compostas impedem associar a revisão de outra tag ao perfil atual ou a uma leitura.
 
-A publicação bloqueia a linha da tag, confere o proprietário e a revisão de origem, insere a nova revisão e atualiza a referência na mesma transação. A imagem é armazenada na revisão em PostgreSQL. No plano Proteção, o histórico mostra as 50 leituras mais recentes de cada tag por mês civil em UTC, com até 100 registros na tela. O painel aplica o mesmo limite mensal antes de somar as leituras por região e por conta. As consultas públicas continuam registradas e o titular pode visualizar os campos públicos da revisão original.
+A publicação bloqueia a linha da tag, confere o proprietário e a revisão de origem, insere a nova revisão e atualiza a referência na mesma transação. A imagem é armazenada na revisão em PostgreSQL. No plano Proteção, o histórico mostra as 50 leituras mais recentes de cada tag por mês civil em UTC, com até 100 registros na tela. O painel aplica o mesmo limite mensal antes de somar as leituras por região e por conta. O vencimento interrompe novas gravações e preserva o histórico anterior. Com o plano ativo, o titular pode visualizar os campos públicos da revisão original.
 
 ## Fluxo digital
 

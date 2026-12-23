@@ -60,11 +60,13 @@ func (r Reader) Read(ctx context.Context, publicID string) (Profile, error) {
 			profile.Fields = append(profile.Fields, Field{f.Label, f.Kind, f.Value})
 		}
 	}
-	profile.LoansEnabled = tag.LoansEnabled
 	profile.PublicID = publicID
-	profile.Receipt, err = r.Repo.Record(ctx, reading)
-	if err != nil {
-		return Profile{}, err
+	if tag.ProtectionActive {
+		profile.LoansEnabled = tag.LoansEnabled
+		profile.Receipt, err = r.Repo.Record(ctx, reading)
+		if err != nil {
+			return Profile{}, err
+		}
 	}
 	if reading.Reason != "" {
 		return Profile{}, ErrUnavailable

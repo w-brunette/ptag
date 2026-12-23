@@ -136,6 +136,11 @@ func TestPostgresReading(t *testing.T) {
 			t.Fatalf("%d: %s", w.Code, body)
 		}
 	}
+	check(404, "indisponível") // No owner.
+	runSQL("INSERT INTO customers(email) VALUES ('history@example.org')")
+	runSQL("UPDATE tags SET customer_id=(SELECT id FROM customers)")
+	check(404, "indisponível") // Free.
+	runSQL("UPDATE customers SET personal_until=now()+interval '1 month'")
 	check(404, "indisponível")
 	runSQL(`INSERT INTO tag_revisions(tag_id,number,description,fields)
  SELECT id,1,'Megui','[{"label":"Telefone","value":"123","kind":"phone","public":true},{"label":"privado","value":"privado"}]' FROM tags`)
@@ -144,7 +149,17 @@ func TestPostgresReading(t *testing.T) {
 	runSQL("INSERT INTO tag_revisions(tag_id,number,description) SELECT id,2,'Novo perfil' FROM tags")
 	runSQL("UPDATE tags SET current_revision=2")
 	check(200, "Novo perfil")
+	runSQL("UPDATE customers SET personal_until=now()")
+	check(200, "Novo perfil") // Paid plan expired.
+	runSQL("UPDATE customers SET trial_requested_at=now()")
+	check(200, "Novo perfil") // Pending approval.
+	runSQL("UPDATE customers SET personal_until=now()+interval '7 days',trial_until=now()+interval '7 days'")
+	check(200, "Novo perfil") // Active trial.
+	runSQL("UPDATE customers SET personal_until=now(),trial_until=now()")
+	check(200, "Novo perfil") // Expired trial.
 	runSQL("UPDATE tags SET paused=true")
+	check(404, "indisponível")
+	runSQL("UPDATE customers SET personal_until=now()+interval '1 month'")
 	check(404, "indisponível")
 	runSQL("UPDATE tags SET paused=false, access_until=now()")
 	check(404, "indisponível")
@@ -152,7 +167,7 @@ func TestPostgresReading(t *testing.T) {
 	if err := tx.Raw("SELECT coalesce(revision::text,reason) FROM tag_readings ORDER BY read_at").Scan(&results).Error; err != nil {
 		t.Fatal(err)
 	}
-	if strings.Join(results, ",") != "unpublished,1,2,paused,expired" {
+	if strings.Join(results, ",") != "unpublished,1,2,2,paused,expired" {
 		t.Fatal(results)
 	}
 }

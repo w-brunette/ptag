@@ -192,8 +192,12 @@ func TestDigitalPostgres(t *testing.T) {
 	if snap := get(base+"/revisoes/1", 200); !strings.Contains(snap, "Primeira") || strings.Contains(snap, "segredo") {
 		t.Fatal(snap)
 	}
-	if s := get(base, 200); !strings.Contains(s, "Ver revisão 1") || !strings.Contains(s, "Ver revisão 2") || strings.Contains(s, "Revisão 3") {
-		t.Fatal(s)
+	if s := get(base, 200); !strings.Contains(s, "Nenhuma leitura até agora.") {
+		t.Fatal("leituras gratuitas apareceram após a ativação")
+	}
+	get(public, 200)
+	if s := get(base, 200); strings.Count(s, "Ver revisão 2") != 1 || strings.Contains(s, "Ver revisão 1") {
+		t.Fatal("histórico após a ativação incorreto")
 	}
 	if get(base+"/qr.png", 200) != qr {
 		t.Fatal("QR mudou")
@@ -265,7 +269,7 @@ func TestDigitalPostgres(t *testing.T) {
 		get(tag, 200)
 	}
 	save("2", "Após login", 204)
-	if !strings.Contains(get(base, 200), "Ver revisão 1") || !strings.Contains(get(public, 200), "Após login") {
+	if !strings.Contains(get(base, 200), "Ver revisão 2") || !strings.Contains(get(public, 200), "Após login") {
 		t.Fatal("histórico ou edição após login")
 	}
 	// Both tags have 51 reads this month, plus one earlier month on the first tag.
@@ -281,7 +285,7 @@ func TestDigitalPostgres(t *testing.T) {
 	if html := get(second, 200); strings.Count(html, "Ver revisão") != 50 || !strings.Contains(html, "Até 50 leituras por mês") {
 		t.Fatal("limite mensal da segunda tag")
 	}
-	if html := get(base, 200); strings.Count(html, "Ver revisão 3") != 51 || strings.Count(html, "Ver revisão 1") != 1 || !strings.Contains(html, "Ver revisão 2") {
+	if html := get(base, 200); strings.Count(html, "Ver revisão 3") != 51 || strings.Contains(html, "Ver revisão 1") || !strings.Contains(html, "Ver revisão 2") {
 		t.Fatal("leituras antigas do mês ou histórico anterior incorreto")
 	}
 	if !strings.Contains(get(public, 200), "Após login") {

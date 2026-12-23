@@ -69,11 +69,13 @@ func (r Repository) Record(ctx context.Context, v application.Reading) (applicat
 	var out application.Receipt
 	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var id string
+		// Protection may have expired or been cancelled while loading the revision.
 		if err := tx.Raw(`INSERT INTO tag_readings(tag_id,revision,reason,read_at)
- VALUES (?,NULLIF(?,0),NULLIF(?, ''),?) RETURNING id`, v.TagID, v.Revision, v.Reason, v.At).Scan(&id).Error; err != nil {
+ SELECT t.id,NULLIF(?,0),NULLIF(?, ''),? FROM tags t JOIN customers c ON c.id=t.customer_id
+ WHERE t.id=? AND c.personal_until>now() RETURNING id`, v.Revision, v.Reason, v.At, v.TagID).Scan(&id).Error; err != nil {
 			return err
 		}
-		if v.Reason != "" {
+		if id == "" || v.Reason != "" {
 			return nil
 		}
 		var o application.Options

@@ -186,7 +186,7 @@
         <a class="btn btn-outline-primary" download href="/minhas/{{.PublicID}}/etiquetas.pdf">Baixar 12 etiquetas em PDF · A4</a>
         <a class="btn btn-outline-primary" href="/minhas/{{.PublicID}}/editar">{{if .Revision}}Editar perfil{{else}}Cadastrar perfil{{end}}</a>
         <p class="public-link">Link público · <a href="{{$.URL}}">{{$.URL}}</a></p>
-        <small>Abrir o link registra uma leitura. Para usar outro celular, o endereço precisa ser acessível nele.</small>
+        <small>{{if .Plan.Active}}Abrir o link registra uma leitura.{{else}}No plano gratuito, as leituras não são registradas.{{end}} Para usar outro celular, o endereço precisa ser acessível nele.</small>
         <form action="/minhas/{{.PublicID}}/pausa" method="post"><button class="btn btn-outline-primary" name="pausa" value="{{if .Paused}}nao{{else}}sim{{end}}">{{if .Paused}}Reativar tag{{else}}Pausar consultas{{end}}</button></form>
       </section>
       {{if .Plan.Active}}

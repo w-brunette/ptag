@@ -13,7 +13,11 @@ type Repository struct{ DB *gorm.DB }
 
 func (r Repository) Find(ctx context.Context, id string) (domain.Tag, error) {
 	var tag domain.Tag
-	err := r.DB.WithContext(ctx).Table("tags").Select("id, loans_enabled AND EXISTS (SELECT 1 FROM customers c WHERE c.id=tags.customer_id AND c.personal_until>now()) AS loans_enabled, paused, access_until, current_revision AS revision").Where("public_id = ?", id).Take(&tag).Error
+	err := r.DB.WithContext(ctx).Table("tags AS t").
+		Select(`t.id,t.loans_enabled,t.paused,t.access_until,t.current_revision AS revision,
+ coalesce(c.personal_until>now(),false) AS protection_active`).
+		Joins("LEFT JOIN customers c ON c.id=t.customer_id").
+		Where("t.public_id = ?", id).Take(&tag).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return tag, application.ErrUnavailable
 	}

@@ -95,7 +95,7 @@ Novos campos dinâmicos começam privados. A resposta pública deve omitir seus 
 
 ### 4. Consultar o histórico e registrar ocorrências
 
-**Histórico incluído.** Cada leitura registra a tag, a data, a hora e a revisão exibida naquela consulta. Na área privada, o responsável vê as leituras da mais recente para a mais antiga e pode abrir cada uma para conferir o conteúdo público exibido na época. Campos privados naquela revisão ficam fora dessa visualização, mesmo que se tornem públicos depois.
+**Histórico do plano Proteção.** No plano gratuito e fora do período de teste, as consultas não geram histórico. Durante a assinatura ou o teste ativo, cada leitura registra a tag, a data, a hora e a revisão exibida naquela consulta. Na área privada, o responsável vê as leituras da mais recente para a mais antiga e pode abrir cada uma para conferir o conteúdo público exibido na época. Campos privados naquela revisão ficam fora dessa visualização, mesmo que se tornem públicos depois.
 
 **Rastreabilidade opcional.** Com o plano ativo, quem consulta a tag pode enviar uma mensagem de texto por consulta. A PTAG vincula a mensagem à leitura e à mesma revisão exibida ao visitante. Apenas o responsável pela tag pode consultar a mensagem no histórico. Para um produto, a mensagem pode descrever um recebimento, uma inspeção ou uma avaria. Para um pet, pode informar onde ele foi visto.
 
@@ -125,8 +125,8 @@ Para a compra da etiqueta NFC e os serviços pagos dos dois formatos, a PTAG ger
 ### Disponibilidade e renovação
 
 - **Pausa voluntária.** O responsável pode desativar e reativar a tag na área privada. A pausa oculta o perfil e bloqueia mensagens. Não altera o link, o histórico, a revisão, o saldo de edições ou o vencimento. Informar antes da confirmação que a pausa não cancela o plano.
-- **Consulta indisponível.** Antes da publicação, durante a pausa ou sem acesso vigente, mostrar uma página neutra e impedir acesso público à imagem e ao formulário. Registrar a tentativa sem revisão, com o motivo visível apenas ao responsável. A prévia privada não gera leitura.
-- **Vencimento.** Sem renovação da rastreabilidade, desativar o formulário. Manter o perfil publicado acessível se a tag estiver habilitada e as consultas continuarem vigentes. A área privada continua disponível para renovação e histórico. Renovar mantém o link e a revisão. A renovação não desfaz uma pausa voluntária. Reativar uma tag com acesso vencido não dispensa a renovação.
+- **Consulta indisponível.** Antes da publicação, durante a pausa ou sem acesso vigente, mostrar uma página neutra e impedir acesso público à imagem e ao formulário. Somente com Proteção ativo, registrar a tentativa sem revisão, com o motivo visível apenas ao responsável. A prévia privada não gera leitura.
+- **Vencimento.** Sem renovação da rastreabilidade, desativar o formulário. Manter o perfil publicado acessível se a tag estiver habilitada e as consultas continuarem vigentes. A área privada continua disponível para renovação. O histórico anterior volta a ficar acessível após a renovação. Renovar mantém o link e a revisão. A renovação não desfaz uma pausa voluntária. Reativar uma tag com acesso vencido não dispensa a renovação.
 
 ### Pagamentos e atendimento
 
