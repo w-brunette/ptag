@@ -14,7 +14,7 @@
   {{if eq .Account.Screen "subscription"}}<script src="/static/pix.js" defer></script>{{end}}
   {{if eq .Account.Screen "list" "inventory"}}<script src="/static/inventory.js?v=dashboard1" defer></script>{{end}}
   {{if and (eq .Account.Screen "detail") (not .Editor)}}<script src="/static/tag-tabs.js" defer></script>{{end}}
-  {{if .Editor}}<script src="/static/editor.js" defer></script>{{end}}
+  {{if .Editor}}<script src="/static/editor.js?v=phone1" defer></script>{{end}}
   {{if .Home}}<script src="/static/htmx.min.js" defer></script>{{end}}
 </head>
 <body>
@@ -119,7 +119,7 @@
       <dl>
       {{range .Profile.Fields}}
         <dt>{{.Label}}</dt>
-        <dd>{{if eq .Kind "phone"}}<a class="btn btn-primary" href="tel:{{.Value}}">Ligar · {{.Value}}</a>
+        <dd>{{if eq .Kind "phone"}}<a class="btn btn-primary" href="tel:{{dialNumber .Value}}">Ligar · {{.Value}}</a>
         {{else if eq .Kind "url"}}<a href="{{.Value}}" rel="noreferrer">{{.Value}}</a>
         {{else}}{{.Value}}{{end}}</dd>
       {{end}}

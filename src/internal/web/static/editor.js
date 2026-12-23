@@ -30,7 +30,40 @@ removePhoto.onclick = () => {
   photo.focus();
 };
 
-function addField(name = '', kind = 'text') {
+function maskPhone(input) {
+  const raw = input.value;
+  const text = raw.trim();
+  // Keep explicit international numbers in the format entered by the user.
+  if (text.startsWith('+') && !text.startsWith('+55')) {
+    if (raw !== text) input.value = text;
+    return;
+  }
+  const digits = text.replace(/\D/g, '');
+  const country = text.startsWith('+55') || (digits.startsWith('55') && digits.length > 11);
+  const local = country ? digits.slice(2) : digits;
+  const split = local.length > 10 ? 5 : 4;
+  const number = local.slice(2);
+  let formatted = country ? '+55' : '';
+  if (local) formatted += (country ? ' ' : '') + '(' + local.slice(0, 2);
+  if (number) formatted += ') ' + number.slice(0, split);
+  if (number.length > split) formatted += '-' + number.slice(split);
+  if (raw === formatted) return;
+
+  // Keep the caret next to the same digit when editing in the middle.
+  let remaining = raw.slice(0, input.selectionStart).replace(/\D/g, '').length;
+  let caret = 0;
+  while (remaining && caret < formatted.length) {
+    if (/\d/.test(formatted[caret++])) remaining--;
+  }
+  input.value = formatted;
+  input.setSelectionRange(caret, caret);
+}
+
+function fieldValue(input) {
+  return input.type === 'tel' && !input.value.startsWith('+') ? '+55 ' + input.value : input.value;
+}
+
+function addField(name = '', kind = 'text', initial = '') {
   const field = document.querySelector('#field').content.firstElementChild.cloneNode(true);
   const label = field.querySelector('.label');
   const type = field.querySelector('select');
@@ -39,13 +72,21 @@ function addField(name = '', kind = 'text') {
   type.value = kind;
   type.onchange = () => {
     value.type = type.value === 'phone' ? 'tel' : type.value;
-    value.placeholder = { phone: '+55 11 99999-9999', url: 'https://', text: 'Até 200 caracteres' }[type.value];
+    value.placeholder = { phone: '(11) 99999-9999', url: 'https://', text: 'Até 200 caracteres' }[type.value];
     value.removeAttribute('pattern');
     value.removeAttribute('maxlength');
-    if (type.value === 'phone') value.pattern = String.raw`\+[0-9][0-9\s\-\(\)]{6,24}`;
+    value.removeAttribute('title');
+    value.oninput = null;
+    if (type.value === 'phone') {
+      value.pattern = String.raw`(?:\+55 )?\([0-9]{2}\) [0-9]{4,5}-[0-9]{4}|\+(?!55)[0-9][0-9 \-\(\)]{6,24}`;
+      value.title = 'Informe o DDD e o telefone ou use + e o código do país para números internacionais.';
+      value.oninput = () => maskPhone(value);
+      if (/^[+0-9 ().-]*$/.test(value.value)) maskPhone(value);
+    }
     if (type.value === 'url') value.pattern = 'https?://.+';
     if (type.value === 'text') value.maxLength = 200;
   };
+  value.value = initial;
   type.onchange();
   field.querySelector('.remove').onclick = () => {
     field.remove();
@@ -57,9 +98,8 @@ function addField(name = '', kind = 'text') {
 
 if (Number(fields.dataset.revision)) {
   for (const item of JSON.parse(fields.dataset.fields) || []) {
-    addField(item.Label, item.Kind);
+    addField(item.Label, item.Kind, item.Value);
     const field = fields.lastElementChild;
-    field.querySelector('.value').value = item.Value;
     field.querySelector('input[type=checkbox]').checked = item.Public;
   }
 } else if (fields.dataset.model === 'pet') addField('Telefone', 'phone');
@@ -88,8 +128,9 @@ draft.onsubmit = event => {
       link.rel = 'noreferrer';
       if (value.type === 'tel') {
         link.className = 'btn btn-primary';
-        link.href = 'tel:' + value.value;
-        link.textContent = 'Ligar · ' + value.value;
+        const phone = fieldValue(value);
+        link.href = 'tel:' + phone.replace(/[^+0-9]/g, '');
+        link.textContent = 'Ligar · ' + phone;
       } else {
         const url = new URL(value.value);
         if (!['https:', 'http:'].includes(url.protocol)) continue;
@@ -123,7 +164,7 @@ if (publish) publish.onclick = async () => {
   data.set('fields', JSON.stringify(Array.from(fields.children, field => ({
     Label: field.querySelector('.label').value,
     Kind: field.querySelector('select').value,
-    Value: field.querySelector('.value').value,
+    Value: fieldValue(field.querySelector('.value')),
     Public: field.querySelector('input[type=checkbox]').checked
   }))));
   if (photo.files[0]) data.set('photo', photo.files[0]);

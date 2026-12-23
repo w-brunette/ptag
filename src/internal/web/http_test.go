@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"html"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -132,7 +133,7 @@ func TestPostgresReading(t *testing.T) {
 		w := httptest.NewRecorder()
 		e.ServeHTTP(w, httptest.NewRequest("GET", "/t/0f657cd6-9757-486d-bb24-355630970abc", nil))
 		body := w.Body.String()
-		if w.Code != code || !strings.Contains(body, want) || strings.Contains(body, "privado") || w.Header().Get("Cache-Control") != "no-store" {
+		if w.Code != code || !strings.Contains(html.UnescapeString(body), want) || strings.Contains(body, "privado") || w.Header().Get("Cache-Control") != "no-store" {
 			t.Fatalf("%d: %s", w.Code, body)
 		}
 	}
@@ -143,9 +144,9 @@ func TestPostgresReading(t *testing.T) {
 	runSQL("UPDATE customers SET personal_until=now()+interval '1 month'")
 	check(404, "indisponível")
 	runSQL(`INSERT INTO tag_revisions(tag_id,number,description,fields)
- SELECT id,1,'Megui','[{"label":"Telefone","value":"123","kind":"phone","public":true},{"label":"privado","value":"privado"}]' FROM tags`)
+ SELECT id,1,'Megui','[{"label":"Telefone","value":"+55 (11) 99999-1234","kind":"phone","public":true},{"label":"privado","value":"privado"}]' FROM tags`)
 	runSQL("UPDATE tags SET current_revision=1")
-	check(200, "tel:123")
+	check(200, "tel:+5511999991234")
 	runSQL("INSERT INTO tag_revisions(tag_id,number,description) SELECT id,2,'Novo perfil' FROM tags")
 	runSQL("UPDATE tags SET current_revision=2")
 	check(200, "Novo perfil")

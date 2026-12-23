@@ -7,6 +7,7 @@ import (
 	"errors"
 	"html/template"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -47,6 +48,7 @@ var page = template.Must(template.New("").Funcs(template.FuncMap{
 	"localDate":       func(t time.Time) string { return t.In(saoPaulo).Format("02/01/2006") },
 	"localTime":       func(t time.Time) string { return t.In(saoPaulo).Format("02/01/2006 às 15:04") },
 	"photo":           photoURL,
+	"dialNumber":      strings.NewReplacer(" ", "", "-", "", "(", "", ")", "").Replace,
 	"json":            func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err },
 }).ParseFS(templates, "*.html"))
 
