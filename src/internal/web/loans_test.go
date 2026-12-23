@@ -75,7 +75,7 @@ func TestLoansPostgres(t *testing.T) {
 	if w := call(session, "/minhas?aba=retiradas", nil, 303); w.Header().Get("Location") != "/minhas/assinatura" {
 		t.Fatal("aba gratuita não direcionou para a assinatura")
 	}
-	if html := call(session, "/minhas", nil, 200).Body.String(); strings.Contains(html, path) || !strings.Contains(html, `Retiradas e devoluções<svg class="paid-lock"`) {
+	if html := call(session, "/minhas/tags", nil, 200).Body.String(); strings.Contains(html, path) || !strings.Contains(html, `Retiradas e devoluções<svg class="paid-lock"`) {
 		t.Fatal("atalho de retirada gratuito sem bloqueio")
 	}
 	setPlan(true)
@@ -130,7 +130,7 @@ func TestLoansPostgres(t *testing.T) {
 	if body := call(session, "/minhas?aba=retiradas", nil, 200).Body.String(); !strings.Contains(body, "Em atraso · Com Ana Silva") || !strings.Contains(body, "1 em atraso") {
 		t.Fatal("retirada ausente na aba Retiradas")
 	}
-	if !strings.Contains(call(session, "/minhas", nil, 200).Body.String(), "Em atraso · Com Ana Silva") {
+	if !strings.Contains(call(session, "/minhas/tags", nil, 200).Body.String(), "Em atraso · Com Ana Silva") {
 		t.Fatal("atraso ausente")
 	}
 	if !strings.Contains(call(session, path, nil, 200).Body.String(), "Obra Alfa") {
@@ -149,7 +149,7 @@ func TestLoansPostgres(t *testing.T) {
 	if html := call("", public, nil, 200).Body.String(); strings.Contains(html, path) || !strings.Contains(html, "Furadeira") {
 		t.Fatal("atalho público ou consulta incorreta após vencimento")
 	}
-	if html := call(session, "/minhas", nil, 200).Body.String(); strings.Contains(html, "Ana Silva") || strings.Contains(html, path) {
+	if html := call(session, "/minhas/tags", nil, 200).Body.String(); strings.Contains(html, "Ana Silva") || strings.Contains(html, path) {
 		t.Fatal("dados de retirada expostos após vencimento")
 	}
 	items, err := svc.Manager.List(ctx, actor)

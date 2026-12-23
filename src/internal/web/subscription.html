@@ -80,7 +80,7 @@
   </section>
   {{end}}
   {{if .Plan.Active}}<p>Ao vencer, seus QR Codes continuam funcionando e você pode editar as informações. O acesso às retiradas e devoluções, ao histórico de leituras, às mensagens e às localizações fica suspenso até a renovação.</p>{{end}}
-  {{if .Plan.Active}}<a href="/minhas">Voltar às minhas tags</a>{{end}}
+  {{if .Plan.Active}}<a href="/minhas/tags">Voltar às minhas tags</a>{{end}}
 {{end}}
 
 {{define "trial-offer"}}
@@ -105,14 +105,14 @@
     <section class="validity{{if not .Plan.Active}} expired{{else if le .Plan.DaysLeft 7}} ending{{end}}" aria-label="Vigência do plano">
       <div>
         {{if .Plan.Active}}
-          <strong>{{if .TrialUntil}}Teste grátis · {{else if eq .Screen "list"}}Plano Proteção · {{end}}{{if eq .Plan.DaysLeft 0}}Vence hoje{{else if eq .Plan.DaysLeft 1}}Vence amanhã{{else}}Faltam {{.Plan.DaysLeft}} dias{{end}}</strong>
+          <strong>{{if .TrialUntil}}Teste grátis · {{else if eq .Screen "dashboard"}}Plano Proteção · {{end}}{{if eq .Plan.DaysLeft 0}}Vence hoje{{else if eq .Plan.DaysLeft 1}}Vence amanhã{{else}}Faltam {{.Plan.DaysLeft}} dias{{end}}</strong>
           <p>{{with .Plan.StartedAt}}Ativo desde {{localDate .}} · {{end}}Válido até {{localTime .Plan.Until}} (Brasília)</p>
         {{else}}
           <strong>Plano Proteção vencido</strong>
           <p>Venceu em {{localTime .Plan.Until}} (Brasília). Sua conta está no plano gratuito.</p>
         {{end}}
       </div>
-      {{if and (eq .Screen "list") (not .Checkout.Order.Txid)}}
+      {{if and (eq .Screen "dashboard") (not .Checkout.Order.Txid)}}
         <a class="btn btn-primary" href="/minhas/assinatura#renovar">{{if .TrialUntil}}Assinar Proteção{{else}}Renovar plano{{end}}{{if not .Plan.Active}}{{template "paid-lock"}}{{end}}</a>
       {{end}}
     </section>

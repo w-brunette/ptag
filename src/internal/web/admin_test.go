@@ -70,7 +70,7 @@ func TestAdminPostgres(t *testing.T) {
 	}
 	get := func(path string) string { t.Helper(); return request(operatorSession, path, nil, 200) }
 	request("", "/admin", nil, 303)
-	for _, route := range []string{"/", "/minhas", "/entrar", "/minhas/assinatura"} {
+	for _, route := range []string{"/", "/minhas", "/minhas/tags", "/entrar", "/minhas/assinatura"} {
 		request(operatorSession, route, nil, 303)
 		if location != "/admin" {
 			t.Fatal("admin fora do painel", route, location)
@@ -379,7 +379,7 @@ func TestAdminPostgres(t *testing.T) {
 			t.Fatal(location)
 		}
 		acting := get("/minhas")
-		if !strings.Contains(acting, customer) || !strings.Contains(acting, "Voltar ao painel") || !strings.Contains(acting, "/minhas/nova?como="+id) || !strings.Contains(get("/minhas/assinatura"), "/minhas/assinatura?como="+id) {
+		if !strings.Contains(acting, customer) || !strings.Contains(acting, "Voltar ao painel") || !strings.Contains(get("/minhas/tags"), "/minhas/nova?como="+id) || !strings.Contains(get("/minhas/assinatura"), "/minhas/assinatura?como="+id) {
 			t.Fatal("contexto do cliente incorreto")
 		}
 		if strings.Contains(request(session, "/minhas", nil, 200), "Voltar ao painel") {

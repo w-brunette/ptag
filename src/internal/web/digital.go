@@ -33,6 +33,7 @@ type Digital struct {
 	Local      bool
 }
 type accountView struct {
+	TagStatus                                    string
 	TrialAvailable, TrialPending                 bool
 	TrialUntil                                   *time.Time
 	Activity                                     tags.Activity
@@ -180,44 +181,8 @@ func (d Digital) Register(e *echo.Echo) {
 	private.POST("/assinatura", d.subscription)
 	private.GET("/:id/retiradas", d.loans)
 	private.POST("/:id/retiradas", d.loans)
-	private.GET("", func(c echo.Context) error {
-		items, err := d.Tags.Manager.List(c.Request().Context(), owner(c))
-		if err != nil {
-			return err
-		}
-		plan, err := d.Tags.Manager.Plan(c.Request().Context(), owner(c))
-		if err != nil {
-			return err
-		}
-		var pay checkout
-		if c.QueryParam("aba") != "retiradas" {
-			pay.Order, err = (admin.Store{DB: d.Access.DB}).Order(c.Request().Context(), owner(c))
-			if err != nil {
-				return err
-			}
-		}
-		var activity tags.Activity
-		var summary inventory
-		screen := "list"
-		if c.QueryParam("aba") == "retiradas" {
-			if !plan.Active {
-				return c.Redirect(http.StatusSeeOther, "/minhas/assinatura")
-			}
-			screen = "inventory"
-			summary = summarizeLoans(items)
-			items = summary.Loans
-		} else if plan.Active && len(items) > 0 {
-			activity, err = d.Tags.Manager.Activity(c.Request().Context(), owner(c), "")
-			if err != nil {
-				return err
-			}
-		}
-		var message string
-		if c.QueryParam("nome") == "invalido" {
-			message = invalidName
-		}
-		return account(c, accountView{Screen: screen, Checkout: pay, Activity: activity, Message: message, Inventory: summary, Plan: plan, Items: items, RequestID: rand.Text()})
-	})
+	private.GET("", d.customerPage("dashboard"))
+	private.GET("/tags", d.customerPage("list"))
 	private.POST("/nova", func(c echo.Context) error {
 		id, err := d.Tags.Manager.IssueQR(c.Request().Context(), owner(c), c.FormValue("modelo"), c.FormValue("pedido"))
 		if errors.Is(err, tags.ErrInvalid) {
@@ -260,6 +225,47 @@ func (d Digital) Register(e *echo.Echo) {
 		return account(c, accountView{Screen: "snapshot", Tag: tag})
 	})
 }
+func (d Digital) customerPage(screen string) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		items, err := d.Tags.Manager.List(c.Request().Context(), owner(c))
+		if err != nil {
+			return err
+		}
+		plan, err := d.Tags.Manager.Plan(c.Request().Context(), owner(c))
+		if err != nil {
+			return err
+		}
+		a := accountView{Screen: screen, Items: items, Plan: plan}
+		switch {
+		case screen == "list":
+			a.RequestID = rand.Text()
+			a.TagStatus = c.QueryParam("situacao")
+		case c.QueryParam("aba") == "retiradas":
+			if !plan.Active {
+				return c.Redirect(http.StatusSeeOther, "/minhas/assinatura")
+			}
+			a.Screen = "inventory"
+			a.Inventory = summarizeLoans(items)
+			a.Items = a.Inventory.Loans
+		default:
+			a.Checkout.Order, err = (admin.Store{DB: d.Access.DB}).Order(c.Request().Context(), owner(c))
+			if err != nil {
+				return err
+			}
+			if plan.Active && len(items) > 0 {
+				a.Activity, err = d.Tags.Manager.Activity(c.Request().Context(), owner(c), "")
+				if err != nil {
+					return err
+				}
+			}
+			if c.QueryParam("nome") == "invalido" {
+				a.Message = invalidName
+			}
+		}
+		return account(c, a)
+	}
+}
+
 func owner(c echo.Context) string { return c.Get("owner").(string) }
 func account(c echo.Context, a accountView) error {
 	return render(c, 200, "page.html", view{Account: a})

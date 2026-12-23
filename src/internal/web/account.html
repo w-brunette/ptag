@@ -1,5 +1,5 @@
 {{define "account"}}
-<section class="tag-editor{{if eq .Screen "list" "inventory"}} inventory{{else if eq .Screen "subscription"}} subscription{{end}}">
+<section class="tag-editor{{if eq .Screen "dashboard" "list" "inventory"}} inventory{{else if eq .Screen "subscription"}} subscription{{end}}">
 {{if eq .Screen "request"}}
   <section class="panel">
     <small>Área do cliente</small>
@@ -44,39 +44,46 @@
 {{else}}
   {{if eq .Screen "subscription"}}
     {{template "subscription" .}}
+  {{else if eq .Screen "dashboard"}}
+    <small>Área do cliente</small>
+    <h1>Visão geral</h1>
+    {{if not .DisplayName}}
+      <form class="panel" method="post" action="/minhas/nome{{with $.ActingID}}?como={{.}}{{end}}">
+        <h2>Como podemos chamar você?</h2>
+        {{template "customer-name" .}}
+        <button class="btn btn-primary">Salvar nome</button>
+      </form>
+    {{end}}
+    {{template "trial-offer" .}}
+    {{template "plan-validity" .}}
+    {{if .Checkout.Order.Txid}}
+      <section class="validity ending" aria-label="Pedido Pix">
+        <div>
+          <strong>Pix · {{brl .Checkout.Order.AmountCents}}</strong>
+          <p>{{if .Checkout.Order.ReportedAt}}Pagamento informado. Aguarde a conferência e não pague novamente.{{else}}Aguardando pagamento ou aviso de pagamento.{{end}}</p>
+        </div>
+        <a href="/minhas/assinatura#renovar">Ver pedido Pix →</a>
+      </section>
+    {{end}}
+    {{if .Items}}
+      <nav class="tag-metrics" aria-label="Resumo das tags">
+        {{range .TagMetrics}}
+          <a href="/minhas/tags{{if .Status}}?situacao={{.Status}}{{end}}" {{if and (eq .Status "late") .Count}}class="overdue"{{end}}>
+            <strong>{{.Count}}</strong>{{.Label}}
+          </a>
+        {{end}}
+      </nav>
+      {{if .Plan.Active}}{{template "activity" .}}{{end}}
+    {{else}}
+      <section class="panel">
+        <h2>Você ainda não tem tags</h2>
+        <a class="btn btn-primary" href="/minhas/tags">Criar minha primeira tag</a>
+      </section>
+    {{end}}
   {{else if eq .Screen "list" "inventory"}}
-    {{$metrics := .TagMetrics}}
     {{if eq .Screen "list"}}
       <small>Área do cliente</small>
       <h1>Minhas tags</h1>
-      {{if not .DisplayName}}
-        <form class="panel" method="post" action="/minhas/nome{{with $.ActingID}}?como={{.}}{{end}}">
-          <h2>Como podemos chamar você?</h2>
-          {{template "customer-name" .}}
-          <button class="btn btn-primary">Salvar nome</button>
-        </form>
-      {{end}}
-      {{template "trial-offer" .}}
-      {{template "plan-validity" .}}
-      {{if .Checkout.Order.Txid}}
-        <section class="validity ending" aria-label="Pedido Pix">
-          <div>
-            <strong>Pix · {{brl .Checkout.Order.AmountCents}}</strong>
-            <p>{{if .Checkout.Order.ReportedAt}}Pagamento informado. Aguarde a conferência e não pague novamente.{{else}}Aguardando pagamento ou aviso de pagamento.{{end}}</p>
-          </div>
-          <a href="/minhas/assinatura#renovar">Ver pedido Pix →</a>
-        </section>
-      {{end}}
-      {{if .Items}}
-        <div class="tag-metrics" role="group" aria-label="Resumo das tags">
-          {{range $metrics}}
-            <button type="button" data-filter="{{.Status}}" {{if and (eq .Status "late") .Count}}class="overdue"{{end}} disabled>
-              <strong>{{.Count}}</strong>{{.Label}}
-            </button>
-          {{end}}
-        </div>
-      {{end}}
-      {{if and .Plan.Active .Items}}{{template "activity" .}}{{end}}
       <div class="create-tag">
         <details class="panel"{{if not .Items}} open{{end}}>
           <summary>{{if .Items}}Criar outro QR Code{{else}}Criar minha primeira tag{{end}}</summary>
@@ -113,7 +120,7 @@
               <option value="available">Disponível</option><option value="setup">Configurar retiradas</option>
               <option value="suspended">Retiradas suspensas</option>
             {{else}}
-              {{range $metrics}}{{if .Status}}<option value="{{.Status}}">{{.Label}}</option>{{end}}{{end}}
+              {{range .TagMetrics}}{{if .Status}}<option value="{{.Status}}"{{if eq .Status $.TagStatus}} selected{{end}}>{{.Label}}</option>{{end}}{{end}}
             {{end}}
           </select>
         </label>
@@ -150,7 +157,7 @@
         {{end}}
       </div>
     {{else if eq .Screen "inventory"}}
-      <p>Você ainda não tem itens para retirada. <a href="/minhas">Criar uma tag</a></p>
+      <p>Você ainda não tem itens para retirada. <a href="/minhas/tags">Criar uma tag</a></p>
     {{end}}
   {{else if eq .Screen "loans"}}
     {{template "loans" .}}

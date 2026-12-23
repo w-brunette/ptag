@@ -9,7 +9,6 @@ if (filters) {
       card.querySelector("h2").textContent + " " + (card.querySelector(".loan-status")?.textContent || "")),
     states: card.dataset.status.split(" ")
   }));
-  const metrics = document.querySelectorAll(".tag-metrics button");
   function filter() {
     const term = normalize(query.value.trim());
     let shown = 0;
@@ -17,21 +16,16 @@ if (filters) {
       card.hidden = !text.includes(term) || (status.value !== "" && !states.includes(status.value));
       if (!card.hidden) shown++;
     }
-    for (const metric of metrics) {
-      metric.setAttribute("aria-pressed", String(!term && metric.dataset.filter === status.value));
-    }
     filters.querySelector("output").textContent = shown + " de " + cards.length;
     document.querySelector("#no-matches").hidden = shown !== 0;
   }
   filters.hidden = false;
-  for (const metric of metrics) {
-    metric.disabled = false;
-    metric.addEventListener("click", () => {
-      query.value = "";
-      status.value = metric.dataset.filter;
-      filter();
-      status.focus({preventScroll: true});
-      filters.scrollIntoView({block: "start"});
+  if (location.pathname === "/minhas/tags") {
+    status.addEventListener("change", () => {
+      const url = new URL(location.href);
+      if (status.value) url.searchParams.set("situacao", status.value);
+      else url.searchParams.delete("situacao");
+      history.replaceState(history.state, "", url);
     });
   }
   filters.addEventListener("input", filter);

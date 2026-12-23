@@ -19,7 +19,7 @@ func TestPlanValidity(t *testing.T) {
 	}{
 		{true, 8, "Faltam 8 dias"}, {true, 7, "Faltam 7 dias"}, {true, 1, "Vence amanhã"}, {true, 0, "Vence hoje"}, {false, 0, "Plano Proteção vencido"},
 	} {
-		for _, screen := range []string{"list", "subscription"} {
+		for _, screen := range []string{"dashboard", "subscription"} {
 			a := accountView{Screen: screen, Plan: tags.Plan{Active: tc.active, Until: &until, DaysLeft: tc.days}}
 			var b strings.Builder
 			if err := page.ExecuteTemplate(&b, "account", a); err != nil {
@@ -44,7 +44,7 @@ func TestPlanValidity(t *testing.T) {
 			if strings.Contains(body, "validity ending") != (tc.active && tc.days <= 7) {
 				t.Error("destaque incorreto", tc)
 			}
-			if screen == "list" && !strings.Contains(body, `href="/minhas/assinatura#renovar"`) {
+			if screen == "dashboard" && !strings.Contains(body, `href="/minhas/assinatura#renovar"`) {
 				t.Error("link de renovação ausente")
 			}
 		}

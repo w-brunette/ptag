@@ -42,7 +42,7 @@ func (a Alerts) NextPlanNotice(ctx context.Context) (bool, error) {
 	} else {
 		subject = "Cancelamento do plano Proteção"
 	}
-	if err = a.Send(ctx, notice.Email, "PTAG | "+subject, body+"\r\n\r\nMinhas tags: "+a.Origin+"/minhas\r\n"); err != nil {
+	if err = a.Send(ctx, notice.Email, "PTAG | "+subject, body+"\r\n\r\nVisão geral: "+a.Origin+"/minhas\r\n"); err != nil {
 		return false, err
 	}
 	return true, db.Exec("UPDATE plan_notices SET delivered_at=now() WHERE id=?", notice.ID).Error

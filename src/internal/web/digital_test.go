@@ -92,7 +92,10 @@ func TestDigitalPostgres(t *testing.T) {
 		t.Fatal("login não deve emitir tag")
 	}
 	cookie = confirmed.Result().Cookies()[0]
-	if body := get("/minhas", 200); !strings.Contains(body, "Criar minha primeira tag") || !strings.Contains(body, `<details class="panel" open>`) {
+	if body := get("/minhas", 200); !strings.Contains(body, `href="/minhas/tags">Criar minha primeira tag`) || strings.Contains(body, "/minhas/nova") {
+		t.Fatal("atalho da primeira tag ausente")
+	}
+	if body := get("/minhas/tags", 200); !strings.Contains(body, "Criar minha primeira tag") || !strings.Contains(body, `<details class="panel" open>`) {
 		t.Fatal("primeira emissão indisponível")
 	}
 	post("/sair", "", 303)
@@ -183,7 +186,7 @@ func TestDigitalPostgres(t *testing.T) {
 	if body := get(base, 200); strings.Contains(body, `id="historico"`) || strings.Contains(body, "Ver revisão") {
 		t.Fatal("histórico liberado no gratuito")
 	}
-	if list := get("/minhas", 200); strings.Contains(list, "#historico") || !strings.Contains(list, `Histórico<svg class="paid-lock"`) {
+	if list := get("/minhas/tags", 200); strings.Contains(list, "#historico") || !strings.Contains(list, `Histórico<svg class="paid-lock"`) {
 		t.Fatal("atalho de histórico sem bloqueio")
 	}
 	if err := tx.Exec("UPDATE customers SET personal_until=now()+interval '1 month' WHERE email='teste@example.org'").Error; err != nil {
@@ -205,7 +208,7 @@ func TestDigitalPostgres(t *testing.T) {
 	post(base+"/pausa", "pausa=sim", 303)
 	get(public, 404)
 	post(base+"/pausa", "pausa=nao", 303)
-	list := get("/minhas", 200)
+	list := get("/minhas/tags", 200)
 	match := regexp.MustCompile(`name="pedido" value="([^"]+)"`).FindStringSubmatch(list)
 	if len(match) != 2 {
 		t.Fatal("formulário de emissão ausente")
@@ -256,12 +259,19 @@ func TestDigitalPostgres(t *testing.T) {
 		t.Fatal("sessão não reconhecida")
 	}
 	dashboard := get("/minhas", 200)
-	if strings.Count(dashboard, `class="tag-actions"`) != 2 || !strings.Contains(dashboard, "Furadeira") || !strings.Contains(dashboard, "Segunda") {
-		t.Fatal(dashboard)
+	if !strings.Contains(dashboard, `href="/minhas/tags?situacao=paused"`) || !strings.Contains(dashboard, "Atividade das tags") || strings.Contains(dashboard, `class="tag-grid"`) {
+		t.Fatal("visão geral incorreta")
+	}
+	list = get("/minhas/tags?situacao=paused", 200)
+	if !strings.Contains(list, `value="paused" selected`) || strings.Contains(list, "Atividade das tags") || strings.Contains(list, "tag-metrics") {
+		t.Fatal("filtro ou separação das páginas incorreta")
+	}
+	if strings.Count(list, `class="tag-actions"`) != 2 || !strings.Contains(list, "Furadeira") || !strings.Contains(list, "Segunda") {
+		t.Fatal(list)
 	}
 	for _, tag := range []string{base, second} {
 		for _, suffix := range []string{"#historico", "/editar"} {
-			if !strings.Contains(dashboard, `href="`+tag+suffix+`"`) {
+			if !strings.Contains(list, `href="`+tag+suffix+`"`) {
 				t.Fatal("atalho ausente", tag, suffix)
 			}
 		}

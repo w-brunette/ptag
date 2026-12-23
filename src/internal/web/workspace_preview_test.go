@@ -51,7 +51,7 @@ func TestWorkspaceNavigation(t *testing.T) {
 }
 
 func TestClientMetrics(t *testing.T) {
-	a := accountView{Screen: "list", DisplayName: "Ana", Plan: tags.Plan{Active: true}, Items: []tags.Item{
+	a := accountView{Screen: "dashboard", DisplayName: "Ana", Plan: tags.Plan{Active: true}, Items: []tags.Item{
 		{PublicID: "12345678", Description: "Furadeira", Model: "produto", Revision: 2, Borrower: "Rui", Overdue: true},
 		{PublicID: "22345678", Description: "Megui", Model: "pet", Revision: 1},
 		{PublicID: "32345678", Description: "Mochila", Model: "outro", Paused: true, Revision: 1},
@@ -70,8 +70,19 @@ func TestClientMetrics(t *testing.T) {
 	if err := page.ExecuteTemplate(&b, "page.html", view{SignedIn: true, ProtectionActive: true, Account: a}); err != nil {
 		t.Fatal(err)
 	}
+	dashboard := b.String()
+	b.Reset()
+	a.Screen = "list"
+	a.TagStatus = "late"
+	if err := page.ExecuteTemplate(&b, "page.html", view{SignedIn: true, ProtectionActive: true, Account: a}); err != nil {
+		t.Fatal(err)
+	}
 	for _, m := range metrics {
-		if !strings.Contains(b.String(), `data-filter="`+m.Status+`"`) || !strings.Contains(b.String(), `<option value="`+m.Status+`"`) {
+		path := "/minhas/tags"
+		if m.Status != "" {
+			path += "?situacao=" + m.Status
+		}
+		if !strings.Contains(dashboard, `href="`+path+`"`) || !strings.Contains(b.String(), `<option value="`+m.Status+`"`) {
 			t.Fatal("filtro ausente", m)
 		}
 	}

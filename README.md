@@ -11,7 +11,7 @@ Com o banco migrado e o servidor ativo, abra a [página inicial](http://127.0.0.
 3. Preencha o perfil, marque os campos públicos e selecione **Ver prévia da consulta** e **Publicar perfil**. O caminho avulso `/cadastro` continua sendo apenas uma demonstração.
 4. Baixe o PNG ou o PDF A4 com 12 cópias do mesmo QR Code. Imprima a 100% e teste com o celular. Abra o link público. Com o plano Proteção ativo, recarregue **Minhas tags** e abra o histórico da tag. Edite o perfil e consulte a revisão da primeira leitura para comparar.
 5. Em **Minhas tags**, selecione **Criar outro QR Code** e escolha o modelo. O segundo perfil terá QR Code e histórico próprios na mesma conta.
-6. Use **Sair** e depois [Entrar ou criar conta](http://127.0.0.1:8080/entrar). Abra o link para acessar **Minhas tags** diretamente. No primeiro acesso, informe o nome para concluir o cadastro. Contas antigas podem adicionar o nome em **Minhas tags**. O nome aparece na navegação privada e na página inicial durante a sessão. A sessão dura 24 horas. O atalho **Histórico** abre a assinatura para contas gratuitas.
+6. Use **Sair** e depois [Entrar ou criar conta](http://127.0.0.1:8080/entrar). Abra o link para acessar a **Visão geral**. No primeiro acesso, informe o nome para concluir o cadastro. Contas antigas podem adicionar o nome em **Minhas tags**. O nome aparece na navegação privada e na página inicial durante a sessão. A sessão dura 24 horas. O atalho **Histórico** abre a assinatura para contas gratuitas.
 
 ## Retiradas e devoluções
 
@@ -31,7 +31,7 @@ Ambos os planos permitem criar tags sem limite durante os testes. O gratuito inc
 
 ### Assinatura por Pix manual
 
-Aplique a migração inicial com `migrate -path migrations -database "$DATABASE_URL" up`. Em **Minhas tags → Meu plano** ou `/minhas/assinatura`, o titular escolhe a assinatura mensal de R$ 9,90 ou anual de R$ 99,90. O valor cobre a conta inteira. Não há débito automático.
+Aplique a migração inicial com `migrate -path migrations -database "$DATABASE_URL" up`. Em **Meu plano** ou `/minhas/assinatura`, o titular escolhe a assinatura mensal de R$ 9,90 ou anual de R$ 99,90. O valor cobre a conta inteira. Não há débito automático.
 
 Para habilitar a geração de Pix, configure `ADMIN_EMAIL` e as três variáveis abaixo no ambiente do servidor e reinicie a aplicação. Deixe as três vazias para manter a comparação dos planos sem receber pagamentos.
 
@@ -45,7 +45,7 @@ Em **Administração → Pedidos Pix**, confira o crédito no extrato, o valor e
 
 ### Área do cliente
 
-Em **Minhas tags**, crie um QR Code ou use a busca por descrição, código ou responsável. A busca e os filtros funcionam no navegador. **Retiradas** reúne produtos e objetos pessoais, priorizando devoluções em atraso. **Meu plano** mostra a vigência, as opções mensal e anual e o pedido Pix da conta.
+A **Visão geral** (`/minhas`) mostra o resumo das tags, a situação do plano, pedidos Pix pendentes e a atividade disponível no Proteção. Selecione um indicador para abrir **Minhas tags** (`/minhas/tags`) com o filtro correspondente. Nessa página, crie QR Codes, busque por descrição, código ou responsável e abra cada tag para editar o perfil. **Meu plano** reúne as opções de assinatura.
 
 ### Painel administrativo
 

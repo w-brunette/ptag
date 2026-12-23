@@ -8,7 +8,8 @@
       <a href="/admin/pagamentos" {{if eq .Screen "pagamentos"}}aria-current="page"{{end}}>Pagamentos</a>
     {{else}}
       {{with .Account}}
-      <a href="/minhas" {{if eq .Screen "list" "inventory" "loans" "detail" "snapshot"}}aria-current="page"{{end}}>Minhas tags</a>
+      <a href="/minhas" {{if eq .Screen "dashboard"}}aria-current="page"{{end}}>Visão geral</a>
+      <a href="/minhas/tags" {{if eq .Screen "list" "inventory" "loans" "detail" "snapshot"}}aria-current="page"{{end}}>Minhas tags</a>
       <a href="/minhas/assinatura" {{if eq .Screen "subscription"}}aria-current="page"{{end}}>Meu plano</a>
       {{end}}
     {{end}}
