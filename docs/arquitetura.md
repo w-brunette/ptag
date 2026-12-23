@@ -25,7 +25,7 @@ O diretório `src/tags/internal` restringe os imports dos pacotes internos de ta
 
 ## Persistência
 
-A CLI golang-migrate aplica os pares de arquivos SQL `.up.sql` e `.down.sql` de `migrations/`. Cada alteração recebe uma nova versão sequencial. O GORM fica responsável pelo acesso aos dados. O processo web não altera tabelas na inicialização. Cada revisão guarda uma descrição e uma lista JSONB de campos com `label`, `kind`, `value` e `public`. Os tipos iniciais são `text`, `phone` e `url`. Chaves estrangeiras compostas impedem associar a revisão de outra tag ao perfil atual ou a uma leitura.
+A CLI golang-migrate cria o esquema com `migrations/000001_initial.up.sql`. Cada alteração recebe uma nova versão sequencial. O GORM fica responsável pelo acesso aos dados. O processo web não altera tabelas na inicialização. Cada revisão guarda uma descrição e uma lista JSONB de campos com `label`, `kind`, `value` e `public`. Os tipos iniciais são `text`, `phone` e `url`. Chaves estrangeiras compostas impedem associar a revisão de outra tag ao perfil atual ou a uma leitura.
 
 A publicação bloqueia a linha da tag, confere o proprietário e a revisão de origem, insere a nova revisão e atualiza a referência na mesma transação. A imagem é armazenada na revisão em PostgreSQL. No plano Proteção, o histórico mostra as 50 leituras mais recentes de cada tag por mês civil em UTC, com até 100 registros na tela. O painel aplica o mesmo limite mensal antes de somar as leituras por região e por conta. As consultas públicas continuam registradas e o titular pode visualizar os campos públicos da revisão original.
 
@@ -37,11 +37,11 @@ No piloto, as consultas e edições digitais ficam liberadas sem Pix. O formulá
 
 ## Retiradas
 
-A migração `000003_loans` adiciona a opção por tag e a tabela `tag_loans`. Cada linha representa uma retirada e sua eventual devolução. O índice único parcial impede duas retiradas abertas da mesma tag. A transação verifica o titular e a vigência do plano Proteção, bloqueia a tag e compara a última movimentação com a versão do formulário. O QR Code não carrega dados de movimentação. O cookie temporário `ptag_loan` guarda apenas o identificador público para voltar ao item após o login. A autorização é conferida de novo em cada requisição.
+O esquema inicial inclui a opção por tag e a tabela `tag_loans`. Cada linha representa uma retirada e sua eventual devolução. O índice único parcial impede duas retiradas abertas da mesma tag. A transação verifica o titular e a vigência do plano Proteção, bloqueia a tag e compara a última movimentação com a versão do formulário. O QR Code não carrega dados de movimentação. O cookie temporário `ptag_loan` guarda apenas o identificador público para voltar ao item após o login. A autorização é conferida de novo em cada requisição.
 
 ## Mensagens e avisos
 
-A migração `000002_personal` acrescenta vigência por conta, preferências por tag, mensagens e uma fila de e-mails. O operador gerencia a vigência com `src/cmd/plano`. A leitura autorizada expõe o identificador aleatório daquela leitura para o formulário por 30 minutos. O servidor confere a tag, a validade, as preferências e o saldo novamente no envio. A transação bloqueia a tag para serializar a contagem mensal e vincula cada mensagem a uma única leitura.
+O esquema inicial inclui vigência por conta, preferências por tag, mensagens e uma fila de e-mails. O operador gerencia a vigência com `src/cmd/plano`. A leitura autorizada expõe o identificador aleatório daquela leitura para o formulário por 30 minutos. O servidor confere a tag, a validade, as preferências e o saldo novamente no envio. A transação bloqueia a tag para serializar a contagem mensal e vincula cada mensagem a uma única leitura.
 
 O servidor grava o aviso na mesma transação da leitura ou mensagem. O consumidor usa `SKIP LOCKED` e libera a conexão antes de chamar o provedor. Há até cinco tentativas em 24 horas. Uma interrupção após o envio e antes da confirmação no banco pode duplicar um aviso. Os registros não têm expurgo automático. O histórico mostra as 100 mensagens mais recentes. O visitante só compartilha coordenadas ao optar pelo envio.
 
@@ -57,8 +57,8 @@ HTML renderizado por Go e Bootstrap 5 compilado com Sass. Apenas os estilos bás
 
 ## Administração
 
-As rotas de `/admin` usam a sessão da conta e comparam o e-mail do titular no banco com `ADMIN_EMAIL` em cada requisição. A configuração vazia mantém o painel desativado. A migração 4 adiciona lançamentos em centavos, registro de alterações de vigência e fila de avisos. O painel não expõe coordenadas, mensagens, dados de retirada ou campos privados das revisões.
+As rotas de `/admin` usam a sessão da conta e comparam o e-mail do titular no banco com `ADMIN_EMAIL` em cada requisição. A configuração vazia mantém o painel desativado. O esquema inicial inclui lançamentos em centavos, registro de alterações de vigência e fila de avisos. O painel não expõe coordenadas, mensagens, dados de retirada ou campos privados das revisões.
 
-A migração `000007_trials` registra o pedido de teste gratuito na conta. O titular sem Proteção ativo pode solicitar um teste em `/minhas` ou `/minhas/assinatura`. Em `/admin/testes`, a aprovação libera 168 horas a partir da confirmação, registra o operador em `plan_changes` e agenda o aviso por e-mail na mesma transação. A conta conserva a data final do teste para impedir uma segunda liberação. A faixa vermelha aparece enquanto essa data coincide com a vigência ativa. O teste não gera lançamento financeiro.
+A tabela `customers` registra o pedido de teste gratuito na conta. O titular sem Proteção ativo pode solicitar um teste em `/minhas` ou `/minhas/assinatura`. Em `/admin/testes`, a aprovação libera 168 horas a partir da confirmação, registra o operador em `plan_changes` e agenda o aviso por e-mail na mesma transação. A conta conserva a data final do teste para impedir uma segunda liberação. A faixa vermelha aparece enquanto essa data coincide com a vigência ativa. O teste não gera lançamento financeiro.
 
 O pacote `internal/admin` grava a alteração de plano, a identificação do operador e os avisos opcionais na mesma transação. Lançamentos de pagamentos e alterações de plano são independentes. Uma referência só pode existir uma vez entre pagamentos ativos. O comando `src/cmd/plano` atua diretamente na vigência, sem produzir registros do painel nem avisos.

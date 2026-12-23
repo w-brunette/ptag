@@ -15,7 +15,7 @@ Com o banco migrado e o servidor ativo, abra a [página inicial](http://127.0.0.
 
 ## Retiradas e devoluções
 
-Disponível no plano Proteção ativo para produtos, equipamentos e objetos pessoais. Aplique a migração 3 antes de iniciar o servidor. O controle começa desativado em cada tag.
+Disponível no plano Proteção ativo para produtos, equipamentos e objetos pessoais. Aplique a migração inicial antes de iniciar o servidor. O controle começa desativado em cada tag.
 
 1. Em **Minhas tags**, escolha **Configurar retiradas** e depois **Ativar controle de retirada**. Para retirar, o perfil deve estar publicado e ativo.
 2. Use o atalho **Disponível para retirada** em **Minhas tags** ou leia o QR Code e escolha **Retirada ou devolução**. Se precisar entrar, confirme o link de e-mail no mesmo navegador para voltar ao item.
@@ -31,7 +31,7 @@ Ambos os planos permitem criar tags sem limite durante os testes. O gratuito inc
 
 ### Assinatura por Pix manual
 
-Aplique a migração 5 com `migrate -path migrations -database "$DATABASE_URL" up`. Em **Minhas tags → Meu plano** ou `/minhas/assinatura`, o titular escolhe a assinatura mensal de R$ 9,90 ou anual de R$ 99,90. O valor cobre a conta inteira. Não há débito automático.
+Aplique a migração inicial com `migrate -path migrations -database "$DATABASE_URL" up`. Em **Minhas tags → Meu plano** ou `/minhas/assinatura`, o titular escolhe a assinatura mensal de R$ 9,90 ou anual de R$ 99,90. O valor cobre a conta inteira. Não há débito automático.
 
 Para habilitar a geração de Pix, configure `ADMIN_EMAIL` e as três variáveis abaixo no ambiente do servidor e reinicie a aplicação. Deixe as três vazias para manter a comparação dos planos sem receber pagamentos.
 
@@ -49,7 +49,7 @@ Em **Minhas tags**, crie um QR Code ou use a busca por descrição, código ou r
 
 ### Painel administrativo
 
-Aplique as migrações até a versão 6 e configure `ADMIN_EMAIL` com um único endereço de sua confiança no ambiente do servidor. Reinicie a aplicação, entre com esse endereço pelo link de uso único e abra **Minhas tags → Painel administrativo** ou [acesse /admin localmente](http://127.0.0.1:8080/admin). Em produção, configure a variável separadamente. Vazia, ela desabilita as rotas. Quem tiver acesso a uma sessão ativa dessa conta terá acesso administrativo.
+Aplique a migração inicial e configure `ADMIN_EMAIL` com um único endereço de sua confiança no ambiente do servidor. Reinicie a aplicação, entre com esse endereço pelo link de uso único e abra **Minhas tags → Painel administrativo** ou [acesse /admin localmente](http://127.0.0.1:8080/admin). Em produção, configure a variável separadamente. Vazia, ela desabilita as rotas. Quem tiver acesso a uma sessão ativa dessa conta terá acesso administrativo.
 
 - **Visão geral** resume as contas e os recebimentos. Em **Acompanhamento**, confira os avisos de Pix e as assinaturas que vencem nos próximos sete dias.
 - **Clientes** em `/admin/clientes` permite procurar e-mails, filtrar planos, consultar as tags emitidas e identificar vencimentos nos próximos sete dias. Para cadastrar alguém, use **Convidar cliente**. A conta só aparece depois que o destinatário confirmar o e-mail.
@@ -60,7 +60,7 @@ Aplique as migrações até a versão 6 e configure `ADMIN_EMAIL` com um único 
 
 ### Ativação manual pelo terminal
 
-Com o ambiente carregado, a migração 2 aplicada e o e-mail já confirmado, execute na raiz do repositório. Substitua o e-mail e escolha uma data futura. A data representa o primeiro dia fora do plano, às 00h UTC.
+Com o ambiente carregado, a migração inicial aplicada e o e-mail já confirmado, execute na raiz do repositório. Substitua o e-mail e escolha uma data futura. A data representa o primeiro dia fora do plano, às 00h UTC.
 
 ```sh
 # Ativar ou renovar até o início da data indicada
@@ -253,12 +253,9 @@ migrate -path migrations -database "$DATABASE_URL" version
 migrate create -ext sql -dir migrations -seq nome_da_alteracao
 ```
 
-Para reverter uma versão em um banco descartável, use `migrate -path migrations -database "$DATABASE_URL" down 1`. **Reverter a versão 6 apaga os nomes das contas. Reverter a versão 5 apaga os pedidos de assinatura. Reverter a versão 4 apaga os lançamentos manuais, o histórico de alterações e os avisos de plano. Reverter a versão 3 apaga o histórico de retiradas e devoluções. Reverter a versão 2 remove mensagens, avisos, preferências e vigências. Reverter a versão 1 remove todas as seis tabelas da aplicação e seus dados.**
+A versão 1 (`000001_initial.up.sql`) cria as 13 tabelas da aplicação em um banco vazio. A migração inicial é somente de criação e não possui arquivo de reversão. Evite `down` para essa versão, pois a CLI pode remover o registro da versão sem excluir as tabelas.
 
-A versão 1 (`initial`) reúne as antigas versões 1 (`tags`) e 2 (`digital`). Antes de executar `up` em um banco existente, confira a versão e o esquema.
-
-- Se o banco já recebeu as duas migrações antigas e o esquema corresponde ao de `initial` (sem `customers.personal_until`), execute `migrate -path migrations -database "$DATABASE_URL" force 1` uma vez. Esse comando só atualiza a versão registrada.
-- Se o banco recebeu apenas `tags` ou o antigo `001_tags.sql`, aplique primeiro o SQL da antiga `000002_digital.up.sql` usando a revisão anterior do projeto. Confira o esquema antes de registrar a versão 1.
+Para bancos com o histórico anterior, faça um backup e confira o esquema antes de atualizar. A nova versão 1 corresponde à antiga versão 7. Se o banco estiver em uma versão anterior à 7, complete primeiro as migrações com os arquivos da revisão anterior. Somente após verificar que o esquema é equivalente, use `migrate -path migrations -database "$DATABASE_URL" force 1` para alinhar o registro sem alterar os dados.
 
 ## Verificar
 
