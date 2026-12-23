@@ -121,6 +121,15 @@ func TestPersonalPostgres(t *testing.T) {
 	form.Set("leitura", read())
 	form.Del("compartilhar")
 	call("", public+"/mensagem", form, 200)
+	for _, path := range []string{"/minhas", base} {
+		html := call(owner, path, nil, 200)
+		if !strings.Contains(html, "openstreetmap.org/#map=11/-23.5/-46.1") || !strings.Contains(html, "Sem localização · ") {
+			t.Fatal("região ausente", path)
+		}
+	}
+	if strings.Contains(call(other, "/minhas", nil, 200), "-23.5") {
+		t.Fatal("localização de outro cliente")
+	}
 	var located int
 	if err := db.Raw("SELECT count(*) FROM tag_messages WHERE latitude IS NOT NULL").Scan(&located).Error; err != nil || located != 1 {
 		t.Fatal("localização sem consentimento", err)

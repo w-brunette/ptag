@@ -31,6 +31,7 @@ type Digital struct {
 	Local      bool
 }
 type accountView struct {
+	Activity                                     tags.Activity
 	DisplayName                                  string
 	Inventory                                    inventory
 	Checkout                                     checkout
@@ -175,6 +176,7 @@ func (d Digital) Register(e *echo.Echo) {
 		if err != nil {
 			return err
 		}
+		var activity tags.Activity
 		var summary inventory
 		screen := "list"
 		if c.QueryParam("aba") == "retiradas" {
@@ -184,12 +186,17 @@ func (d Digital) Register(e *echo.Echo) {
 			screen = "inventory"
 			summary = summarizeLoans(items)
 			items = summary.Loans
+		} else if plan.Active && len(items) > 0 {
+			activity, err = d.Tags.Manager.Activity(c.Request().Context(), owner(c), "")
+			if err != nil {
+				return err
+			}
 		}
 		var message string
 		if c.QueryParam("nome") == "invalido" {
 			message = invalidName
 		}
-		return account(c, accountView{Screen: screen, Message: message, Inventory: summary, Admin: allowed, Plan: plan, Items: items, RequestID: rand.Text()})
+		return account(c, accountView{Screen: screen, Activity: activity, Message: message, Inventory: summary, Admin: allowed, Plan: plan, Items: items, RequestID: rand.Text()})
 	})
 	private.POST("/nova", func(c echo.Context) error {
 		id, err := d.Tags.Manager.IssueQR(c.Request().Context(), owner(c), c.FormValue("modelo"), c.FormValue("pedido"))
@@ -296,7 +303,14 @@ func (d Digital) details(c echo.Context) error {
 		return err
 	}
 	a := accountView{Screen: "detail", Tag: tag, URL: d.Origin + "/t/" + tag.PublicID}
-	return render(c, 200, "page.html", view{Account: a, Editor: strings.HasSuffix(c.Path(), "/editar"), Model: tag.Model})
+	editor := strings.HasSuffix(c.Path(), "/editar")
+	if tag.Plan.Active && !editor {
+		a.Activity, err = d.Tags.Manager.Activity(c.Request().Context(), owner(c), tag.PublicID)
+		if err != nil {
+			return err
+		}
+	}
+	return render(c, 200, "page.html", view{Account: a, Editor: editor, Model: tag.Model})
 }
 func (d Digital) qr(c echo.Context) error {
 	id := c.Param("id")

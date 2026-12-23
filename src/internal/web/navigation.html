@@ -7,12 +7,7 @@
       <a href="/admin/pagamentos" {{if eq .Screen "pagamentos"}}aria-current="page"{{end}}>Pagamentos</a>
     {{else}}
       {{with .Account}}
-      <a href="/minhas" {{if eq .Screen "list" "detail" "snapshot"}}aria-current="page"{{end}}>Minhas tags</a>
-      {{if $.ProtectionActive}}
-      <a href="/minhas?aba=retiradas" {{if eq .Screen "inventory" "loans"}}aria-current="page"{{end}}>Retiradas</a>
-      {{else}}
-      <a href="/minhas/assinatura">Retiradas{{template "paid-lock"}}</a>
-      {{end}}
+      <a href="/minhas" {{if eq .Screen "list" "inventory" "loans" "detail" "snapshot"}}aria-current="page"{{end}}>Minhas tags</a>
       <a href="/minhas/assinatura" {{if eq .Screen "subscription"}}aria-current="page"{{end}}>Meu plano</a>
       {{end}}
     {{end}}

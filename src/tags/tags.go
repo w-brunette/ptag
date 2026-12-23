@@ -22,6 +22,7 @@ type Edit = application.Edit
 type Details = application.Details
 type Options = application.Options
 type Plan = application.Plan
+type Activity = application.Activity
 type Item = application.Item
 type Ledger = application.Ledger
 type Movement = application.Movement

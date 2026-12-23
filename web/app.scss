@@ -371,3 +371,20 @@ form[aria-busy="true"] button { cursor:progress; opacity:.7; }
   .validity { margin-bottom:1rem; padding:.85rem; background:#fff9; border-radius:.75rem; }
   .validity.ending { background:#fff1d9; }
 }
+
+.activity {
+  margin:1.25rem 0;
+  h2 { margin:0; }
+  .activity-grid {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));
+    gap:.75rem; margin-top:.75rem;
+    > div { background:white; border:1px solid #d9e2dd; border-radius:1rem; padding:1rem; font-size:.88rem; max-height:17rem; overflow:auto; }
+    h3 { display:flex; justify-content:space-between; align-items:center; font-size:1rem; min-height:2rem; }
+    strong { background:#e3f5ee; color:$primary; border-radius:1rem; padding:.3rem .65rem; }
+    a, small { display:block; }
+    small { color:#526a64; margin-top:.25rem; }
+    a { padding:.35rem 0; text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    a + a { border-top:1px solid #e5ede9; }
+  }
+}

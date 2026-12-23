@@ -65,7 +65,31 @@ type Edit struct {
 	Profile   domain.Revision
 	KeepPhoto bool
 }
+type ActivityEvent struct {
+	Kind, PublicID, Description, Borrower string
+	At                                    time.Time
+	Total                                 int
+}
+type Region struct {
+	Lat, Lon string
+	Readings int
+}
+type Activity struct {
+	Reads, Checkouts, Returns int
+	Recent                    []ActivityEvent
+	Regions                   []Region
+}
+
+func (a Activity) Unlocated() int {
+	n := a.Reads
+	for _, region := range a.Regions {
+		n -= region.Readings
+	}
+	return n
+}
+
 type OwnerRepository interface {
+	Activity(context.Context, string, string) (Activity, error)
 	Ledger(context.Context, string, string) (Ledger, error)
 	ApplyMovement(context.Context, string, string, Movement) error
 	Plan(context.Context, string) (Plan, error)

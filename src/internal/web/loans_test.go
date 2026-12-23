@@ -166,6 +166,12 @@ func TestLoansPostgres(t *testing.T) {
 	}
 	call(session, path, ret, 303)
 	call(session, path, ret, 409)
+	for _, url := range []string{"/minhas", "/minhas/" + id} {
+		html := call(session, url, nil, 200).Body.String()
+		if !strings.Contains(html, "Retiradas <strong>1") || !strings.Contains(html, "Devoluções <strong>1") || !strings.Contains(html, "Ana Silva") {
+			t.Fatal("movimentações ausentes", url)
+		}
+	}
 	if !strings.Contains(call(session, path, nil, 200).Body.String(), "Devolução em") {
 		t.Fatal("histórico ausente")
 	}

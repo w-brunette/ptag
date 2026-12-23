@@ -56,6 +56,7 @@
         </form>
       {{end}}
       {{template "plan-validity" .}}
+      {{if and .Plan.Active .Items}}{{template "activity" .}}{{end}}
       <div class="create-tag">
         <details class="panel"{{if not .Items}} open{{end}}>
           <summary>{{if .Items}}Criar outro QR Code{{else}}Criar minha primeira tag{{end}}</summary>
@@ -138,6 +139,8 @@
       <h1>Seu QR Code</h1>
       <nav class="section-links" aria-label="Nesta tag">
         {{if .Plan.Active}}
+          <a href="#atividade">Atividade</a>
+          {{if or (eq .Model "produto") (eq .Model "outro")}}<a href="/minhas/{{.PublicID}}/retiradas">Retiradas</a>{{end}}
           <a href="#preferencias">Proteção</a>
           <a href="#mensagens">Mensagens</a>
           <a href="#historico">Histórico</a>
@@ -167,6 +170,7 @@
         <form action="/minhas/{{.PublicID}}/pausa" method="post"><button class="btn btn-outline-primary" name="pausa" value="{{if .Paused}}nao{{else}}sim{{end}}">{{if .Paused}}Reativar tag{{else}}Pausar consultas{{end}}</button></form>
       </section>
       {{if .Plan.Active}}
+      {{template "activity" $}}
       <form id="preferencias" class="panel" method="post" action="/minhas/{{.PublicID}}/preferencias">
         <h2>Proteção da tag</h2>
         <p>{{.Quota.Remaining}} de 12 mensagens disponíveis. A cota reinicia em {{.Quota.Renews.UTC.Format "02/01/2006"}} às 00h UTC se o plano estiver ativo.</p>
