@@ -57,20 +57,6 @@ func (d Digital) registerAdmin(g *echo.Group) {
 		return c.Render(200, "admin/dashboard", views.AdminDashboard{Metrics: m, Orders: orders})
 	})
 	g.GET("/testes", adminList(service, "testes"))
-	g.POST("/clientes/:id/teste", func(c echo.Context) error {
-		id := c.Param("id")
-		if !tags.ValidID(id) {
-			return echo.ErrNotFound
-		}
-		err := service.ApproveTrial(c.Request().Context(), owner(c), id)
-		if errors.Is(err, admin.ErrConflict) {
-			return renderAdminError(c, 409, "Não há pedido de teste pendente para esta conta. Confira a vigência do plano.")
-		}
-		if err != nil {
-			return err
-		}
-		return c.Redirect(303, "/admin/testes?feito=aprovado")
-	})
 	g.GET("/assinaturas", adminList(service, "assinaturas"))
 	g.POST("/clientes/:id/pix", adminCustomer(service))
 	g.GET("/pagamentos", adminList(service, "pagamentos"))
@@ -127,10 +113,7 @@ func adminList(service admin.Service, screen string) echo.HandlerFunc {
 		switch screen {
 		case "testes":
 			p := views.Trials{Pager: pager}
-			if c.QueryParam("feito") == "aprovado" {
-				p.Notice = "Teste de 7 dias liberado. A confirmação será enviada por e-mail."
-			}
-			rows, err := service.PendingTrials(ctx, offset)
+			rows, err := service.ListTrials(ctx, offset)
 			if err != nil {
 				return err
 			}

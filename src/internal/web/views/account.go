@@ -22,14 +22,14 @@ var SaoPaulo = func() *time.Location {
 type Session struct {
 	SignedIn, ProtectionActive         bool
 	ActingID, ActingEmail, DisplayName string
-	TrialAvailable, TrialPending       bool
+	TrialAvailable                     bool
 	TrialUntil                         *time.Time
 }
 
 func SessionFor(value any) Session {
 	c, ok := value.(access.Customer)
 	s := Session{SignedIn: ok, ProtectionActive: c.ProtectionActive, DisplayName: c.DisplayName,
-		TrialAvailable: c.TrialAvailable, TrialPending: c.TrialPending, TrialUntil: c.TrialUntil}
+		TrialAvailable: c.TrialAvailable, TrialUntil: c.TrialUntil}
 	if c.Impersonating() {
 		s.ActingID = c.ID
 		s.ActingEmail = c.Email

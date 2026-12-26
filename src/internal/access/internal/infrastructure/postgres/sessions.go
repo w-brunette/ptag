@@ -15,8 +15,7 @@ func (s Repository) Current(ctx context.Context, key []byte) (api.Customer, erro
 	var customer api.Customer
 	err := s.db.WithContext(ctx).Raw(`SELECT a.id AS actor_id,a.email=? AND a.email<>'' AS admin,
  c.id,c.email,c.display_name,coalesce(c.personal_until>now(),false) AS protection_active,
- c.trial_requested_at IS NULL AND (c.personal_until IS NULL OR c.personal_until<=now()) AS trial_available,
- c.trial_requested_at IS NOT NULL AND c.trial_until IS NULL AND (c.personal_until IS NULL OR c.personal_until<=now()) AS trial_pending,
+ c.trial_until IS NULL AND (c.personal_until IS NULL OR c.personal_until<=now()) AS trial_available,
  CASE WHEN c.personal_until>now() AND c.personal_until=c.trial_until THEN c.trial_until END AS trial_until
  FROM customer_sessions s JOIN customers a ON a.id=s.customer_id
  LEFT JOIN admin_impersonations i ON i.session_digest=s.digest AND i.admin_id=a.id

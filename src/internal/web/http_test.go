@@ -154,7 +154,7 @@ func TestPostgresReading(t *testing.T) {
 	runSQL("UPDATE customers SET personal_until=now()")
 	check(200, "Novo perfil") // Paid plan expired.
 	runSQL("UPDATE customers SET trial_requested_at=now()")
-	check(200, "Novo perfil") // Pending approval.
+	check(200, "Novo perfil") // Legacy request.
 	runSQL("UPDATE customers SET personal_until=now()+interval '7 days',trial_until=now()+interval '7 days'")
 	check(200, "Novo perfil") // Active trial.
 	runSQL("UPDATE customers SET personal_until=now(),trial_until=now()")

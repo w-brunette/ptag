@@ -132,7 +132,7 @@ func (d Digital) Register(e *echo.Echo) {
 		d.registerAdmin(g.Group("/admin", authenticated, d.requireAdmin))
 		g.POST("/admin/voltar", d.returnToAdmin, authenticated)
 		private.POST("/teste", func(c echo.Context) error {
-			err := d.Admin.RequestTrial(c.Request().Context(), owner(c))
+			err := d.Admin.ActivateTrial(c.Request().Context(), owner(c))
 			if err != nil && !errors.Is(err, admin.ErrConflict) {
 				return err
 			}

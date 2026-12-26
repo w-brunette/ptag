@@ -198,38 +198,25 @@ func TestAdminPostgres(t *testing.T) {
 		})
 		const ask = "/minhas/teste"
 		const queue = "/admin/testes"
-		approve := path + "/teste"
 		post := url.Values{}
 		request("", ask, post, 303)
 		request(session, queue, nil, 403)
-		request(operatorSession, approve, post, 409)
 		offer := request(session, "/minhas", nil, 200)
-		if !strings.Contains(offer, "Solicitar teste grátis") {
+		if !strings.Contains(offer, "Ativar 7 dias grátis") {
 			t.Fatal("oferta ausente")
 		}
 		request(session, ask, post, 303)
 		request(session, ask, post, 303)
-		pending := request(session, "/minhas/assinatura", nil, 200)
-		if !strings.Contains(pending, "aguardando aprovação") || strings.Contains(pending, "Solicitar teste grátis") || strings.Contains(pending, "trial-banner") {
-			t.Fatal("estado pendente incorreto")
+		if list := get(queue); strings.Count(list, customer) != 1 || !strings.Contains(list, "Sem assinatura confirmada") || !strings.Contains(get("/admin"), "Testes grátis ativados") {
+			t.Fatal("histórico de testes incorreto")
 		}
-		list := get(queue)
-		if strings.Count(list, approve) != 1 || !strings.Contains(list, customer) || !strings.Contains(get("/admin"), "Pedidos de teste grátis") {
-			t.Fatal("fila incorreta")
-		}
-		request(session, approve, post, 403)
-		if p, err := tags.New(db).Plan(ctx, id); err != nil || p.Active {
-			t.Fatal("acesso antes da aprovação", err)
-		}
-		request(operatorSession, approve, post, 303)
-		request(operatorSession, approve, post, 409)
 		p, err := tags.New(db).Plan(ctx, id)
 		if err != nil || !p.Active || p.Until == nil || p.StartedAt == nil || p.Until.Sub(*p.StartedAt) != 168*time.Hour {
 			t.Fatal("vigência incorreta", p, err)
 		}
 		active := request(session, "/minhas", nil, 200)
-		if !strings.Contains(active, "trial-banner") || !strings.Contains(request(session, "/minhas/assinatura", nil, 200), "trial-banner") || strings.Contains(get(queue), approve) || !strings.Contains(get(path), "Proteção · em teste") {
-			t.Fatal("estado após aprovação")
+		if !strings.Contains(active, "trial-banner") || !strings.Contains(request(session, "/minhas/assinatura", nil, 200), "trial-banner") || !strings.Contains(get(path), "Proteção · em teste") {
+			t.Fatal("estado após ativação")
 		}
 		trialAlerts := access.NewAlerts(db, origin, func(_ context.Context, to, subject, body string) error {
 			if to != customer || !strings.Contains(subject, "teste gratuito") || !strings.Contains(body, p.Until.UTC().Format("02/01/2006 às 15:04")) {
@@ -256,20 +243,23 @@ func TestAdminPostgres(t *testing.T) {
 		if err != nil || !paid.Active || !paid.Until.After(*p.Until) || strings.Contains(request(session, "/minhas", nil, 200), "trial-banner") {
 			t.Fatal("conversão do teste em assinatura", err)
 		}
+		if !strings.Contains(get(queue), "Assinou") || !strings.Contains(get("/admin"), "Conversões em assinaturas Pix · 1") {
+			t.Fatal("conversão ausente")
+		}
 		expiredSession := login("teste-vencido@example.org")
 		expiredID, err := auth.Owner(ctx, expiredSession)
 		if err != nil {
 			t.Fatal(err)
 		}
+		if err := db.Exec("UPDATE customers SET trial_requested_at=now() WHERE id=?", expiredID).Error; err != nil {
+			t.Fatal(err)
+		}
 		request(expiredSession, ask, post, 303)
-		expiredPath := "/admin/clientes/" + expiredID + "/teste"
-		request(operatorSession, expiredPath, post, 303)
 		if err := db.Exec("UPDATE customers SET trial_until=now(), personal_until=now() WHERE id=?", expiredID).Error; err != nil {
 			t.Fatal(err)
 		}
 		request(expiredSession, ask, post, 303)
-		request(operatorSession, expiredPath, post, 409)
-		if html := request(expiredSession, "/minhas", nil, 200); strings.Contains(html, "trial-banner") || strings.Contains(html, "Solicitar teste grátis") || !strings.Contains(html, "Plano Proteção vencido") {
+		if html := request(expiredSession, "/minhas", nil, 200); strings.Contains(html, "trial-banner") || strings.Contains(html, "Ativar 7 dias grátis") || !strings.Contains(html, "Plano Proteção vencido") {
 			t.Fatal("teste vencido")
 		}
 	})

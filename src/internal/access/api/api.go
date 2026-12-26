@@ -29,12 +29,12 @@ type Service interface {
 type LinkInfo struct{ Existing, IssueTag bool }
 
 type Customer struct {
-	ActorID, Email               string
-	Admin                        bool
-	ID, DisplayName              string
-	ProtectionActive             bool
-	TrialAvailable, TrialPending bool
-	TrialUntil                   *time.Time
+	ActorID, Email   string
+	Admin            bool
+	ID, DisplayName  string
+	ProtectionActive bool
+	TrialAvailable   bool
+	TrialUntil       *time.Time
 }
 
 func (c Customer) Impersonating() bool { return c.Admin && c.ID != c.ActorID }

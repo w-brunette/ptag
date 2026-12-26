@@ -7,39 +7,30 @@ import (
 	"gorm.io/gorm"
 )
 
-const pendingTrial = `trial_requested_at IS NOT NULL AND trial_until IS NULL AND (personal_until IS NULL OR personal_until<=now())`
+const convertedTrial = `EXISTS (
+ SELECT 1 FROM subscription_orders o JOIN manual_payments p ON p.id=o.payment_id
+ WHERE o.customer_id=h.customer_id AND p.voided_at IS NULL AND p.recorded_at>=h.changed_at)`
 
-func (s Repository) RequestTrial(ctx context.Context, id string) error {
-	result := s.db.WithContext(ctx).Exec(`UPDATE customers SET trial_requested_at=now()
- WHERE id=? AND trial_requested_at IS NULL AND (personal_until IS NULL OR personal_until<=now())`, id)
-	if result.Error != nil {
-		return result.Error
-	}
-	if result.RowsAffected == 0 {
-		return api.ErrConflict
-	}
-	return nil
+func (s Repository) ListTrials(ctx context.Context, offset int) ([]api.Trial, error) {
+	var rows []api.Trial
+	err := s.db.WithContext(ctx).Raw(`SELECT c.id,c.email,h.changed_at AS activated_at,`+convertedTrial+` AS converted
+ FROM plan_changes h JOIN customers c ON c.id=h.customer_id WHERE h.is_trial
+ ORDER BY h.changed_at DESC,h.id DESC LIMIT ? OFFSET ?`, api.PageSize+1, offset).Scan(&rows).Error
+	return rows, err
 }
 
-func (s Repository) PendingTrials(ctx context.Context, offset int) ([]api.TrialRequest, error) {
-	var requests []api.TrialRequest
-	err := s.db.WithContext(ctx).Raw(`SELECT id,email,trial_requested_at AS requested_at FROM customers
- WHERE `+pendingTrial+` ORDER BY trial_requested_at,id LIMIT ? OFFSET ?`, api.PageSize+1, offset).Scan(&requests).Error
-	return requests, err
-}
-
-// Serialize with paid activations and keep the request after approval to prevent reuse.
-func (s Repository) ApproveTrial(ctx context.Context, actor, id string) error {
+// Lock against concurrent renewals and record the customer as the actor.
+func (s Repository) ActivateTrial(ctx context.Context, id string) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var change int64
-		err := tx.Raw(`WITH pending AS (
- SELECT id,personal_until FROM customers WHERE id=? AND `+pendingTrial+` FOR UPDATE
+		err := tx.Raw(`WITH eligible AS (
+ SELECT id,personal_until FROM customers WHERE id=? AND trial_until IS NULL AND (personal_until IS NULL OR personal_until<=now()) FOR UPDATE
  ), activated AS (
- UPDATE customers c SET personal_until=now()+interval '168 hours', trial_until=now()+interval '168 hours'
- FROM pending p WHERE c.id=p.id RETURNING c.id,p.personal_until AS previous_until,c.personal_until
+ UPDATE customers c SET trial_requested_at=now(), personal_until=now()+interval '168 hours', trial_until=now()+interval '168 hours'
+ FROM eligible p WHERE c.id=p.id RETURNING c.id,p.personal_until AS previous_until,c.personal_until
  )
  INSERT INTO plan_changes(customer_id,admin_id,previous_until,new_until,is_trial)
- SELECT id,?,previous_until,personal_until,true FROM activated RETURNING id`, id, actor).Scan(&change).Error
+ SELECT id,id,previous_until,personal_until,true FROM activated RETURNING id`, id).Scan(&change).Error
 		if err != nil {
 			return err
 		}

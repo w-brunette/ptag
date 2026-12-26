@@ -31,13 +31,12 @@ type Service interface {
 	Subscribe(ctx context.Context, id, period string) error
 	UpdateOrder(ctx context.Context, id, txid, action string) error
 	ConfirmPix(ctx context.Context, actor, id string, in PixConfirmation) error
-	RequestTrial(ctx context.Context, id string) error
-	PendingTrials(ctx context.Context, offset int) ([]TrialRequest, error)
-	ApproveTrial(ctx context.Context, actor, id string) error
+	ActivateTrial(ctx context.Context, id string) error
+	ListTrials(ctx context.Context, offset int) ([]Trial, error)
 }
 
 type Metrics struct {
-	PendingTrials                                                     int64
+	ActivatedTrials, ConvertedTrials                                  int64
 	OpenPix, ReportedPix, ReportedAmount, ConfirmedPix, PixRevenue    int64
 	Customers, Free, Personal, Expiring, Payers, Tags, Reads, Revenue int64
 }
@@ -113,7 +112,8 @@ type Order struct {
 
 type PixConfirmation struct{ Txid, Reference, PaidOn string }
 
-type TrialRequest struct {
+type Trial struct {
 	ID, Email   string
-	RequestedAt time.Time
+	ActivatedAt time.Time
+	Converted   bool
 }

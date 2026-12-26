@@ -14,7 +14,7 @@ type CustomerReceipt = api.CustomerReceipt
 type PaymentInput = api.PaymentInput
 type Order = api.Order
 type PixConfirmation = api.PixConfirmation
-type TrialRequest = api.TrialRequest
+type Trial = api.Trial
 
 var (
 	ErrMissing  = api.ErrMissing

@@ -23,7 +23,7 @@ type Customers struct {
 
 type Trials struct {
 	Pager
-	Trials []admin.TrialRequest
+	Trials []admin.Trial
 }
 
 type Orders struct {

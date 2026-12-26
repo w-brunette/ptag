@@ -18,9 +18,8 @@ type Reports interface {
 }
 
 type Trials interface {
-	RequestTrial(ctx context.Context, id string) error
-	PendingTrials(ctx context.Context, offset int) ([]api.TrialRequest, error)
-	ApproveTrial(ctx context.Context, actor, id string) error
+	ActivateTrial(ctx context.Context, id string) error
+	ListTrials(ctx context.Context, offset int) ([]api.Trial, error)
 }
 
 type Orders interface {
