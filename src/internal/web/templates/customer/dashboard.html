@@ -26,7 +26,19 @@
       </a>
     {{end}}
   </nav>
-  {{if .Plan.Active}}{{template "components/activity" .Activity}}{{end}}
+  {{if .Plan.Active}}
+    {{with .PendingLoans}}
+      <section class="panel" aria-labelledby="pending-returns">
+        <h2 id="pending-returns">Devoluções pendentes ({{len .}})</h2>
+        {{range .}}
+          <a class="loan-status{{if .Overdue}} late{{end}}" href="/minhas/{{.PublicID}}/retiradas">
+            {{or .Description (shortID .PublicID)}} · Com {{.Borrower}}{{if .Overdue}} · Em atraso{{end}} →
+          </a>
+        {{end}}
+      </section>
+    {{end}}
+    {{template "components/activity" .Activity}}
+  {{end}}
 {{else}}
   <section class="panel">
     <h2>Você ainda não tem tags</h2>

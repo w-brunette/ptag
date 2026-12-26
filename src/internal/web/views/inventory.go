@@ -30,6 +30,11 @@ func SummarizeLoans(items []tags.Item) Inventory {
 	return result
 }
 
+func (a Dashboard) PendingLoans() []tags.Item {
+	loans := SummarizeLoans(a.Items).Loans
+	return slices.DeleteFunc(loans, func(item tags.Item) bool { return item.Borrower == "" })
+}
+
 func loanPriority(item tags.Item) int {
 	switch {
 	case item.Overdue:

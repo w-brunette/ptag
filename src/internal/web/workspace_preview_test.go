@@ -94,3 +94,33 @@ func TestClientMetrics(t *testing.T) {
 		t.Fatal("indicadores de retirada no plano gratuito")
 	}
 }
+
+func TestDashboardPendingLoans(t *testing.T) {
+	a := views.Dashboard{Items: []tags.Item{
+		{PublicID: "12345678", Model: "produto", Description: "Serra", Borrower: "Ana"},
+		{PublicID: "22345678", Model: "produto", Description: "Chave"},
+		{PublicID: "32345678", Model: "produto", Description: "Furadeira", Borrower: "Rui", Overdue: true},
+	}}
+	render := func() string {
+		var b strings.Builder
+		if err := pages.execute(&b, "customer/dashboard", a, a.Session); err != nil {
+			t.Fatal(err)
+		}
+		return b.String()
+	}
+	if strings.Contains(render(), "Devoluções pendentes") {
+		t.Fatal("pendências no plano gratuito")
+	}
+	a.Plan.Active = true
+	html := render()
+	late := strings.Index(html, "Furadeira · Com Rui · Em atraso")
+	if late < 0 || strings.Index(html, "Serra · Com Ana") < late ||
+		!strings.Contains(html, "Devoluções pendentes (2)") ||
+		!strings.Contains(html, `href="/minhas/32345678/retiradas"`) {
+		t.Fatal("pendências incorretas ou fora de ordem")
+	}
+	a.Items = a.Items[1:2]
+	if strings.Contains(render(), "Devoluções pendentes") {
+		t.Fatal("seção vazia de pendências")
+	}
+}
