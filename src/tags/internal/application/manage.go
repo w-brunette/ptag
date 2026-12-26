@@ -31,6 +31,10 @@ func (m Manager) Pause(ctx context.Context, owner, id string, paused bool) error
 	return m.repo.Pause(ctx, owner, id, paused)
 }
 
+func (m Manager) Inbox(ctx context.Context, owner string, offset, limit int) ([]repository.Message, error) {
+	return m.repo.Inbox(ctx, owner, offset, limit)
+}
+
 func (m Manager) List(ctx context.Context, owner string) ([]repository.Item, error) {
 	return m.repo.List(ctx, owner)
 }

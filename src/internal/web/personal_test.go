@@ -102,6 +102,19 @@ func TestPersonalPostgres(t *testing.T) {
 	form.Set("latitude", "-23.5")
 	call("", public+"/mensagem", form, 200)
 	call("", public+"/mensagem", form, 409)
+	call(owner, "/minhas/mensagens?pagina=0", nil, 400)
+	if body := call(owner, "/minhas/mensagens", nil, 200); !strings.Contains(body, "recado secreto &lt;script&gt;") || !strings.Contains(body, "Megui") {
+		t.Fatal("mensagem ausente da central")
+	}
+	if strings.Contains(call(other, "/minhas/mensagens", nil, 200), "recado secreto") {
+		t.Fatal("mensagem de outra conta")
+	}
+	if body := call(owner, "/minhas", nil, 200); !strings.Contains(body, "Tags em modo perdido") || !strings.Contains(body, "/minhas/tags?tipo=pet") {
+		t.Fatal("resumo de tags incompleto")
+	}
+	if !strings.Contains(call(owner, "/minhas/tags?tipo=pet", nil, 200), `value="pet" selected`) {
+		t.Fatal("tipo de tag não selecionado")
+	}
 	inbox := call(owner, base, nil, 200)
 	for _, tab := range []string{"qr", "atividade", "mensagens", "historico", "preferencias"} {
 		if !strings.Contains(inbox, `href="#`+tab+`"`) || strings.Count(inbox, `id="`+tab+`"`) != 1 {
@@ -193,6 +206,7 @@ func TestPersonalPostgres(t *testing.T) {
 			t.Fatalf("recurso pago ainda disponível: %s", hidden)
 		}
 	}
+	call(owner, "/minhas/mensagens", nil, 303)
 	call(owner, base+"/revisoes/1", nil, 404)
 	if strings.Contains(expired, `id="historico"`) || strings.Contains(expired, "Ver revisão") || !strings.Contains(expired, "Renovar plano") {
 		t.Fatal("histórico exposto ou renovação indisponível")

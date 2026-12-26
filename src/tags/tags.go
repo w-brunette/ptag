@@ -69,6 +69,11 @@ func (s Service) Pause(ctx context.Context, owner, id string, paused bool) error
 	return s.manager.Pause(ctx, owner, id, paused)
 }
 
+func (s Service) Inbox(ctx context.Context, owner string, offset, limit int) ([]Message, error) {
+	messages, err := s.manager.Inbox(ctx, owner, offset, limit)
+	return convert(messages, func(m repository.Message) Message { return Message(m) }), err
+}
+
 func (s Service) List(ctx context.Context, owner string) ([]Item, error) {
 	items, err := s.manager.List(ctx, owner)
 	return convert(items, func(i repository.Item) Item { return Item(i) }), err
@@ -104,7 +109,8 @@ func (s Service) Details(ctx context.Context, owner, id string) (Details, error)
 		return Details{}, err
 	}
 	return Details{Options: Options(v.Options), Plan: Plan(v.Plan), Quota: Quota(v.Quota), Item: Item(v.Item),
-		Current: revision(v.Current), Messages: convert(v.Messages, func(m repository.Message) Message { return Message(m) }),
+		Publications: convert(v.Publications, func(p repository.Publication) api.Publication { return api.Publication(p) }),
+		Current:      revision(v.Current), Messages: convert(v.Messages, func(m repository.Message) Message { return Message(m) }),
 		History: convert(v.History, func(e repository.Event) Event { return Event(e) })}, nil
 }
 

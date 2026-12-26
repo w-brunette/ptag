@@ -5,5 +5,16 @@
   {{template "components/activity" .Activity}}
   {{template "tags/messages" .Tag}}
   {{template "tags/history" .Tag}}
+  <section id="revisoes" class="panel">
+    <h2>Histórico de alterações do perfil</h2>
+    <p>Todas as publicações, mesmo sem leituras. Cada revisão mostra os dados públicos da época. Horário de Brasília.</p>
+    {{range .Tag.Publications}}
+      <div class="event">
+        <a href="/minhas/{{$.Tag.PublicID}}/revisoes/{{.Number}}">Revisão {{.Number}}{{if eq .Number $.Tag.Revision}} · Atual{{end}}</a>
+        <small>{{loanTime .PublishedAt}}</small>
+        <p>{{.Description}}</p>
+      </div>
+    {{else}}<p>Nenhuma publicação até agora.</p>{{end}}
+  </section>
 {{end}}
 {{template "tags/protection" .Tag}}

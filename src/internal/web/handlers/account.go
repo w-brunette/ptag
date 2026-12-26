@@ -3,6 +3,7 @@ package handlers
 import (
 	"crypto/rand"
 	"net/http"
+	"strconv"
 
 	"github.com/labstack/echo/v4"
 	"github.com/w-brunette/ptag/src/internal/web/views"
@@ -20,7 +21,7 @@ func (d Digital) customerPage(screen string) echo.HandlerFunc {
 		}
 		session := views.SessionFor(c.Get("customer"))
 		if screen == "list" {
-			return c.Render(200, "tags/list", views.TagList{Session: session, Items: items, Plan: plan, RequestID: rand.Text(), TagStatus: c.QueryParam("situacao")})
+			return c.Render(200, "tags/list", views.TagList{Session: session, Items: items, Plan: plan, RequestID: rand.Text(), TagModel: c.QueryParam("tipo"), TagStatus: c.QueryParam("situacao")})
 		}
 		if c.QueryParam("aba") == "retiradas" {
 			if !plan.Active {
@@ -46,4 +47,34 @@ func (d Digital) customerPage(screen string) echo.HandlerFunc {
 		}
 		return c.Render(200, "customer/dashboard", a)
 	}
+}
+
+func (d Digital) inbox(c echo.Context) error {
+	ctx := c.Request().Context()
+	plan, err := d.Tags.Plan(ctx, owner(c))
+	if err != nil {
+		return err
+	}
+	if !plan.Active {
+		return c.Redirect(http.StatusSeeOther, "/minhas/assinatura")
+	}
+	const size = 25
+	page := 1
+	if raw := c.QueryParam("pagina"); raw != "" {
+		n, err := strconv.ParseUint(raw, 10, 32)
+		if err != nil || n == 0 {
+			return echo.ErrBadRequest
+		}
+		page = int(n)
+	}
+	messages, err := d.Tags.Inbox(ctx, owner(c), (page-1)*size, size+1)
+	if err != nil {
+		return err
+	}
+	data := views.Inbox{Messages: messages, Page: page, Previous: page - 1}
+	if len(messages) > size {
+		data.Next = page + 1
+		data.Messages = messages[:size]
+	}
+	return c.Render(200, "customer/inbox", data)
 }

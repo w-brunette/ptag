@@ -1,0 +1,19 @@
+<a href="/minhas">← Visão geral</a>
+<h1>Central de mensagens</h1>
+<p>Todas as tags · Mais recentes primeiro · Horário de Brasília</p>
+{{range .Messages}}
+  <article class="panel tag-message">
+    <small>{{modelLabel .Model}} · #{{shortID .PublicID}} · {{loanTime .SentAt}}</small>
+    <h2><a href="/minhas/{{.PublicID}}#mensagens">{{or .Description (shortID .PublicID)}}</a></h2>
+    <p class="message-body">{{.Body}}</p>
+    <a href="/minhas/{{.PublicID}}/revisoes/{{.Revision}}">Revisão {{.Revision}} · Leitura em {{loanTime .ReadAt}}</a>
+    {{if .Latitude}}<p><a href="https://www.openstreetmap.org/?mlat={{.Latitude}}&amp;mlon={{.Longitude}}" rel="noreferrer" target="_blank">Ver localização compartilhada ↗</a></p>{{end}}
+  </article>
+{{else}}<p>Nenhuma mensagem nesta página.</p>{{end}}
+{{if or .Previous .Next}}
+  <nav aria-label="Páginas de mensagens">
+    {{with .Previous}}<a href="?pagina={{.}}">← Mais recentes</a>{{end}}
+    Página {{.Page}}
+    {{with .Next}}<a href="?pagina={{.}}">Mais antigas →</a>{{end}}
+  </nav>
+{{end}}

@@ -22,6 +22,7 @@ var uuid = regexp.MustCompile("(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
 func ValidID(id string) bool { return uuid.MatchString(id) }
 
 type Service interface {
+	Inbox(ctx context.Context, owner string, offset, limit int) ([]Message, error)
 	Read(ctx context.Context, id string) (Profile, error)
 	Publish(ctx context.Context, owner, id string, edit Edit) error
 	IssueQR(ctx context.Context, owner, model, request string) (string, error)
@@ -61,6 +62,10 @@ type Field struct {
 }
 
 type Item struct {
+	LostMode                     bool
+	Destination                  string
+	CheckedOutAt, DueOn          *time.Time
+	DaysLate                     int
 	LoanUnavailable              bool
 	LoansEnabled                 bool
 	Borrower                     string
@@ -90,15 +95,23 @@ type Quota struct {
 	Renews    time.Time
 }
 
+type Publication struct {
+	Number      int
+	PublishedAt time.Time
+	Description string
+}
+
 type Message struct {
-	Revision            int
-	ReadAt              time.Time
-	Body                string
-	SentAt              time.Time
-	Latitude, Longitude string
+	PublicID, Description, Model string
+	Revision                     int
+	ReadAt                       time.Time
+	Body                         string
+	SentAt                       time.Time
+	Latitude, Longitude          string
 }
 
 type Details struct {
+	Publications []Publication
 	Options
 	Plan     Plan
 	Quota    Quota

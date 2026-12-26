@@ -44,9 +44,9 @@ type Loans struct {
 
 type TagList struct {
 	Session
-	Items                []tags.Item
-	Plan                 tags.Plan
-	RequestID, TagStatus string
-	Inventory            Inventory
-	IsInventory          bool
+	Items                          []tags.Item
+	Plan                           tags.Plan
+	RequestID, TagStatus, TagModel string
+	Inventory                      Inventory
+	IsInventory                    bool
 }

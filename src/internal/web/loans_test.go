@@ -130,6 +130,9 @@ func TestLoansPostgres(t *testing.T) {
 	if err := db.Exec("UPDATE tag_loans SET due_on=current_date-2").Error; err != nil {
 		t.Fatal(err)
 	}
+	if body := call(session, "/minhas", nil, 200).Body.String(); !strings.Contains(body, "Em atraso há 2 dias") || !strings.Contains(body, "Destino: Obra Alfa") || !strings.Contains(body, "Devolução prevista para") || !strings.Contains(body, "Retirada em") {
+		t.Fatal("resumo da retirada incompleto")
+	}
 	if body := call(session, "/minhas?aba=retiradas", nil, 200).Body.String(); !strings.Contains(body, "Em atraso · Com Ana Silva") || !strings.Contains(body, "1 em atraso") {
 		t.Fatal("retirada ausente na aba Retiradas")
 	}

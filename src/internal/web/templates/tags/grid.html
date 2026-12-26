@@ -9,21 +9,31 @@
           <option value="available">Disponível</option><option value="setup">Configurar retiradas</option>
           <option value="suspended">Retiradas suspensas</option>
         {{else}}
+          {{if .Plan.Active}}<option value="lost"{{if eq .TagStatus "lost"}} selected{{end}}>Modo perdido</option>{{end}}
           {{range .TagMetrics}}{{if .Status}}<option value="{{.Status}}"{{if eq .Status $.TagStatus}} selected{{end}}>{{.Label}}</option>{{end}}{{end}}
         {{end}}
       </select>
     </label>
+    {{if not .IsInventory}}
+      <label>Tipo
+        <select name="tipo">
+          <option value="">Todos</option>
+          {{range tagModels}}<option value="{{.ID}}"{{if eq .ID $.TagModel}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+      </label>
+    {{end}}
     <output aria-live="polite"></output>
   </div>
   <p hidden id="no-matches">Nenhum item encontrado. Experimente outro termo ou mude a situação.</p>
   <div class="tag-grid">
     {{range .Items}}
-    <article class="panel" data-status="{{if .Paused}}paused{{else if .Revision}}published{{else}}draft{{end}} {{if .Borrower}}borrowed{{if .Overdue}} late{{end}}{{else if not .LoansEnabled}}setup{{else if .LoanUnavailable}}suspended{{else}}available{{end}}">
+    <article class="panel" data-model="{{.Model}}" data-status="{{if .LostMode}}lost {{end}}{{if .Paused}}paused{{else if .Revision}}published{{else}}draft{{end}} {{if .Borrower}}borrowed{{if .Overdue}} late{{end}}{{else if not .LoansEnabled}}setup{{else if .LoanUnavailable}}suspended{{else}}available{{end}}">
       <div class="tag-meta">
         <small>{{template "components/model" .}} · #{{shortID .PublicID}}</small>
         <span class="tag-state{{if and .Revision (not .Paused)}} published{{end}}">{{if .Paused}}Em pausa{{else if .Revision}}Publicada{{else}}Aguardando cadastro{{end}}</span>
       </div>
       <h2 class="tag-title"><a href="/minhas/{{.PublicID}}">{{or .Description "Perfil em branco"}}</a></h2>
+      {{if .LostMode}}<a class="loan-status late" href="/minhas/{{.PublicID}}#preferencias">Modo perdido →</a>{{end}}
       {{if supportsLoans .Model}}
         {{if $.Plan.Active}}
         <a class="loan-status{{if .Overdue}} late{{end}}" href="/minhas/{{.PublicID}}/retiradas">

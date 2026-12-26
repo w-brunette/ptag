@@ -154,6 +154,7 @@ func (d Digital) Register(e *echo.Echo) {
 	private.GET("/:id/retiradas", d.loans)
 	private.POST("/:id/retiradas", d.loans)
 	private.GET("", d.customerPage("dashboard"))
+	private.GET("/mensagens", d.inbox)
 	private.GET("/tags", d.customerPage("list"))
 	private.POST("/nova", func(c echo.Context) error {
 		id, err := d.Tags.IssueQR(c.Request().Context(), owner(c), c.FormValue("modelo"), c.FormValue("pedido"))

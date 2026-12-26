@@ -9,6 +9,10 @@ import (
 )
 
 type Item struct {
+	LostMode                     bool
+	Destination                  string
+	CheckedOutAt, DueOn          *time.Time
+	DaysLate                     int
 	LoanUnavailable              bool
 	LoansEnabled                 bool
 	Borrower                     string
@@ -34,14 +38,22 @@ type Quota struct {
 	Remaining int
 	Renews    time.Time
 }
+type Publication struct {
+	Number      int
+	PublishedAt time.Time
+	Description string
+}
+
 type Message struct {
-	Revision            int
-	ReadAt              time.Time
-	Body                string
-	SentAt              time.Time
-	Latitude, Longitude string
+	PublicID, Description, Model string
+	Revision                     int
+	ReadAt                       time.Time
+	Body                         string
+	SentAt                       time.Time
+	Latitude, Longitude          string
 }
 type Details struct {
+	Publications []Publication
 	Options
 	Plan     Plan
 	Quota    Quota
@@ -71,6 +83,7 @@ type Activity struct {
 }
 
 type Owner interface {
+	Inbox(context.Context, string, int, int) ([]Message, error)
 	Activity(context.Context, string, string) (Activity, error)
 	Ledger(context.Context, string, string) (Ledger, error)
 	ApplyMovement(context.Context, string, string, domain.Movement) error

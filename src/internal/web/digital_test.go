@@ -197,6 +197,9 @@ func TestDigitalPostgres(t *testing.T) {
 	if snap := get(base+"/revisoes/1", 200); !strings.Contains(snap, "Primeira") || strings.Contains(snap, "segredo") {
 		t.Fatal(snap)
 	}
+	if body := get(base, 200); !strings.Contains(body, `href="#revisoes"`) || !strings.Contains(body, base+"/revisoes/1") || !strings.Contains(body, base+"/revisoes/2") || strings.Contains(body, "segredo") {
+		t.Fatal("histórico de publicações sem leituras incorreto")
+	}
 	if s := get(base, 200); !strings.Contains(s, "Nenhuma leitura até agora.") {
 		t.Fatal("leituras gratuitas apareceram após a ativação")
 	}

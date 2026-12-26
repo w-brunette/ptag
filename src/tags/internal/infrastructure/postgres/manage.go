@@ -14,7 +14,10 @@ func (r Repository) List(ctx context.Context, owner string) ([]repository.Item, 
 	var items []repository.Item
 	err := r.DB.WithContext(ctx).Raw(`SELECT t.public_id,t.model,t.paused,t.current_revision AS revision,v.description,
  (t.loans_enabled AND c.personal_until>now()) AS loans_enabled,(t.paused OR t.current_revision IS NULL OR t.access_until IS NULL OR t.access_until<=now()) AS loan_unavailable,
- l.borrower,l.due_on < (now() AT TIME ZONE 'America/Sao_Paulo')::date AS overdue
+ (t.lost AND c.personal_until>now()) AS lost_mode,
+ l.borrower,l.destination,l.checked_out_at,l.due_on,
+ greatest(0,(now() AT TIME ZONE 'America/Sao_Paulo')::date-l.due_on) AS days_late,
+ l.due_on < (now() AT TIME ZONE 'America/Sao_Paulo')::date AS overdue
  FROM tags t JOIN customers c ON c.id=t.customer_id LEFT JOIN tag_revisions v ON (t.id,t.current_revision)=(v.tag_id,v.number)
  LEFT JOIN tag_loans l ON c.personal_until>now() AND l.tag_id=t.id AND l.returned_at IS NULL
  WHERE t.customer_id=? ORDER BY issued_at DESC`, owner).Scan(&items).Error
@@ -61,6 +64,10 @@ func (r Repository) Details(ctx context.Context, owner, id string) (repository.D
 	}
 	if err = r.personalDetails(ctx, owner, key, &d); err != nil || !d.Plan.Active {
 		d.LoansEnabled = false
+		return d, err
+	}
+	if err = r.DB.WithContext(ctx).Raw(`SELECT number,published_at,description FROM tag_revisions
+ WHERE tag_id=? AND number<=? ORDER BY number DESC`, key, item.Revision).Scan(&d.Publications).Error; err != nil {
 		return d, err
 	}
 	err = r.DB.WithContext(ctx).Raw(`SELECT read_at AS at,revision,reason FROM (

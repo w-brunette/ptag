@@ -89,3 +89,26 @@ func tagMetrics(items []tags.Item, active bool) []TagMetric {
 	}
 	return metrics
 }
+
+func (a Dashboard) ModelCounts() map[string]int {
+	counts := make(map[string]int)
+	for _, item := range a.Items {
+		counts[item.Model]++
+	}
+	return counts
+}
+
+func (a Dashboard) LostTags() []tags.Item {
+	var lost []tags.Item
+	for _, item := range a.Items {
+		if item.LostMode {
+			lost = append(lost, item)
+		}
+	}
+	return lost
+}
+
+type Inbox struct {
+	Messages             []tags.Message
+	Page, Previous, Next int
+}

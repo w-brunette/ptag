@@ -145,3 +145,15 @@ func (r Repository) SaveMessage(ctx context.Context, publicID, reading, body str
 		return enqueue(tx, key, "message")
 	})
 }
+
+func (r Repository) Inbox(ctx context.Context, owner string, offset, limit int) ([]repository.Message, error) {
+	var messages []repository.Message
+	err := r.DB.WithContext(ctx).Raw(`SELECT t.public_id,t.model,v.description,r.revision,r.read_at,
+ m.body,m.sent_at,m.latitude::text,m.longitude::text
+ FROM tags t JOIN customers c ON c.id=t.customer_id
+ JOIN tag_readings r ON r.tag_id=t.id JOIN tag_messages m ON m.reading_id=r.id
+ JOIN tag_revisions v ON (v.tag_id,v.number)=(r.tag_id,r.revision)
+ WHERE t.customer_id=? AND c.personal_until>now()
+ ORDER BY m.sent_at DESC,m.reading_id DESC LIMIT ? OFFSET ?`, owner, limit, offset).Scan(&messages).Error
+	return messages, err
+}

@@ -26,13 +26,32 @@
       </a>
     {{end}}
   </nav>
+  <nav class="tag-metrics" aria-label="Tags por tipo">
+    {{$counts := .ModelCounts}}
+    {{range tagModels}}
+      <a href="/minhas/tags?tipo={{.ID}}"><strong>{{index $counts .ID}}</strong>{{.Label}}</a>
+    {{end}}
+    {{if .Plan.Active}}
+      <a href="/minhas/tags?situacao=lost" {{if .LostTags}}class="overdue"{{end}}><strong>{{len .LostTags}}</strong>Modo perdido</a>
+    {{end}}
+  </nav>
   {{if .Plan.Active}}
+    <a class="btn btn-outline-primary" href="/minhas/mensagens">Central de mensagens →</a>
+    {{with .LostTags}}
+      <section class="panel">
+        <h2>Tags em modo perdido</h2>
+        {{range .}}
+          <a class="loan-status late" href="/minhas/{{.PublicID}}#preferencias">{{modelLabel .Model}} · {{or .Description (shortID .PublicID)}}{{if .Paused}} · Em pausa{{else if not .Revision}} · Aguardando cadastro{{end}} →</a>
+        {{end}}
+      </section>
+    {{end}}
     {{with .PendingLoans}}
       <section class="panel" aria-labelledby="pending-returns">
         <h2 id="pending-returns">Devoluções pendentes ({{len .}})</h2>
         {{range .}}
           <a class="loan-status{{if .Overdue}} late{{end}}" href="/minhas/{{.PublicID}}/retiradas">
-            {{or .Description (shortID .PublicID)}} · Com {{.Borrower}}{{if .Overdue}} · Em atraso{{end}} →
+            {{or .Description (shortID .PublicID)}} · Com {{.Borrower}}{{if .Overdue}} · Em atraso{{if .DaysLate}} há {{.DaysLate}} {{if eq .DaysLate 1}}dia{{else}}dias{{end}}{{end}}{{end}} →
+            <br><small>{{with .CheckedOutAt}}Retirada em {{loanTime .}} · {{end}}{{with .Destination}}Destino: {{.}} · {{end}}{{with .DueOn}}Devolução prevista para {{.Format "02/01/2006"}}{{else}}Sem previsão de devolução{{end}}</small>
           </a>
         {{end}}
       </section>
