@@ -9,7 +9,7 @@ Escolha a menor verificação que cubra o comportamento alterado. Se a mudança 
 | Mudança | Validação esperada |
 | --- | --- |
 | Documentação ou texto | Revisar o trecho alterado e conferir os links relevantes. |
-| Apresentação visual | Conferir a tela afetada. Recompilar os estilos se necessário e verificar celular e computador quando o layout mudar. |
+| Apresentação visual | Revisar os templates e estilos afetados, incluindo as regras responsivas. Recompilar os estilos se necessário. Executar testes em navegador ou gerar capturas de tela apenas quando solicitado. |
 | Lógica de escopo limitado | Executar apenas os testes do comportamento afetado. Para corrigir um defeito, verificar que o cenário original passou a funcionar. |
 | Pagamentos, permissões, autenticação, segurança ou banco de dados | Executar a suíte completa, incluindo os testes de integração pertinentes em banco isolado. |
 | Deploy | Antes de publicar, validar o build, executar a suíte completa e rodar `go vet ./...`. Após a publicação, verificar a resposta da aplicação. |
