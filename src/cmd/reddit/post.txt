@@ -4,7 +4,7 @@ Criei o PTAG pra ajudar nos dois casos. Você gera uma etiqueta com QR Code grá
 
 No plano Proteção, dá pra marcar um item como perdido. Quem encontrar pode ler o código e te mandar uma mensagem sem instalar nada. Se emprestar a furadeira, você registra quem pegou e quando devolveu.
 
-Peça 7 dias grátis da versão completa em “Meu plano”. O teste começa após aprovação, sem cobrança automática.
+Ative 7 dias grátis da versão completa em “Meu plano”. O teste começa na hora, sem cobrança automática.
 
 https://ptag.wevb.com.br/
 

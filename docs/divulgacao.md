@@ -33,7 +33,7 @@ Dá pra identificar uma mala, colocar um contato na coleira do cachorro ou deixa
 
 Criar e editar as tags é grátis. O plano Proteção também permite receber mensagens privadas e controlar empréstimos, como registrar quem levou a furadeira e quando devolveu.
 
-Quer experimentar a **versão completa grátis por 7 dias**? Solicite o teste em **Meu plano**. O prazo começa após a aprovação, sem cobrança automática.
+Quer experimentar a **versão completa grátis por 7 dias**? Ative o teste em **Meu plano**. O prazo começa na hora, sem cobrança automática.
 
 https://ptag.wevb.com.br/
 

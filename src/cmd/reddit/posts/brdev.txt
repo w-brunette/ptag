@@ -4,7 +4,7 @@ A etiqueta tem um QR Code que abre no navegador. Se você perder a mochila ou a 
 
 Também dá pra etiquetar a furadeira e registrar quem pegou e quando devolveu.
 
-Criar etiquetas é grátis. Esses recursos são do plano Proteção, com 7 dias grátis após aprovação do pedido em “Meu plano”.
+Criar etiquetas é grátis. Esses recursos são do plano Proteção, com 7 dias grátis em “Meu plano”.
 
 https://ptag.wevb.com.br/
 

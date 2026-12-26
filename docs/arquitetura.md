@@ -55,7 +55,7 @@ A leitura ou mensagem e o aviso entram na mesma transação. O consumidor reserv
 
 - **Painel.** A cada requisição a `/admin`, o servidor compara o e-mail da conta no banco com `ADMIN_EMAIL`. Sem configuração, o painel fica desativado. O painel oculta mensagens, coordenadas, retiradas e campos privados.
 - **Acesso como cliente.** A sessão administrativa pode assumir uma conta por até 30 minutos. O servidor registra operador, cliente, início, limite e encerramento explícito. O administrador pode ver dados privados e fazer alterações persistentes. O painel fica bloqueado até o retorno ou vencimento. A sessão do cliente permanece independente.
-- **Plano.** O domínio rejeita alterações repetidas ou desatualizadas. A transação registra vigência, operador e avisos opcionais. O teste gratuito libera 168 horas uma única vez por conta, sem lançamento financeiro.
+- **Plano.** O domínio rejeita alterações repetidas ou desatualizadas. A transação registra vigência, operador e avisos opcionais. O próprio cliente ativa o teste gratuito de 168 horas uma única vez por conta, sem lançamento financeiro.
 - **Pagamento.** O domínio valida valor em centavos, referência, meio e data de recebimento no horário de Brasília. A referência é única entre pagamentos ativos. Lançamentos manuais e alterações de plano são independentes. Na confirmação Pix, `WithBilling` bloqueia pedido e conta e grava pagamento, renovação, avisos e vínculo ao pedido em uma transação.
 
 ## Banco e validação
