@@ -1,80 +1,69 @@
-# Arquitetura da PTAG
+# Arquitetura do PTAG
 
-O PTAG usa um monólito modular, com um processo web em Go e um banco PostgreSQL. Pet, produto e objeto pessoal são modelos de perfil do módulo de tags. A [visão de arquitetura](arquitetura-inicial.md) resume a avaliação do domínio e as prioridades de manutenção.
+O PTAG é um monólito modular em Go com PostgreSQL. Um único processo web atende as áreas pública, do cliente e administrativa.
 
-## Limites de código
+## Módulos
 
-| Pacote | Responsabilidade |
+| Código | Responsabilidade |
 | --- | --- |
-| `src/cmd/ptag` | Ler a configuração, abrir o banco, montar as dependências e iniciar ou encerrar o Echo. |
-| `src/internal/web` | Adaptar HTTP para os contratos públicos e renderizar HTML completo ou fragmentos HTMX. |
-| `src/tags/api`, `src/internal/access/api`, `src/internal/admin/api` | Definir as interfaces, os modelos e os erros disponíveis aos handlers. |
-| `src/tags` | Implementar as operações públicas e do titular. |
-| `src/internal/documents` | Gerar imagens de QR Code e etiquetas em PDF. |
-| `internal/domain` em cada módulo | Validar identidade em Acesso, planos e pagamentos em Administração, perfis, mensagens e empréstimos em Tags. |
-| `internal/application` em cada módulo | Coordenar os casos de uso pelas interfaces de repositório. |
-| `internal/repository` em cada módulo | Definir contratos de persistência e os dados das operações. |
-| `internal/infrastructure/postgres` em tags, acesso e administração | Implementar consultas, gravações, bloqueios e transações com GORM e PostgreSQL. |
+| [Inicialização](../src/cmd/ptag/main.go) | Carregar a configuração, abrir o banco, injetar dependências e iniciar o Echo. |
+| [Web](../src/internal/web) | Interpretar requisições HTTP e renderizar páginas ou fragmentos HTML. |
+| [Tags](../src/tags) | Gerenciar perfis de pet, produto e objeto pessoal, revisões, leituras, mensagens e empréstimos. |
+| [Acesso](../src/internal/access) | Validar identidade, gerenciar login, sessões e acesso como cliente e enviar avisos. |
+| [Administração](../src/internal/admin) | Gerenciar planos, testes, pedidos e pagamentos. |
+| [Pix](../src/internal/pix) e [documentos](../src/internal/documents) | Gerar cobranças Pix, imagens de QR Code e etiquetas em PDF. |
 
-Cada módulo usa um diretório `internal` próprio. O compilador impede que outros módulos importem esses pacotes. O [teste de arquitetura](../src/internal/web/boundary_test.go) restringe o domínio à biblioteca padrão e impede que a aplicação importe adaptadores concretos. O domínio independe do Echo e do GORM. A aplicação recebe o repositório por injeção de dependência. O pacote `tags` monta a implementação concreta e converte os dados internos em [modelos públicos](../src/tags/api/api.go). Handlers nunca acessam infraestrutura, inclusive por meio de dependências indiretas das APIs. A montagem em `src/cmd/ptag` injeta os serviços, a geração de documentos e o Pix. A web não recebe conexões, chaves Pix ou clientes de e-mail. As regras de pagamento ficam em `src/internal/admin/internal/domain`, acessível apenas pelo módulo administrativo.
+## Onde colocar cada mudança
 
-## Consulta pública
+Os handlers usam as APIs de [tags](../src/tags/api/api.go), [acesso](../src/internal/access/api/api.go) e [administração](../src/internal/admin/api/api.go). Cada módulo mantém a implementação em seu próprio diretório `internal`.
 
-1. `GET /t/:id` recebe o UUID público, distinto da chave interna da tag.
-2. A aplicação consulta o estado da tag. O domínio verifica pausa, publicação e validade.
-3. A aplicação carrega a revisão selecionada por número e inclui apenas os campos públicos na resposta. Somente com assinatura ou teste ativo, o repositório grava a leitura com esse mesmo número. A consulta inicial verifica a vigência para evitar abrir uma transação de escrita no plano gratuito. A inserção confere novamente a vigência. Se o registro falhar, a requisição falha.
-4. Uma tag conhecida indisponível registra a tentativa sem revisão e com motivo privado apenas durante a vigência do Proteção. Uma tag inexistente não gera leitura. Ambas recebem a mesma página neutra.
-5. O Echo entrega HTML com cache desativado. Uma leitura representa uma solicitação ao servidor, inclusive recarregamentos ou acessos automáticos. Não comprova leitura física nem visualização humana.
+| Camada | Responsabilidade |
+| --- | --- |
+| `domain` | Decidir regras de negócio usando apenas a biblioteca padrão. |
+| `application` | Coordenar casos de uso por meio de interfaces, sem depender de Echo ou GORM. |
+| `repository` | Definir os contratos de persistência de cada operação. |
+| `infrastructure/postgres` | Executar consultas, relatórios, gravações, bloqueios e transações com GORM e SQL. |
 
-## Persistência
+Para criar uma tela, adicione o [template](../src/internal/web/templates) na área correspondente, registre o layout e o modelo em `screens` no [renderizador](../src/internal/web/renderer.go) e chame `c.Render` no handler. Use `components` para trechos compartilhados, Sass com Bootstrap para estilos, HTMX para trocar fragmentos e JavaScript com Fetch para tratar dados no navegador.
 
-Cada módulo monta os repositórios em `postgres.go`. Os serviços recebem interfaces sem tipos do GORM. SQL e operações sobre tabelas ficam nas implementações de [tags](../src/tags/internal/infrastructure/postgres), [acesso](../src/internal/access/internal/infrastructure/postgres) e [administração](../src/internal/admin/internal/infrastructure/postgres).
+## Fluxos e garantias
 
-- `ApplyMovement` bloqueia a tag antes de consultar a última movimentação e a data de São Paulo. O [domínio de empréstimos](../src/tags/internal/domain/loans.go) verifica a transição e o prazo antes da gravação, ainda sob o mesmo bloqueio.
-- `WithLogin` mantém o consumo do link, a criação da conta, a emissão opcional da tag e a sessão na mesma transação.
-- `WithBilling` mantém o bloqueio do pedido e da conta até concluir o pagamento, a alteração de vigência, os avisos e a vinculação ao pedido.
-- O repositório de notificações reserva cada aviso antes do envio. A chamada ao provedor ocorre fora da transação. A confirmação de entrega é uma operação separada.
+### Login e emissão
 
-O [teste de reversão](../src/internal/web/repository_test.go) força falhas na última gravação do login e do Pix e repete as operações com o mesmo link e pedido.
+O link vale 15 minutos e a sessão dura 24 horas. O banco guarda apenas os hashes. Na confirmação por POST, `WithLogin` consome o link, cria a conta se necessário, emite a tag do modelo escolhido e abre a sessão em uma transação. A recuperação de acesso não emite tags. O QR Code contém apenas a URL pública com o UUID da tag.
 
-A CLI golang-migrate cria o esquema com `migrations/000001_initial.up.sql`. Cada alteração recebe uma nova versão sequencial. O GORM fica responsável pelo acesso aos dados. O processo web não altera tabelas na inicialização. Cada revisão guarda uma descrição e uma lista JSONB de campos com `label`, `kind`, `value` e `public`. Os tipos iniciais são `text`, `phone` e `url`. Chaves estrangeiras compostas impedem associar a revisão de outra tag ao perfil atual ou a uma leitura.
+### Publicação e leitura
 
-A publicação bloqueia a linha da tag, confere o proprietário e a revisão de origem, insere a nova revisão e atualiza a referência na mesma transação. A imagem é armazenada na revisão em PostgreSQL. No plano Proteção, o histórico mostra as 50 leituras mais recentes de cada tag por mês civil em UTC, com até 100 registros na tela. O painel aplica o mesmo limite mensal antes de somar as leituras por região e por conta. O vencimento interrompe novas gravações e preserva o histórico anterior. Com o plano ativo, o titular pode visualizar os campos públicos da revisão original.
+- **Publicação.** Sob bloqueio da tag, o serviço confere o titular e a revisão de origem, grava a nova revisão com imagem e campos JSONB e atualiza o perfil na mesma transação. Chaves estrangeiras compostas vinculam cada revisão à tag correta.
+- **Consulta pública.** Em `GET /t/:id`, a [aplicação](../src/tags/internal/application/read.go) verifica pausa, publicação e validade. A resposta exibe apenas campos públicos, sem cache. Tags indisponíveis e inexistentes recebem a mesma página neutra.
+- **Registro.** Com Proteção ativo, inclusive em teste, o servidor reconfirma a vigência e grava a revisão exibida. Para tags indisponíveis, grava apenas a tentativa com motivo privado, sem revisão. Tags inexistentes não geram registro. Uma falha de gravação interrompe a requisição.
+- **Histórico.** Cada requisição conta como leitura, inclusive recargas e acessos automáticos. O histórico e o painel consideram as 50 leituras mais recentes por tag e mês UTC. A tela mostra até 100 registros. O vencimento suspende novas gravações e preserva o histórico. A consulta de revisões antigas expõe apenas campos públicos.
 
-## Fluxo digital
+### Retiradas e devoluções
 
-O pacote `internal/access` usa links de 15 minutos e sessões de 24 horas. Somente os hashes ficam no banco. A confirmação por POST consome o link, cria a sessão e emite uma tag quando há modelo selecionado. A recuperação não emite tags. O PNG contém apenas o endereço público formado por `PUBLIC_URL` e o identificador público da tag.
+Cada linha de `tag_loans` representa uma retirada e sua eventual devolução. Uma retirada sem devolução está pendente. Um [índice único parcial](../migrations/000001_initial.up.sql) limita cada tag a uma retirada aberta.
 
-No piloto, as consultas e edições digitais ficam liberadas sem Pix. O formulário autenticado usa Fetch API com dados multipart. O editor de demonstração continua sem persistência.
+Em [ApplyMovement](../src/tags/internal/infrastructure/postgres/loans.go), a transação verifica titular e Proteção ativo, bloqueia a tag e compara a última movimentação com a versão do formulário. O [domínio](../src/tags/internal/domain/loans.go) valida a transição e o prazo pela data de São Paulo antes da gravação. O cookie `ptag_loan` guarda apenas o UUID para retorno após o login. Cada requisição exige nova autorização.
 
-## Retiradas
+### Mensagens e avisos
 
-O esquema inicial inclui a opção por tag e a tabela `tag_loans`. Cada linha representa uma retirada e sua eventual devolução. O índice único parcial impede duas retiradas abertas da mesma tag. A transação verifica o titular e a vigência do plano Proteção, bloqueia a tag e compara a última movimentação com a versão do formulário. O QR Code não carrega dados de movimentação. O cookie temporário `ptag_loan` guarda apenas o identificador público para voltar ao item após o login. A autorização é conferida de novo em cada requisição.
+O formulário usa o identificador da leitura por até 30 minutos. No envio, o servidor verifica tag, validade, preferências e saldo. O bloqueio da tag protege a contagem mensal. Cada mensagem corresponde a uma leitura. O visitante decide se compartilha a localização. O histórico mostra as 100 mensagens mais recentes.
 
-## Mensagens e avisos
+A leitura ou mensagem e o aviso entram na mesma transação. O consumidor reserva avisos com `SKIP LOCKED`, libera a conexão, chama o provedor e confirma a entrega separadamente. São até cinco tentativas em 24 horas. Uma falha após o envio e antes da confirmação pode duplicar o aviso.
 
-O esquema inicial inclui vigência por conta, preferências por tag, mensagens e uma fila de e-mails. O administrador gerencia a vigência pelo painel. A leitura autorizada expõe o identificador aleatório daquela leitura para o formulário por 30 minutos. O servidor confere a tag, a validade, as preferências e o saldo novamente no envio. A transação bloqueia a tag para serializar a contagem mensal e vincula cada mensagem a uma única leitura.
+### Administração, planos e pagamentos
 
-O servidor grava o aviso na mesma transação da leitura ou mensagem. O consumidor usa `SKIP LOCKED` e libera a conexão antes de chamar o provedor. Há até cinco tentativas em 24 horas. Uma interrupção após o envio e antes da confirmação no banco pode duplicar um aviso. Os registros não têm expurgo automático. O histórico mostra as 100 mensagens mais recentes. O visitante só compartilha coordenadas ao optar pelo envio.
+- **Painel.** A cada requisição a `/admin`, o servidor compara o e-mail da conta no banco com `ADMIN_EMAIL`. Sem configuração, o painel fica desativado. O painel oculta mensagens, coordenadas, retiradas e campos privados.
+- **Acesso como cliente.** A sessão administrativa pode assumir uma conta por até 30 minutos. O servidor registra operador, cliente, início, limite e encerramento explícito. O administrador pode ver dados privados e fazer alterações persistentes. O painel fica bloqueado até o retorno ou vencimento. A sessão do cliente permanece independente.
+- **Plano.** O domínio rejeita alterações repetidas ou desatualizadas. A transação registra vigência, operador e avisos opcionais. O teste gratuito libera 168 horas uma única vez por conta, sem lançamento financeiro.
+- **Pagamento.** O domínio valida valor em centavos, referência, meio e data de recebimento no horário de Brasília. A referência é única entre pagamentos ativos. Lançamentos manuais e alterações de plano são independentes. Na confirmação Pix, `WithBilling` bloqueia pedido e conta e grava pagamento, renovação, avisos e vínculo ao pedido em uma transação.
 
-## Interface
+## Banco e validação
 
-HTML renderizado por Go e Bootstrap 5 compilado com Sass. Apenas os estilos básicos e botões foram importados. A troca dos exemplos usa HTMX com links que também funcionam sem JavaScript. Usar JavaScript puro e Fetch API para interações que precisem tratar dados no navegador. Evitar duplicar chamadas que o HTMX já atende. Alpine.js fica reservado para casos que exijam estado local mais complexo.
+Use golang-migrate com uma nova [migração sequencial](../migrations) por alteração de esquema. O processo web não altera tabelas ao iniciar.
 
-Os [templates](../src/internal/web/templates) ficam agrupados por área em `public`, `auth`, `customer`, `tags` e `admin`. Use `layouts` para a estrutura das páginas e `components` para trechos compartilhados. Mantenha os fragmentos específicos de uma tela na própria área, como `public/journey`, que o HTMX atualiza ao trocar de exemplo.
-
-Para criar uma página, adicione o HTML na área correspondente e registre o caminho sem extensão, como `tags/detail`, em `screens` no [renderizador](../src/internal/web/renderer.go). Informe o layout e o modelo de apresentação. Na inicialização, o renderizador verifica as páginas com os modelos registrados. No handler, obtenha os dados pela API pública e passe o modelo para `c.Render`. Mantenha as regras de negócio no domínio.
+O [teste de arquitetura](../src/internal/web/boundary_test.go) verifica os limites entre camadas. O [teste de reversão](../src/internal/web/repository_test.go) verifica a recuperação de falhas no login e no Pix. Siga a [orientação de validação](validacao.md) para escolher os testes, incluindo PostgreSQL isolado para autorização, concorrência e transações.
 
 ## Pendências
 
-As etiquetas NFC continuam previstas para uma etapa futura. A [política de retenção](../src/internal/web/templates/public/retention.html) está publicada na aplicação. O cancelamento e o expurgo previstos ainda dependem de automação.
-
-## Administração
-
-As rotas de `/admin` usam a sessão da conta e comparam o e-mail do titular no banco com `ADMIN_EMAIL` em cada requisição. A configuração vazia mantém o painel desativado. O esquema inicial inclui lançamentos em centavos, registro de alterações de vigência e fila de avisos. O painel não exibe coordenadas, mensagens, dados de retirada ou campos privados das revisões. O administrador entra diretamente em `/admin`, sem emissão de tags próprias. O e-mail administrativo fica fora da lista e da contagem de clientes.
-
-A migração `000002_impersonation` cria a tabela `admin_impersonations`. O acesso como cliente registra o administrador, a conta escolhida, o início, o limite de tempo e o encerramento explícito. O vínculo vale apenas para a sessão que iniciou o acesso, por até 30 minutos. A autenticação continua sendo a do administrador. Em cada requisição, o servidor verifica o e-mail administrativo antes de aplicar a identidade do cliente. Durante esse período o administrador vê os dados privados e pode executar as ações disponíveis ao cliente, inclusive alterações persistentes. O painel fica bloqueado até o retorno ou vencimento. A sessão original do cliente permanece independente.
-
-A tabela `customers` registra o pedido de teste gratuito na conta. O titular sem Proteção ativo pode solicitar um teste em `/minhas` ou `/minhas/assinatura`. Em `/admin/testes`, a aprovação libera 168 horas a partir da confirmação, registra o operador em `plan_changes` e agenda o aviso por e-mail na mesma transação. A conta conserva a data final do teste para impedir uma segunda liberação. A faixa vermelha aparece enquanto essa data coincide com a vigência ativa. O teste não gera lançamento financeiro.
-
-O pacote `internal/admin` grava a alteração de plano, a identificação do operador e os avisos opcionais na mesma transação. Lançamentos de pagamentos e alterações de plano são independentes. Uma referência só pode existir uma vez entre pagamentos ativos.
+As etiquetas NFC e a automação do cancelamento e do expurgo previstos na [política de retenção](../src/internal/web/templates/public/retention.html) ainda estão pendentes.
