@@ -1,8 +1,49 @@
-# Backup do PTAG no Google Drive
+# Backup do PTAG por e-mail ou Google Drive
 
 O timer executa o backup às 03h de Brasília e recupera uma execução perdida quando o servidor volta. O arquivo contém o banco ptag inteiro, inclusive fotos e sessões. Não inclui usuários do PostgreSQL, configurações do servidor ou segredos da aplicação. O deploy normal não instala nem altera o timer.
 
-## Configuração única
+## Anexo por e-mail
+
+No Mac, instale age e o cliente PostgreSQL. Gere a chave uma única vez e guarde uma cópia privada em um cofre separado. Use versões compatíveis do age no Mac e no servidor.
+
+```bash
+mkdir -p ~/.config/ptag
+age-keygen -o ~/.config/ptag/backup.key
+age-keygen -y ~/.config/ptag/backup.key
+```
+
+Copie somente a chave pública exibida pelo último comando para o servidor. Como root, instale age e o cliente PostgreSQL, confira /etc/ptag/db_password e prepare o remetente a partir do repositório no Linux.
+
+```bash
+install -d -m 700 /var/backups/ptag
+go build -o /usr/local/bin/ptag-backup-mail ./src/cmd/ptag-backup-mail
+```
+
+Crie /etc/ptag/backup.env com permissão 600 e proprietário root. Preencha os valores abaixo com os da aplicação. O serviço é separado e precisa de credenciais AWS com ses:SendEmail, por exemplo pelo perfil da instância.
+
+```ini
+PTAG_BACKUP_MODE=email
+PTAG_AGE_RECIPIENT=CHAVE_PUBLICA
+ADMIN_EMAIL=administrador@example.org
+SES_FROM=remetente@example.org
+AWS_REGION=us-east-1
+```
+
+Siga a instalação do serviço abaixo, pulando as instruções do Drive. Confira a chegada na caixa de entrada. A aceitação pelo SES não garante entrega. O remetente limita o anexo a 28 MB e o destinatário pode ter limite menor. A cópia criptografada fica em /var/backups/ptag mesmo se o envio falhar. Ao criar uma nova cópia, o script exclui os backups desse diretório com mais de sete dias. Monitore o log e o espaço livre.
+
+### Restaurar o anexo no Mac
+
+Salve o anexo confiável com a extensão .dump.age. Com o PostgreSQL local iniciado e um usuário autorizado a criar bancos, ajuste o nome do arquivo e o usuário. O script lê o anexo diretamente e preserva o original. Para outra chave, defina PTAG_AGE_KEY.
+
+```bash
+export PATH="$(brew --prefix libpq)/bin:$PATH"
+export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres
+./scripts/restore.sh "$HOME/Downloads/ptag-20261227T060000Z.dump.age" ptag_recuperado
+```
+
+As mesmas regras de banco novo e verificação descritas no fim desta página se aplicam ao anexo.
+
+## Google Drive (modo padrão sem PTAG_BACKUP_MODE)
 
 No servidor, use uma conta administrativa. Instale o cliente PostgreSQL da mesma versão principal do servidor, Bash, coreutils, diffutils e rclone com suporte a `listremotes --long` (testado com 1.76.1). Confirme que o arquivo `/etc/ptag/db_password` contém a senha do usuário ptag.
 
@@ -37,12 +78,13 @@ systemctl start ptag-backup.service &&
   systemctl enable --now ptag-backup.timer
 journalctl -u ptag-backup.service -n 20
 systemctl list-timers ptag-backup.timer
+# Apenas para Google Drive
 rclone --config /etc/ptag/backup/rclone.conf lsl ptag-backup:
 ```
 
-Cada execução cria um dump temporário privado, verifica sua leitura, envia a cópia criptografada e compara os bytes após baixar e descriptografar. Reserve espaço temporário para um dump. Confira o log e monitore falhas do serviço, ausência de cópia recente e espaço disponível. Não há alerta por e-mail nem exclusão automática. Revise a retenção e a cota periodicamente. Teste a restauração antes de remover cópias antigas.
+No modo Drive, cada execução cria um dump temporário privado, verifica sua leitura, envia a cópia criptografada e compara os bytes após baixar e descriptografar. Reserve espaço temporário para um dump. Confira o log e monitore falhas do serviço, ausência de cópia recente e espaço disponível. Não há alerta por e-mail nem exclusão automática. Revise a retenção e a cota periodicamente. Teste a restauração antes de remover cópias antigas.
 
-## Restauração em banco novo
+## Restauração do Drive em banco novo
 
 Execute [scripts/restore.sh](../scripts/restore.sh) na raiz do projeto com um PostgreSQL isolado, cliente compatível com o dump e uma conta com permissão para criar bancos. Use apenas cópias confiáveis. O arquivo de configuração do rclone segue o mesmo padrão do backup. Para outro caminho, exporte RCLONE_CONFIG. Configure a autenticação do PostgreSQL pelo arquivo .pgpass ou PGPASSFILE.
 
