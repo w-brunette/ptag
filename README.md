@@ -255,3 +255,7 @@ TEST_DATABASE_URL="$DATABASE_URL" go test -count=1 -v ./src/internal/web
 ```
 
 O teste de integração é opcional e requer um banco de desenvolvimento com permissão para criar um esquema. Ele executa `migrate up` em um esquema exclusivo e o remove ao final.
+
+## Backup do PostgreSQL
+
+Consulte a [configuração do backup diário criptografado no Google Drive e o teste de restauração](docs/backup.md). A ativação é separada do deploy.

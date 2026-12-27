@@ -1,0 +1,15 @@
+[Unit]
+Description=Backup criptografado do PostgreSQL do PTAG
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ptag-backup
+UMask=0077
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/etc/ptag/backup
+NoNewPrivileges=true
+TimeoutStartSec=2h
