@@ -259,3 +259,5 @@ O teste de integração é opcional e requer um banco de desenvolvimento com per
 ## Backup do PostgreSQL
 
 Consulte a [configuração do backup diário criptografado por e-mail ou Google Drive e o teste de restauração](docs/backup.md). A ativação é separada do deploy.
+
+Em caso de perda do servidor, siga o [passo a passo de recuperação do PTAG](docs/disaster-recovery.md).
