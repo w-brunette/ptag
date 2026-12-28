@@ -10,9 +10,20 @@ import (
 	"gorm.io/gorm"
 )
 
+func (r Repository) CurrentPhoto(ctx context.Context, owner, id string) ([]byte, error) {
+	var row struct{ Photo []byte }
+	err := r.DB.WithContext(ctx).Raw(`SELECT v.photo FROM tags t
+ JOIN tag_revisions v ON (v.tag_id,v.number)=(t.id,t.current_revision)
+ WHERE t.customer_id=? AND t.public_id::text=?`, owner, id).Scan(&row).Error
+	if err == nil && len(row.Photo) == 0 {
+		return nil, api.ErrUnavailable
+	}
+	return row.Photo, err
+}
+
 func (r Repository) List(ctx context.Context, owner string) ([]repository.Item, error) {
 	var items []repository.Item
-	err := r.DB.WithContext(ctx).Raw(`SELECT t.public_id,t.model,t.paused,t.current_revision AS revision,v.description,
+	err := r.DB.WithContext(ctx).Raw(`SELECT t.public_id,t.model,t.paused,t.current_revision AS revision,v.description,octet_length(v.photo)>0 AS has_photo,
  (t.loans_enabled AND c.personal_until>now()) AS loans_enabled,(t.paused OR t.current_revision IS NULL OR t.access_until IS NULL OR t.access_until<=now()) AS loan_unavailable,
  (t.lost AND c.personal_until>now()) AS lost_mode,
  l.borrower,l.destination,l.checked_out_at,l.due_on,

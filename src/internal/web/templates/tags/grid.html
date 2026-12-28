@@ -32,7 +32,9 @@
         <small>{{template "components/model" .}} · #{{shortID .PublicID}}</small>
         <span class="tag-state{{if and .Revision (not .Paused)}} published{{end}}">{{if .Paused}}Em pausa{{else if .Revision}}Publicada{{else}}Aguardando cadastro{{end}}</span>
       </div>
-      <h2 class="tag-title"><a href="/minhas/{{.PublicID}}">{{or .Description "Perfil em branco"}}</a></h2>
+      <h2 class="tag-title">
+        {{if and .HasPhoto (not $.IsInventory)}}<img src="/minhas/{{.PublicID}}/foto{{with $.ActingID}}?como={{.}}{{end}}" width="64" height="64" loading="lazy" decoding="async" alt="">{{end}}
+        <a href="/minhas/{{.PublicID}}">{{or .Description "Perfil em branco"}}</a></h2>
       {{if .LostMode}}<a class="loan-status late" href="/minhas/{{.PublicID}}#preferencias">Modo perdido →</a>{{end}}
       {{if supportsLoans .Model}}
         {{if $.Plan.Active}}

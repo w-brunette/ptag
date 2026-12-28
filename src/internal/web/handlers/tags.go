@@ -13,6 +13,19 @@ import (
 	tags "github.com/w-brunette/ptag/src/tags/api"
 )
 
+func (d Digital) currentPhoto(c echo.Context) error {
+	data, err := d.Tags.CurrentPhoto(c.Request().Context(), owner(c), c.Param("id"))
+	if err != nil {
+		return err
+	}
+	kind := http.DetectContentType(data)
+	if kind != "image/jpeg" && kind != "image/png" {
+		return echo.ErrNotFound
+	}
+	c.Response().Header().Set("Cache-Control", "private, no-store")
+	return c.Blob(http.StatusOK, kind, data)
+}
+
 func (d Digital) details(c echo.Context) error {
 	tag, err := d.Tags.Details(c.Request().Context(), owner(c), c.Param("id"))
 	if err != nil {

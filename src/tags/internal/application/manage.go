@@ -35,6 +35,10 @@ func (m Manager) Inbox(ctx context.Context, owner string, offset, limit int) ([]
 	return m.repo.Inbox(ctx, owner, offset, limit)
 }
 
+func (m Manager) CurrentPhoto(ctx context.Context, owner, id string) ([]byte, error) {
+	return m.repo.CurrentPhoto(ctx, owner, id)
+}
+
 func (m Manager) List(ctx context.Context, owner string) ([]repository.Item, error) {
 	return m.repo.List(ctx, owner)
 }

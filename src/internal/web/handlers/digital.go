@@ -170,6 +170,7 @@ func (d Digital) Register(e *echo.Echo) {
 		return c.Redirect(http.StatusSeeOther, "/minhas/"+id+"/editar")
 	})
 	private.GET("/:id", d.details)
+	private.GET("/:id/foto", d.currentPhoto)
 	private.GET("/:id/editar", d.details)
 	private.POST("/:id/editar", d.publish)
 	private.GET("/:id/qr.png", d.qr)

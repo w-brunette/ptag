@@ -20,8 +20,8 @@ func TestWorkspaceNavigation(t *testing.T) {
 	}{
 		{"gratuito", "customer/subscription", views.Subscription{}, views.Session{},
 			[]string{"Meu plano", "Plano gratuito", "R$ 0", "Ativo", "Sem vencimento", "Plano Proteção", "Mensal · R$ 9,90", "Anual · R$ 99,90"}, "Renovar assinatura"},
-		{"tags", "tags/list", views.TagList{Items: []tags.Item{{PublicID: "12345678", Model: "produto", Description: "Furadeira", Revision: 2}}}, views.Session{SignedIn: true},
-			[]string{"Minhas tags", "Retiradas", "Meu plano", `href="/minhas/12345678">QR Code`, `id="tag-filter"`}, "Painel administrativo"},
+		{"tags", "tags/list", views.TagList{Items: []tags.Item{{PublicID: "12345678", Model: "produto", Description: "Furadeira", Revision: 2, HasPhoto: true}}}, views.Session{SignedIn: true},
+			[]string{"Minhas tags", "Retiradas", "Meu plano", `href="/minhas/12345678">QR Code`, `id="tag-filter"`, `src="/minhas/12345678/foto"`}, "Painel administrativo"},
 		{"protecao", "tags/list", views.TagList{}, views.Session{SignedIn: true, ProtectionActive: true}, []string{"Minhas tags"}, `class="plan-link"`},
 		{"admin", "admin/dashboard", views.AdminDashboard{Metrics: admin.Metrics{ReportedPix: 2, OpenPix: 7}}, views.Session{SignedIn: true},
 			[]string{"Visão geral", "Clientes", "Pedidos Pix", "Pagamentos", `<span class="counter">2</span>`}, "Área do cliente"},

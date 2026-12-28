@@ -32,6 +32,7 @@ type Service interface {
 	Contact(ctx context.Context, id, reading, body string, lat, lon *float64) error
 	Configure(ctx context.Context, owner, id string, o Options) error
 	Pause(ctx context.Context, owner, id string, paused bool) error
+	CurrentPhoto(context.Context, string, string) ([]byte, error)
 	List(ctx context.Context, owner string) ([]Item, error)
 	Plan(ctx context.Context, owner string) (Plan, error)
 	Ledger(ctx context.Context, owner, id string) (Ledger, error)
@@ -64,6 +65,7 @@ type Field struct {
 }
 
 type Item struct {
+	HasPhoto                     bool
 	LostMode                     bool
 	Destination                  string
 	CheckedOutAt, DueOn          *time.Time

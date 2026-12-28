@@ -9,6 +9,7 @@ import (
 )
 
 type Item struct {
+	HasPhoto                     bool
 	LostMode                     bool
 	Destination                  string
 	CheckedOutAt, DueOn          *time.Time
@@ -91,6 +92,7 @@ type Owner interface {
 	Configure(context.Context, string, string, Options) error
 	SaveMessage(context.Context, string, string, string, *float64, *float64) error
 	CreateQR(context.Context, string, string, string) (string, error)
+	CurrentPhoto(context.Context, string, string) ([]byte, error)
 	List(context.Context, string) ([]Item, error)
 	Details(context.Context, string, string) (Details, error)
 	Save(context.Context, string, string, Edit) error

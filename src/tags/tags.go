@@ -74,6 +74,10 @@ func (s Service) Inbox(ctx context.Context, owner string, offset, limit int) ([]
 	return convert(messages, func(m repository.Message) Message { return Message(m) }), err
 }
 
+func (s Service) CurrentPhoto(ctx context.Context, owner, id string) ([]byte, error) {
+	return s.manager.CurrentPhoto(ctx, owner, id)
+}
+
 func (s Service) List(ctx context.Context, owner string) ([]Item, error) {
 	items, err := s.manager.List(ctx, owner)
 	return convert(items, func(i repository.Item) Item { return Item(i) }), err

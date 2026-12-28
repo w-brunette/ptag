@@ -175,6 +175,12 @@ func TestDigitalPostgres(t *testing.T) {
 	if !strings.Contains(get(path, 200), "segredo") {
 		t.Fatal("campos privados ausentes no editor")
 	}
+	if !strings.Contains(get("/minhas/tags", 200), `src="`+base+`/foto"`) {
+		t.Fatal("miniatura ausente no cartão")
+	}
+	if _, err := png.Decode(strings.NewReader(get(base+"/foto", 200))); err != nil {
+		t.Fatal(err)
+	}
 	first := get(public, 200)
 	if !strings.Contains(first, "Megui") || !strings.Contains(first, "data:image/png") || strings.Contains(first, "segredo") {
 		t.Fatal(first)
@@ -246,6 +252,7 @@ func TestDigitalPostgres(t *testing.T) {
 	get(base, 404)
 	get(path, 404)
 	get(base+"/qr.png", 404)
+	get(base+"/foto", 404)
 	save("2", "Alheia", 404)
 	post("/sair", "", 303)
 	code = ""
