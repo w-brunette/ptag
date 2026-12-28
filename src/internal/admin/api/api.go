@@ -97,10 +97,7 @@ type PaymentInput struct {
 	Amount, Method, Reference, PaidOn string
 }
 
-const (
-	Monthly int64 = 990
-	Annual  int64 = 9990
-)
+const Annual int64 = 5990
 
 type Order struct {
 	Txid, CustomerID, Email string

@@ -22,5 +22,4 @@ var (
 	ErrConflict = api.ErrConflict
 )
 
-const Monthly = api.Monthly
 const Annual = api.Annual

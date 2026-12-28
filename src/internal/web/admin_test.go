@@ -231,7 +231,7 @@ func TestAdminPostgres(t *testing.T) {
 			t.Fatal("teste gerou receita")
 		}
 		store := admin.New(db, "")
-		if err := store.Subscribe(ctx, id, "mensal"); err != nil {
+		if err := store.Subscribe(ctx, id, "anual"); err != nil {
 			t.Fatal(err)
 		}
 		order, err := store.Order(ctx, id)
@@ -265,7 +265,7 @@ func TestAdminPostgres(t *testing.T) {
 	})
 	t.Run("AssinaturaPix", func(t *testing.T) {
 		const checkout = "/minhas/assinatura"
-		create := url.Values{"acao": {"assinar"}, "periodo": {"mensal"}, "valor": {"0,01"}}
+		create := url.Values{"acao": {"assinar"}, "periodo": {"anual"}, "valor": {"0,01"}}
 		if html := request(session, checkout, nil, 200); !strings.Contains(html, "indisponível") || !strings.Contains(html, `disabled aria-describedby="pix-unavailable">Gerar QR Code Pix`) {
 			t.Fatal("Pix sem configuração")
 		}
@@ -281,23 +281,24 @@ func TestAdminPostgres(t *testing.T) {
 		}
 		request(session, "/admin/assinaturas", nil, 403)
 		request(session, checkout, url.Values{"acao": {"assinar"}, "periodo": {"outro"}}, 400)
+		request(session, checkout, url.Values{"acao": {"assinar"}, "periodo": {"mensal"}}, 400)
 		request(session, checkout, create, 303)
 		request(session, checkout, create, 303)
 		order, err := store.Order(ctx, id)
-		if err != nil || order.AmountCents != 990 || order.Months != 1 {
+		if err != nil || order.AmountCents != 5990 || order.Months != 12 {
 			t.Fatal(order, err)
 		}
 		body := request(session, checkout, nil, 200)
-		if !strings.Contains(body, recipient.Payload(order.Txid, 990)) || !strings.Contains(body, "data:image/png;base64,") {
+		if !strings.Contains(body, recipient.Payload(order.Txid, 5990)) || !strings.Contains(body, "data:image/png;base64,") {
 			t.Fatal("Pix ausente")
 		}
 		update := url.Values{"acao": {"cancelar"}, "pedido": {order.Txid}}
 		request(operatorSession, checkout, update, 403)
 		request(session, checkout, update, 303)
-		create.Set("periodo", "anual")
+
 		request(session, checkout, create, 303)
 		order, err = store.Order(ctx, id)
-		if err != nil || order.AmountCents != 9990 || order.Months != 12 {
+		if err != nil || order.AmountCents != 5990 || order.Months != 12 {
 			t.Fatal(order, err)
 		}
 		update.Set("pedido", order.Txid)
@@ -305,7 +306,7 @@ func TestAdminPostgres(t *testing.T) {
 			t.Fatal("filtro antes do aviso")
 		}
 		request(operatorSession, "/admin/assinaturas?status=invalido", nil, 400)
-		if html := request(session, "/minhas", nil, 200); !strings.Contains(html, "Aguardando pagamento ou aviso") || !strings.Contains(html, "Pix · R$ 99,90") {
+		if html := request(session, "/minhas", nil, 200); !strings.Contains(html, "Aguardando pagamento ou aviso") || !strings.Contains(html, "Pix · R$ 59,90") {
 			t.Fatal("pedido Pix ausente na área do cliente")
 		}
 		update.Set("acao", "informar")
@@ -315,7 +316,7 @@ func TestAdminPostgres(t *testing.T) {
 		}
 		dashboard := get("/admin")
 
-		if !strings.Contains(dashboard, "#pedido-"+order.Txid) || !strings.Contains(dashboard, "R$ 99,90 informados") {
+		if !strings.Contains(dashboard, "#pedido-"+order.Txid) || !strings.Contains(dashboard, "R$ 59,90 informados") {
 			t.Fatal("aviso ou valor ausente no painel")
 		}
 		if strings.Contains(get("/admin/assinaturas?status=aguardando"), order.Txid) || !strings.Contains(get("/admin/assinaturas?status=conferir"), "pedido-"+order.Txid) {
@@ -333,15 +334,15 @@ func TestAdminPostgres(t *testing.T) {
 		if html := request(session, "/minhas", nil, 200); strings.Contains(html, "Ver pedido Pix") || strings.Contains(html, "trial-banner") {
 			t.Fatal("pedido confirmado ainda aparece para o cliente")
 		}
-		if html := get("/admin"); strings.Contains(html, order.Txid) || !strings.Contains(html, "R$ 99,90 recebidos") || !strings.Contains(html, "Nenhum aviso de pagamento pendente") {
+		if html := get("/admin"); strings.Contains(html, order.Txid) || !strings.Contains(html, "R$ 59,90 recebidos") || !strings.Contains(html, "Nenhum aviso de pagamento pendente") {
 			t.Fatal("Pix confirmado ainda pendente")
 		}
 		request(operatorSession, path+"/pix", confirm, 409)
 		plan, err := tags.New(db).Plan(ctx, id)
-		if err != nil || !plan.Active || !strings.Contains(get("/admin/pagamentos"), "R$ 99,90 recebidos") {
+		if err != nil || !plan.Active || !strings.Contains(get("/admin/pagamentos"), "R$ 59,90 recebidos") {
 			t.Fatal(plan, err)
 		}
-		create.Set("periodo", "mensal")
+
 		request(session, checkout, create, 303)
 		order, err = store.Order(ctx, id)
 		if err != nil {
@@ -352,10 +353,10 @@ func TestAdminPostgres(t *testing.T) {
 		confirm.Set("referencia", "PIX-02")
 		request(operatorSession, path+"/pix", confirm, 303)
 		renewed, err := tags.New(db).Plan(ctx, id)
-		if err != nil || !renewed.Until.After(*plan.Until) || !strings.Contains(get("/admin/pagamentos"), "R$ 109,80 recebidos") {
+		if err != nil || !renewed.Until.After(*plan.Until) || !strings.Contains(get("/admin/pagamentos"), "R$ 119,80 recebidos") {
 			t.Fatal(renewed, err)
 		}
-		if !strings.Contains(get("/admin/recebimentos"), "R$ 109,80 recebidos") {
+		if !strings.Contains(get("/admin/recebimentos"), "R$ 119,80 recebidos") {
 			t.Fatal("total de Pix confirmados incorreto")
 		}
 	})

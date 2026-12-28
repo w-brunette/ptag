@@ -30,8 +30,8 @@
     <h2>{{if $.Plan.Until}}Renovar assinatura{{else}}Assinar o plano Proteção{{end}}</h2>
     {{if $.Plan.Active}}<p>Ao renovar, o novo período começa quando o atual terminar.</p>{{end}}
     <form method="post" action="/minhas/assinatura{{with $.ActingID}}?como={{.}}{{end}}">
-      <label class="period"><input type="radio" name="periodo" value="mensal" checked> Mensal · {{brl monthly}}</label>
-      <label class="period"><input type="radio" name="periodo" value="anual"> Anual · {{brl annual}} <small>Economize {{brl savings}} por ano</small></label>
+      <input type="hidden" name="periodo" value="anual">
+      <p>Proteção anual · {{brl annual}} em um único pagamento por 12 meses.</p>
       <button class="btn btn-primary" name="acao" value="assinar"{{if not .Enabled}} disabled aria-describedby="pix-unavailable"{{end}}>{{if and $.Plan.Until (not $.TrialUntil)}}Renovar com Pix{{else}}Gerar QR Code Pix{{end}}</button>
       {{if not .Enabled}}<p id="pix-unavailable" role="status" class="notice">Pagamento via Pix indisponível. A PTAG ainda não habilitou o recebimento. Seu plano atual continua disponível.</p>{{end}}
     </form>

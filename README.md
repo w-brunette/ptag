@@ -31,7 +31,7 @@ O limite por conta é de 10 tags no gratuito e 100 no Proteção, incluindo as p
 
 ### Assinatura por Pix manual
 
-Aplique a migração inicial com `migrate -path migrations -database "$DATABASE_URL" up`. Em **Meu plano** ou `/minhas/assinatura`, o titular escolhe a assinatura mensal de R$ 9,90 ou anual de R$ 99,90. O valor cobre a conta inteira. Não há débito automático.
+Aplique a migração inicial com `migrate -path migrations -database "$DATABASE_URL" up`. Em **Meu plano** ou `/minhas/assinatura`, o titular contrata ou renova o Proteção por R$ 59,90 ao ano. O valor cobre a conta inteira. Não há débito automático.
 
 Para habilitar a geração de Pix, configure `ADMIN_EMAIL` e as três variáveis abaixo no ambiente do servidor e reinicie a aplicação. Deixe as três vazias para manter a comparação dos planos sem receber pagamentos.
 

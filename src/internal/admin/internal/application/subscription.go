@@ -19,15 +19,10 @@ func (s Service) Pending(ctx context.Context, status string, limit, offset int) 
 }
 
 func (s Service) Subscribe(ctx context.Context, id, period string) error {
-	months, amount := 1, api.Monthly
-	switch period {
-	case "mensal":
-	case "anual":
-		months, amount = 12, api.Annual
-	default:
+	if period != "anual" {
 		return api.ErrInvalid
 	}
-	return s.orders.CreateOrder(ctx, api.Order{Txid: rand.Text()[:24], CustomerID: id, Months: months, AmountCents: amount})
+	return s.orders.CreateOrder(ctx, api.Order{Txid: rand.Text()[:24], CustomerID: id, Months: 12, AmountCents: api.Annual})
 }
 
 func (s Service) UpdateOrder(ctx context.Context, id, txid, action string) error {

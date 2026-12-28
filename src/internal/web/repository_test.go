@@ -58,7 +58,7 @@ func TestRepositoryRollbackPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	billing := admin.New(db, "admin@example.org")
-	if err := billing.Subscribe(ctx, owner, "mensal"); err != nil {
+	if err := billing.Subscribe(ctx, owner, "anual"); err != nil {
 		t.Fatal(err)
 	}
 	order, err := billing.Order(ctx, owner)

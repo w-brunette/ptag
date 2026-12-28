@@ -162,9 +162,7 @@ func (r *renderer) execute(w io.Writer, name string, data any, session views.Ses
 func functions() template.FuncMap {
 	return template.FuncMap{
 		"monthlyReadings": func() int { return tags.MonthlyReadings },
-		"monthly":         func() int64 { return admin.Monthly },
 		"annual":          func() int64 { return admin.Annual },
-		"savings":         func() int64 { return admin.Monthly*12 - admin.Annual },
 		"tagModels":       func() []views.TagModel { return views.TagModels },
 		"modelLabel":      views.ModelLabel,
 		"supportsLoans":   views.SupportsLoans,

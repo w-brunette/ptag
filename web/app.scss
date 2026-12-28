@@ -224,10 +224,6 @@ article.tag-profile {
   p { margin:.75rem 0; }
 }
 .tag-editor {
-  .period { padding:1rem; margin:.65rem 0; border:1px solid #d9e2dd; border-radius:.8rem; cursor:pointer; }
-  .period:has(:checked) { border-color:$primary; background:#e3f5ee; }
-  .period input[type=radio] { display:inline-block; width:1rem; margin:0 .4rem 0 0; accent-color:$primary; vertical-align:middle; }
-  .period small { display:block; margin-left:1.65rem; color:$primary; }
   .perks li { margin:.65rem 0; }
 }
 
