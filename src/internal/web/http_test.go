@@ -258,3 +258,27 @@ func TestRetentionPolicy(t *testing.T) {
 		}
 	}
 }
+
+func TestTermsOfUse(t *testing.T) {
+	e := echo.New()
+	Register(e, tags.Service{})
+	w := httptest.NewRecorder()
+	e.ServeHTTP(w, httptest.NewRequest("GET", "/termos-de-uso", nil))
+	if w.Code != 200 {
+		t.Fatal(w.Code)
+	}
+	for _, want := range []string{"Termos de Uso", "90 dias de antecedência", "período pago e não utilizado", "direito de arrependimento", "/politica-de-retencao", "substituir as etiquetas"} {
+		if !strings.Contains(w.Body.String(), want) {
+			t.Errorf("termos sem %q", want)
+		}
+	}
+	for screen, data := range map[string]any{"auth/signup": views.Auth{}, "customer/dashboard": views.Dashboard{}, "customer/subscription": views.Subscription{}, "public/home": views.Home{Step: 1}} {
+		var out strings.Builder
+		if err := pages.execute(&out, screen, data, views.Session{}); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out.String(), `href="/termos-de-uso"`) {
+			t.Errorf("link ausente em %q", screen)
+		}
+	}
+}

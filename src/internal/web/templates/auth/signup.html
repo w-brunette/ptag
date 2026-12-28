@@ -3,5 +3,6 @@
 <form class="panel" action="/confirmar" method="post">
   <input type="hidden" name="codigo" value="{{.Code}}">
   {{template "components/customer-name" .}}
+  <p>Antes de criar a conta, leia os <a href="/termos-de-uso" target="_blank" rel="noopener">Termos de Uso</a>.</p>
   <button class="btn btn-primary">Criar conta e continuar</button>
 </form>

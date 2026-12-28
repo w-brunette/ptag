@@ -20,10 +20,11 @@ import (
 
 func main() {
 	community := flag.String("comunidade", "", "filtro opcional de comunidades separadas por vírgula (padrão: todas em posts)")
+	login := flag.Bool("testar-login", false, "verificar autorização sem publicar")
 	publish := flag.Bool("publicar", false, "enviar pela API do Reddit após aprovação para esse uso")
 	flair := flag.String("categoria", "", "identificador da categoria exigida pela comunidade")
 	flag.Parse()
-	if err := run(*community, *publish, *flair); err != nil {
+	if err := run(*community, *publish, *flair, *login); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -106,7 +107,17 @@ func checkDuplicates(forms []url.Values) error {
 	return nil
 }
 
-func run(community string, publish bool, flair string) error {
+func run(community string, publish bool, flair string, login bool) error {
+	if login {
+		if publish {
+			return errors.New("use -testar-login sem -publicar")
+		}
+		user, _, err := authorize(redditClient(), os.Getenv("REDDIT_CLIENT_ID"), false)
+		if err == nil {
+			fmt.Println("Login confirmado para u/" + user + ". Nada foi publicado.")
+		}
+		return err
+	}
 	forms, err := prepare(os.DirFS("src/cmd/reddit/posts"), community, flair)
 	if err != nil {
 		return err
@@ -124,11 +135,14 @@ func run(community string, publish bool, flair string) error {
 		fmt.Println("Prévia local. Nada foi enviado.")
 		return nil
 	}
+	client := redditClient()
 	user, token := os.Getenv("REDDIT_USER"), os.Getenv("REDDIT_ACCESS_TOKEN")
-	if user == "" || token == "" {
-		return errors.New("configure REDDIT_USER e REDDIT_ACCESS_TOKEN no ambiente local")
+	if os.Getenv("REDDIT_CLIENT_ID") != "" || user == "" || token == "" {
+		user, token, err = authorize(client, os.Getenv("REDDIT_CLIENT_ID"), true)
+		if err != nil {
+			return err
+		}
 	}
-	client := &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	for _, form := range forms {
 		community := form.Get("sr")
 		link, err := submit(client, user, token, form)
@@ -171,4 +185,8 @@ func submit(client *http.Client, user, token string, form url.Values) (string, e
 		}
 	}
 	return "", errors.New("resposta sem confirmação. Confira a conta antes de repetir")
+}
+
+func redditClient() *http.Client {
+	return &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }

@@ -31,6 +31,9 @@ func Register(e *echo.Echo, service tags.Service) {
 		}
 		return c.Render(200, name, data)
 	})
+	e.GET("/termos-de-uso", func(c echo.Context) error {
+		return c.Render(200, "public/terms", nil)
+	})
 	e.GET("/politica-de-retencao", func(c echo.Context) error {
 		return c.Render(200, "public/retention", nil)
 	})

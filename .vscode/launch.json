@@ -20,6 +20,18 @@
       "args": []
     },
     {
+      "name": "Reddit — Testar login",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/src/cmd/reddit",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "REDDIT_CLIENT_ID": "${input:redditClientID}"
+      },
+      "args": ["-testar-login"]
+    },
+    {
       "name": "Reddit — Publicar",
       "type": "go",
       "request": "launch",
@@ -27,23 +39,16 @@
       "program": "${workspaceFolder}/src/cmd/reddit",
       "cwd": "${workspaceFolder}",
       "env": {
-        "REDDIT_USER": "${input:redditUser}",
-        "REDDIT_ACCESS_TOKEN": "${input:redditToken}"
+        "REDDIT_CLIENT_ID": "${input:redditClientID}"
       },
       "args": ["-publicar"]
     }
   ],
   "inputs": [
     {
-      "id": "redditUser",
+      "id": "redditClientID",
       "type": "promptString",
-      "description": "Usuário do Reddit (sem u/)"
-    },
-    {
-      "id": "redditToken",
-      "type": "promptString",
-      "description": "Token OAuth do Reddit com escopo submit. Enter publica todos os textos.",
-      "password": true
+      "description": "Client ID gerado em reddit.com/prefs/apps (não é o nome PTAG, usuário ou e-mail)"
     }
   ]
 }

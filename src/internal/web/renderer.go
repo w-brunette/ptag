@@ -32,6 +32,7 @@ var screens = map[string]screen{
 	"public/contact-result": {model: views.ContactResult{}, Layout: "public"},
 	"public/unavailable":    {Layout: "public"},
 	"public/editor":         {model: views.Editor{}, Layout: "public", Script: "editor.js?v=phone1"},
+	"public/terms":          {Layout: "customer"},
 	"public/retention":      {Layout: "customer"},
 	"auth/request":          {model: views.Auth{}, Layout: "customer"},
 	"auth/limit":            {model: views.Auth{}, Layout: "customer"},
@@ -72,6 +73,8 @@ func newPage(name string, s screen, session views.Session, data any) pageData {
 	switch {
 	case p.Admin:
 		p.Title = "Administração"
+	case name == "public/terms":
+		p.Title = "Termos de Uso"
 	case name == "public/retention":
 		p.Title = "Política de retenção de dados"
 	case name == "customer/subscription":

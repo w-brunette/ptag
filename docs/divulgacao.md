@@ -44,9 +44,13 @@ Cada arquivo `.txt` em [posts](../src/cmd/reddit/posts) define uma comunidade. P
 
 Antes de usar a API externa, obtenha [aprovação do Reddit para o uso comercial](https://support.reddithelp.com/hc/en-us/requests/new?tf_42139884615700=api_request_type_enterprise_clone&ticket_form_id=14868593862164) e confira as regras da comunidade sobre divulgação e automação. A [política do Reddit](https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy) proíbe publicar textos iguais ou substancialmente semelhantes em várias comunidades.
 
-Para um aplicativo externo aprovado, configure no ambiente do processo `REDDIT_USER` (sem u/) e `REDDIT_ACCESS_TOKEN` (token OAuth temporário com escopo `submit`). O comando não faz login nem lê arquivos .env. Evite salvar o token no projeto ou no histórico do terminal.
+Use um aplicativo aprovado do tipo **installed app** com retorno exato em `http://127.0.0.1:18765/callback`. O ID público do aplicativo é fornecido pelo Reddit. Não informe a senha do Google.
 
-No VS Code, escolha **Reddit — Prévia** para revisar todos os textos. **Reddit — Publicar** pede o usuário e, em seguida, o token OAuth em um campo oculto, sem depender de `.env`. Ao confirmar o token, o comando envia todos os textos em ordem alfabética.
+No VS Code, use **Reddit — Testar login** com o Client ID de [aplicativos do Reddit](https://www.reddit.com/prefs/apps). O teste solicita apenas a identificação da conta e não publica.
+
+Depois, escolha **Reddit — Prévia** para revisar os textos. **Reddit — Publicar** pede o ID do aplicativo e abre o Reddit no navegador. Entre com o Google se necessário e confira a conta selecionada. **Autorizar inicia o envio de todos os textos**. O comando solicita as permissões `identity` e `submit`, aguarda até três minutos e mantém o token temporário apenas em memória.
+
+No terminal, defina `REDDIT_CLIENT_ID` para usar o navegador. Sem essa variável, o comando ainda aceita `REDDIT_USER` e `REDDIT_ACCESS_TOKEN` juntos.
 
 No terminal, execute na raiz do projeto.
 
