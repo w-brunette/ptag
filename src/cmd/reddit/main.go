@@ -3,12 +3,12 @@ package main
 
 import (
 	"context"
-	"embed"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
@@ -18,11 +18,8 @@ import (
 	"time"
 )
 
-//go:embed post.txt
-var post string
-
 func main() {
-	community := flag.String("comunidade", "", "comunidades separadas por vírgula")
+	community := flag.String("comunidade", "", "filtro opcional de comunidades separadas por vírgula (padrão: todas em posts)")
 	publish := flag.Bool("publicar", false, "enviar pela API do Reddit após aprovação para esse uso")
 	flair := flag.String("categoria", "", "identificador da categoria exigida pela comunidade")
 	flag.Parse()
@@ -32,47 +29,61 @@ func main() {
 	}
 }
 
-//go:embed posts/*.txt
-var drafts embed.FS
-
 var validCommunity = regexp.MustCompile(`^[a-z0-9_]{2,21}$`)
 
-func prepare(list string, flair string) ([]url.Values, error) {
+func prepare(drafts fs.FS, list, flair string) ([]url.Values, error) {
+	entries, err := fs.ReadDir(drafts, ".")
+	if err != nil {
+		return nil, err
+	}
+	files := map[string]string{}
 	var names []string
-	seen := map[string]bool{}
-	for _, raw := range strings.Split(list, ",") {
-		name := strings.TrimSpace(strings.TrimPrefix(strings.ToLower(strings.TrimSpace(raw)), "r/"))
-		if !validCommunity.MatchString(name) {
-			return nil, fmt.Errorf("comunidade inválida %q", raw)
+	for _, entry := range entries {
+		file := entry.Name()
+		if !entry.Type().IsRegular() || !strings.HasSuffix(file, ".txt") {
+			continue
 		}
-		if !seen[name] {
-			names = append(names, name)
-			seen[name] = true
+		name := strings.ToLower(strings.TrimSuffix(file, ".txt"))
+		if !validCommunity.MatchString(name) {
+			return nil, fmt.Errorf("nome de comunidade inválido em %q", file)
+		}
+		if files[name] != "" {
+			return nil, fmt.Errorf("comunidade duplicada em %s e %s", files[name], file)
+		}
+		files[name] = file
+		names = append(names, name)
+	}
+	if len(names) == 0 {
+		return nil, errors.New("nenhum arquivo .txt em posts")
+	}
+	if list != "" {
+		names = nil
+		seen := map[string]bool{}
+		for _, raw := range strings.Split(list, ",") {
+			name := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(raw)), "r/")
+			if files[name] == "" {
+				return nil, fmt.Errorf("comunidade sem arquivo em posts: %q", raw)
+			}
+			if !seen[name] {
+				names = append(names, name)
+				seen[name] = true
+			}
 		}
 	}
 	if flair != "" && len(names) > 1 {
 		return nil, errors.New("a categoria é específica de uma comunidade. Envie separadamente com -categoria")
 	}
 	var forms []url.Values
-	bodies := map[string]string{}
+
 	for _, name := range names {
-		path := "posts/" + name + ".txt"
-		data, err := drafts.ReadFile(path)
+		data, err := fs.ReadFile(drafts, files[name])
 		if err != nil {
-			if len(names) > 1 {
-				return nil, fmt.Errorf("crie um texto próprio para r/%s em src/cmd/reddit/%s antes de publicar em lote", name, path)
-			}
-			data = []byte(post)
+			return nil, err
 		}
 		title, body, ok := strings.Cut(strings.TrimSpace(strings.ReplaceAll(string(data), "\r\n", "\n")), "\n\n")
 		if !ok || strings.Contains(title, "\n") {
 			return nil, fmt.Errorf("revise o título e o texto de r/%s", name)
 		}
-		key := strings.ToLower(strings.Join(strings.Fields(body), " "))
-		if other := bodies[key]; other != "" {
-			return nil, fmt.Errorf("texto repetido em r/%s e r/%s", other, name)
-		}
-		bodies[key] = name
 		form := url.Values{"api_type": {"json"}, "kind": {"self"}, "sr": {name}, "title": {title}, "text": {body}, "resubmit": {"false"}}
 		if flair != "" {
 			form.Set("flair_id", flair)
@@ -82,18 +93,32 @@ func prepare(list string, flair string) ([]url.Values, error) {
 	return forms, nil
 }
 
-func run(community string, publish bool, flair string) error {
-	if strings.TrimSpace(community) == "" && !publish {
-		fmt.Println(post)
-		fmt.Println("Prévia local. Nada foi enviado.")
-		return nil
+func checkDuplicates(forms []url.Values) error {
+	bodies := map[string]string{}
+	for _, form := range forms {
+		key := strings.ToLower(strings.Join(strings.Fields(form.Get("text")), " "))
+		name := form.Get("sr")
+		if other := bodies[key]; other != "" {
+			return fmt.Errorf("texto repetido em r/%s e r/%s", other, name)
+		}
+		bodies[key] = name
 	}
-	forms, err := prepare(community, flair)
+	return nil
+}
+
+func run(community string, publish bool, flair string) error {
+	forms, err := prepare(os.DirFS("src/cmd/reddit/posts"), community, flair)
 	if err != nil {
 		return err
 	}
 	for _, form := range forms {
 		fmt.Printf("r/%s\n%s\n\n%s\n\n", form.Get("sr"), form.Get("title"), form.Get("text"))
+	}
+	if err := checkDuplicates(forms); err != nil {
+		if publish {
+			return err
+		}
+		fmt.Fprintln(os.Stderr, "Aviso: envio em lote bloqueado,", err)
 	}
 	if !publish {
 		fmt.Println("Prévia local. Nada foi enviado.")
