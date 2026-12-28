@@ -1,13 +1,13 @@
 Como vocês controlam os equipamentos que saem com a equipe?
 
-Imagina que você tem uma pequena empresa de eventos. Na sexta, parte do equipamento vai pra um casamento e o resto vai pra uma formatura. Na segunda, falta um microfone. Por onde você começa a procurar?
+Na sexta, sua empresa levou caixas de som e microfones pra dois eventos. Na segunda, faltou um microfone. Como descobrir com quem ele ficou?
 
-Criei o PTAG pensando em situações assim. Você imprime uma etiqueta com QR Code pra cada equipamento. Quando alguém leva o microfone, você registra quem retirou, pra qual evento foi e quando deve voltar. Na volta, é só marcar a devolução.
+Criei o PTAG pensando em situações assim. Você imprime uma etiqueta com QR Code pra cada equipamento. Na retirada, o titular da etiqueta registra quem levou o microfone, o destino e a data prevista de devolução. Quando o equipamento volta, o titular dá baixa.
 
 Quem escaneia a etiqueta vê apenas o perfil público do item. Os dados da retirada ficam na área privada.
 
-Dá pra criar até 10 etiquetas grátis. O controle de retiradas faz parte do plano Proteção, que você pode testar por 7 dias sem cobrança automática em “Meu plano”.
+Dá pra criar até 10 etiquetas grátis. O controle de retiradas faz parte do plano Proteção. Em “Meu plano”, dá pra ativar um teste de 7 dias sem cobrança automática.
 
 https://ptag.wevb.com.br/
 
-Pra quem trabalha com equipe externa, o que dá mais trabalho hoje? Registrar a saída, cobrar a devolução ou conferir se voltou tudo?
+Na rotina de vocês, o que dá mais trabalho — registrar a saída, cobrar a devolução ou conferir se voltou tudo?

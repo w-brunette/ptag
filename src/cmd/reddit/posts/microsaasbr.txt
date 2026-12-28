@@ -1,11 +1,11 @@
-Com quem ficou a furadeira da oficina?
+Como mostrar o valor de uma etiqueta de QR Code antes de alguém perder alguma coisa?
 
-Criei o PTAG pra resolver isso com uma etiqueta de QR Code na maleta. Dá pra registrar a retirada e a devolução sem depender de conversa no WhatsApp.
+Lancei o PTAG e estou tentando responder a essa pergunta. A parte grátis é fácil de demonstrar. Você cria até 10 etiquetas, imprime e cola. Se trocar de telefone, é só editar o contato no perfil. O QR Code continua o mesmo.
 
-Outra ideia é colocar uma etiqueta na mochila ou na carteira. Perdeu? Ative o modo perdido. Quem encontrar pode ler o código e te mandar uma mensagem pelo navegador.
+Já o modo perdido é mais difícil de demonstrar. É aí que entram os alertas de leitura por e-mail e a opção de receber uma mensagem privada de quem encontrou o objeto.
 
-As etiquetas são grátis. O plano Proteção inclui os dois usos e dá pra testar por 7 dias grátis em “Meu plano”.
+Esses recursos fazem parte do Proteção, que custa R$ 9,90 por mês ou R$ 99,90 por ano. Dá pra testar por 7 dias sem cobrança automática.
 
 https://ptag.wevb.com.br/
 
-Que outra ferramenta vocês etiquetariam?
+Pensei em sugerir que a pessoa ative o modo perdido e peça a um amigo pra escanear a etiqueta. Vocês fariam esse teste ou prefeririam ver uma demonstração na página inicial?

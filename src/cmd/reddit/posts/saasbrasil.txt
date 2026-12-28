@@ -1,13 +1,13 @@
-Um QR Code pra recuperar o que você perdeu e lembrar o que emprestou
+Lancei o PTAG e estou em dúvida sobre qual uso destacar na página inicial
 
-No PTAG, meu projeto, você cria e imprime etiquetas grátis. No plano Proteção, dá pra usar de dois jeitos.
+Criei o PTAG pra identificar objetos com etiquetas de QR Code. Dá pra cadastrar até 10 tags grátis e imprimir as etiquetas em casa.
 
-Perdeu a carteira ou a mochila? Marque o item como perdido. Você recebe um alerta por e-mail quando alguém lê a etiqueta, e a pessoa pode te escrever sem instalar nada.
+No plano Proteção, a mesma etiqueta resolve dois problemas bem diferentes.
 
-Emprestou a furadeira? Registre quem levou e marque a devolução quando ela voltar.
+Se você perdeu a carteira, pode ativar o modo perdido. Quem encontrar a carteira consegue te mandar uma mensagem pelo navegador, sem precisar saber seu telefone.
 
-Qual desses usos faria vocês testar o produto?
+Se você emprestou uma furadeira, pode registrar quem levou, combinar uma data de devolução e dar baixa quando ela voltar. Só você vê os dados do empréstimo.
 
 https://ptag.wevb.com.br/
 
-Em “Meu plano”, dá pra ativar 7 dias grátis da versão completa. O teste começa na hora.
+Qual dessas situações faria você testar o PTAG primeiro? Queria entender se vale a pena apresentar os dois usos juntos ou dar mais espaço a um deles.

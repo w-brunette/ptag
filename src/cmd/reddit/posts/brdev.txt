@@ -1,11 +1,11 @@
-Criei o PTAG pra quem encontra uma mochila poder avisar o dono sem instalar nada
+Você escanearia um QR Code numa mochila perdida?
 
-A etiqueta tem um QR Code que abre no navegador. Se você perder a mochila ou a carteira, ativa o modo perdido. Quem ler o código vê o aviso e pode mandar uma mensagem privada sem criar conta.
+Estou desenvolvendo o PTAG e queria ouvir vocês sobre a experiência de quem encontra um objeto.
 
-Também dá pra etiquetar a furadeira e registrar quem pegou e quando devolveu.
+Ao ler o QR Code da etiqueta, a pessoa abre no navegador um perfil com as informações que o dono escolheu publicar. Se ele ativou o modo perdido, aparece um aviso e um formulário pra enviar uma mensagem privada. Dá pra fazer isso sem login e sem instalar nada. A localização só vai junto se a pessoa escolher compartilhar.
 
-Criar etiquetas é grátis. Esses recursos são do plano Proteção, com 7 dias grátis em “Meu plano”.
+O plano gratuito permite criar até 10 etiquetas. O modo perdido e as mensagens fazem parte do Proteção.
 
 https://ptag.wevb.com.br/
 
-O que vocês mostrariam na primeira tela pra passar confiança a quem achou o item?
+O que vocês gostariam de ver nessa tela antes de se sentirem à vontade pra mandar uma mensagem?

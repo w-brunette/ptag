@@ -3,41 +3,40 @@
 ## WhatsApp para amigos e família
 
 ```text
-Oi, pessoal! 👋 Criei o *PTAG* e queria compartilhar com vocês!
+Oi, pessoal! 👋 Acabei de lançar o *PTAG* e queria pedir uma ajuda pra vocês.
 
-*Um QR Code pra recuperar o que você perdeu e lembrar o que emprestou.*
+🎒 Se alguém encontrasse sua mochila hoje, como faria pra te avisar?
 
-🎒 Perdeu a mochila ou a carteira? Marque como perdido e quem encontrar poderá entrar em contato com você.
+Com o PTAG, você cria uma etiqueta com QR Code, imprime e prende na mochila. Quem encontrar abre o perfil pelo celular, sem instalar nada. Você escolhe quais dados mostrar e pode atualizar o contato sem trocar a etiqueta.
 
-🐶 Coloque uma etiqueta na coleira do seu pet.
+🐶 Também dá pra usar na coleira do seu pet ou na mala de viagem.
 
-🔧 Emprestou uma ferramenta? Registre quem pegou e quando devolveu.
+✅ Você pode criar até 10 etiquetas grátis.
 
-É só criar a etiqueta, imprimir e colar. Quem ler o QR Code não precisa instalar nenhum aplicativo!
+No *Proteção*, dá pra ativar o modo perdido e receber mensagens privadas de quem encontrar o item. Também dá pra registrar pra quem você emprestou uma ferramenta e quando ela voltou.
 
-✅ Crie suas etiquetas gratuitamente.
-🎁 Experimente a versão completa grátis por 7 dias, sem cobrança automática. Basta solicitar em *Meu plano*.
+🎁 Em *Meu plano*, você pode testar o Proteção por 7 dias grátis, sem cobrança automática.
 
 👉 https://ptag.wevb.com.br/
 
-Se puderem testar, dar sugestões e compartilhar com os amigos, vão me ajudar muito! 😊
+Minha meta é chegar aos primeiros 1.000 clientes. Se puderem criar uma etiqueta e me contar como foi, já vão me ajudar muito! ❤️
 ```
 
-## Reddit, LinkedIn e outros grupos
+## LinkedIn e outros grupos
 
-**Se alguém encontrasse sua mochila hoje, como faria pra te avisar?**
+**Você trocou de telefone. E agora, quem encontrar sua mala vai ligar pra qual número?**
 
-Foi pensando nisso que criei o PTAG. Você escolhe quais informações deixar visíveis, gera um QR Code e imprime a etiqueta. Quem lê o código abre o perfil no navegador, sem instalar nada nem criar conta.
+Foi pensando em situações assim que criei o PTAG. Você imprime uma etiqueta com QR Code e escolhe quais informações aparecem quando alguém lê o código. Se o telefone mudar, basta atualizar o perfil. A etiqueta continua valendo.
 
-Dá pra identificar uma mala, colocar um contato na coleira do cachorro ou deixar o modelo e o número de série numa ferramenta. Se mudar de telefone, é só atualizar o perfil. A etiqueta continua valendo.
+No plano gratuito, você pode cadastrar até 10 tags e baixar as etiquetas em PDF. Quem lê o código abre o perfil no navegador, sem precisar de conta ou aplicativo.
 
-Criar e editar as tags é grátis. O plano Proteção também permite receber mensagens privadas e controlar empréstimos, como registrar quem levou a furadeira e quando devolveu.
+Prefere manter seu telefone em privado? Com o plano Proteção, quem encontrar a mala pode enviar uma mensagem pela etiqueta e, se quiser, compartilhar a localização naquele momento.
 
-Quer experimentar a **versão completa grátis por 7 dias**? Ative o teste em **Meu plano**. O prazo começa na hora, sem cobrança automática.
+Você pode ativar o teste gratuito de 7 dias em **Meu plano**, sem cobrança automática.
 
 https://ptag.wevb.com.br/
 
-O que vocês identificariam primeiro? Se conhecem alguém que vive perdendo as chaves ou emprestando ferramentas, compartilhem o link com esses amigos!
+Qual objeto você identificaria primeiro?
 
 ## Publicação pelo Reddit
 
@@ -47,7 +46,7 @@ Antes de usar a API externa, obtenha [aprovação do Reddit para o uso comercial
 
 Para um aplicativo externo aprovado, configure no ambiente do processo `REDDIT_USER` (sem u/) e `REDDIT_ACCESS_TOKEN` (token OAuth temporário com escopo `submit`). O comando não faz login nem lê arquivos .env. Evite salvar o token no projeto ou no histórico do terminal.
 
-No VS Code, escolha **Reddit — Prévia** para revisar todos os textos. **Reddit — Publicar** envia todos em ordem alfabética, sem solicitar os nomes dos canais.
+No VS Code, escolha **Reddit — Prévia** para revisar todos os textos. **Reddit — Publicar** pede o usuário e, em seguida, o token OAuth em um campo oculto, sem depender de `.env`. Ao confirmar o token, o comando envia todos os textos em ordem alfabética.
 
 No terminal, execute na raiz do projeto.
 

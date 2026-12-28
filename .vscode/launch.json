@@ -26,8 +26,24 @@
       "mode": "debug",
       "program": "${workspaceFolder}/src/cmd/reddit",
       "cwd": "${workspaceFolder}",
-      "envFile": "${workspaceFolder}/.env",
+      "env": {
+        "REDDIT_USER": "${input:redditUser}",
+        "REDDIT_ACCESS_TOKEN": "${input:redditToken}"
+      },
       "args": ["-publicar"]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "redditUser",
+      "type": "promptString",
+      "description": "Usuário do Reddit (sem u/)"
+    },
+    {
+      "id": "redditToken",
+      "type": "promptString",
+      "description": "Token OAuth do Reddit com escopo submit. Enter publica todos os textos.",
+      "password": true
     }
   ]
 }
