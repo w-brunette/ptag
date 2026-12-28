@@ -8,5 +8,5 @@ import (
 
 func New(db *gorm.DB) Service {
 	repo := postgres.Repository{DB: db}
-	return Service{reader: application.Reader{Repo: repo}, manager: application.NewManager(repo)}
+	return Service{reader: application.Reader{Repo: repo}, manager: application.NewManager(repo, preparePhoto)}
 }

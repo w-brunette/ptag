@@ -12,8 +12,9 @@ import (
 
 func (r Repository) CurrentPhoto(ctx context.Context, owner, id string) ([]byte, error) {
 	var row struct{ Photo []byte }
-	err := r.DB.WithContext(ctx).Raw(`SELECT v.photo FROM tags t
+	err := r.DB.WithContext(ctx).Raw(`SELECT coalesce(s.thumbnail,s.photo) AS photo FROM tags t
  JOIN tag_revisions v ON (v.tag_id,v.number)=(t.id,t.current_revision)
+ JOIN tag_revisions s ON s.tag_id=v.tag_id AND s.number=coalesce(v.photo_source,v.number)
  WHERE t.customer_id=? AND t.public_id::text=?`, owner, id).Scan(&row).Error
 	if err == nil && len(row.Photo) == 0 {
 		return nil, api.ErrUnavailable
@@ -23,7 +24,7 @@ func (r Repository) CurrentPhoto(ctx context.Context, owner, id string) ([]byte,
 
 func (r Repository) List(ctx context.Context, owner string) ([]repository.Item, error) {
 	var items []repository.Item
-	err := r.DB.WithContext(ctx).Raw(`SELECT t.public_id,t.model,t.paused,t.current_revision AS revision,v.description,octet_length(v.photo)>0 AS has_photo,
+	err := r.DB.WithContext(ctx).Raw(`SELECT t.public_id,t.model,t.paused,t.current_revision AS revision,v.description,(v.photo_source IS NOT NULL OR octet_length(v.photo)>0) AS has_photo,
  (t.loans_enabled AND c.personal_until>now()) AS loans_enabled,(t.paused OR t.current_revision IS NULL OR t.access_until IS NULL OR t.access_until<=now()) AS loan_unavailable,
  (t.lost AND c.personal_until>now()) AS lost_mode,
  l.borrower,l.destination,l.checked_out_at,l.due_on,
@@ -132,7 +133,23 @@ func (r Repository) Save(ctx context.Context, owner, id string, edit repository.
 			fields = []byte("[]")
 		}
 		n := item.Revision + 1
-		if err := tx.Exec("INSERT INTO tag_revisions(tag_id,number,description,fields,photo) VALUES(?,?,?,?,?)", key, n, next.Description, string(fields), next.Photo).Error; err != nil {
+		var source *int
+		if len(next.Photo) > 0 && item.Revision > 0 {
+			var previous int
+			if edit.KeepPhoto {
+				if err := tx.Raw("SELECT coalesce(photo_source,number) FROM tag_revisions WHERE tag_id=? AND number=?", key, item.Revision).Scan(&previous).Error; err != nil {
+					return err
+				}
+			} else if err := tx.Raw("SELECT number FROM tag_revisions WHERE tag_id=? AND photo=? LIMIT 1", key, next.Photo).Scan(&previous).Error; err != nil {
+				return err
+			}
+			if previous > 0 {
+				source = &previous
+				next.Photo = nil
+				edit.Thumbnail = nil
+			}
+		}
+		if err := tx.Exec("INSERT INTO tag_revisions(tag_id,number,description,fields,photo,thumbnail,photo_source) VALUES(?,?,?,?,?,?,?)", key, n, next.Description, string(fields), next.Photo, edit.Thumbnail, source).Error; err != nil {
 			return err
 		}
 		// During the QR pilot, access has no billing deadline.

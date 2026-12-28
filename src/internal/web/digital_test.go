@@ -187,6 +187,13 @@ func TestDigitalPostgres(t *testing.T) {
 	}
 	save("1", "Segunda", 204)
 	save("2", "Segunda", 204)
+	var stored int
+	if err := tx.Raw(`SELECT count(*) FROM tag_revisions WHERE photo IS NOT NULL AND thumbnail IS NOT NULL`).Scan(&stored).Error; err != nil || stored != 1 {
+		t.Fatal("cópias da foto", stored, err)
+	}
+	if _, err := png.Decode(strings.NewReader(get(base+"/foto", 200))); err != nil {
+		t.Fatal(err)
+	}
 	if !strings.Contains(get(public, 200), "Segunda") {
 		t.Fatal("revisão atual")
 	}

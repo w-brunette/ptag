@@ -10,9 +10,15 @@ import (
 	"github.com/w-brunette/ptag/src/tags/internal/repository"
 )
 
-type Manager struct{ repo repository.Owner }
+type PhotoProcessor func(context.Context, []byte) ([]byte, []byte, error)
+type Manager struct {
+	repo         repository.Owner
+	preparePhoto PhotoProcessor
+}
 
-func NewManager(repo repository.Owner) Manager { return Manager{repo: repo} }
+func NewManager(repo repository.Owner, process PhotoProcessor) Manager {
+	return Manager{repo: repo, preparePhoto: process}
+}
 
 func (m Manager) Snapshot(ctx context.Context, owner, id string, n int) (domain.Revision, error) {
 	v, err := m.repo.Snapshot(ctx, owner, id, n)
@@ -65,6 +71,13 @@ func (m Manager) Publish(ctx context.Context, owner, id string, edit repository.
 			return api.ErrPhoto
 		}
 		return api.ErrInvalid
+	}
+	if !edit.KeepPhoto && len(edit.Profile.Photo) > 0 {
+		photo, thumb, err := m.preparePhoto(ctx, edit.Profile.Photo)
+		if err != nil {
+			return err
+		}
+		edit.Profile.Photo, edit.Thumbnail = photo, thumb
 	}
 	return m.repo.Save(ctx, owner, id, edit)
 }

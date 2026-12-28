@@ -23,7 +23,7 @@ func (snapshotRepo) Snapshot(context.Context, string, string, int) (domain.Revis
 }
 
 func TestSnapshotFiltersBeforeLeavingModule(t *testing.T) {
-	s := Service{manager: application.NewManager(snapshotRepo{})}
+	s := Service{manager: application.NewManager(snapshotRepo{}, preparePhoto)}
 	r, err := s.Snapshot(t.Context(), "owner", "tag", 1)
 	if err != nil || len(r.Fields) != 1 || r.Fields[0].Value != "visível" || !r.Fields[0].Public {
 		t.Fatal(r, err)
@@ -31,7 +31,7 @@ func TestSnapshotFiltersBeforeLeavingModule(t *testing.T) {
 }
 
 func TestRejectBeforeWrite(t *testing.T) {
-	s := Service{manager: application.NewManager(snapshotRepo{})}
+	s := Service{manager: application.NewManager(snapshotRepo{}, preparePhoto)}
 	ctx := t.Context()
 	const id = "10000000-0000-0000-0000-000000000001"
 	invalid := Edit{Profile: Revision{Description: "tag", Fields: []Field{{Label: "link", Kind: "url", Value: "inválido"}}}}

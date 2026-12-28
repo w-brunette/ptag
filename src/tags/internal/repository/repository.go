@@ -67,6 +67,7 @@ type Edit struct {
 	Base      int
 	Profile   domain.Revision
 	KeepPhoto bool
+	Thumbnail []byte
 }
 type ActivityEvent struct {
 	Kind, PublicID, Description, Borrower string

@@ -30,7 +30,7 @@ func (r Repository) Revision(ctx context.Context, id string, n int) (domain.Revi
 		Description, Fields string
 		Photo               []byte
 	}
-	err := r.DB.WithContext(ctx).Table("tag_revisions").Select("description, photo, fields::text AS fields").Where("tag_id = ? AND number = ?", id, n).Take(&row).Error
+	err := r.DB.WithContext(ctx).Table("tag_revisions AS v").Joins("LEFT JOIN tag_revisions s ON s.tag_id=v.tag_id AND s.number=v.photo_source").Select("v.description, coalesce(v.photo,s.photo) AS photo, v.fields::text AS fields").Where("v.tag_id = ? AND v.number = ?", id, n).Take(&row).Error
 	if err != nil {
 		return domain.Revision{}, err
 	}

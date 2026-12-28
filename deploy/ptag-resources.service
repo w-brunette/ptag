@@ -1,0 +1,9 @@
+[Unit]
+Description=Uso de recursos do PTAG
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ptag-resources
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+SyslogLevelPrefix=true
