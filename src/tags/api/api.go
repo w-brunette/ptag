@@ -9,6 +9,7 @@ import (
 )
 
 var (
+	ErrTagLimit    = errors.New("Limite de tags atingido. O gratuito inclui 10 tags e o Proteção, 100. Tags pausadas também contam.")
 	ErrUnavailable = errors.New("profile unavailable")
 	ErrInvalid     = errors.New("Confira a descrição, os campos e os tipos de dados.")
 	ErrPhoto       = errors.New("Use PNG ou JPEG de até 5 MB e 32 megapixels.")
@@ -16,6 +17,7 @@ var (
 )
 
 const MonthlyReadings = 50
+const AccountMonthlyReadings = 5000
 
 var uuid = regexp.MustCompile("(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
 

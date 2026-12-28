@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"time"
 
 	"github.com/w-brunette/ptag/src/tags/api"
 	"github.com/w-brunette/ptag/src/tags/internal/domain"
@@ -70,14 +71,31 @@ func enqueue(tx *gorm.DB, key, kind string) error {
 func (r Repository) Record(ctx context.Context, v repository.Reading) (repository.Receipt, error) {
 	var out repository.Receipt
 	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var id string
-		// Protection may have expired or been cancelled while loading the revision.
-		if err := tx.Raw(`INSERT INTO tag_readings(tag_id,revision,reason,read_at)
- SELECT t.id,NULLIF(?,0),NULLIF(?, ''),? FROM tags t JOIN customers c ON c.id=t.customer_id
- WHERE t.id=? AND c.personal_until>now() RETURNING id`, v.Revision, v.Reason, v.At, v.TagID).Scan(&id).Error; err != nil {
+		// Serialize the shared monthly quota across all tags of the owner.
+		var owner string
+		if err := tx.Raw(`SELECT c.id FROM customers c JOIN tags t ON t.customer_id=c.id
+ WHERE t.id=? AND c.personal_until>now() FOR NO KEY UPDATE OF c`, v.TagID).Scan(&owner).Error; err != nil || owner == "" {
 			return err
 		}
-		if id == "" || v.Reason != "" {
+		at := v.At.UTC()
+		start := time.Date(at.Year(), at.Month(), 1, 0, 0, 0, 0, time.UTC)
+		var full bool
+		if err := tx.Raw(`SELECT count(*)>=? FROM tags t JOIN tag_readings r ON r.tag_id=t.id
+ WHERE t.customer_id=? AND NOT r.contact_only
+ AND r.read_at>=? AND r.read_at<?`, api.AccountMonthlyReadings, owner, start, start.AddDate(0, 1, 0)).Scan(&full).Error; err != nil {
+			return err
+		}
+		var id string
+		insert := func() error {
+			return tx.Raw(`INSERT INTO tag_readings(tag_id,revision,reason,read_at,contact_only)
+ VALUES (?,NULLIF(?,0),NULLIF(?, ''),?,?) RETURNING id`, v.TagID, v.Revision, v.Reason, v.At, full).Scan(&id).Error
+		}
+		if !full {
+			if err := insert(); err != nil {
+				return err
+			}
+		}
+		if v.Reason != "" {
 			return nil
 		}
 		var o repository.Options
@@ -93,6 +111,17 @@ func (r Repository) Record(ctx context.Context, v repository.Reading) (repositor
 				return err
 			}
 			if quota.Remaining > 0 {
+				if full {
+					// Discard expired receipts, retaining those linked to messages.
+					if err := tx.Exec(`DELETE FROM tag_readings r WHERE r.tag_id=? AND r.contact_only
+ AND r.read_at<=now()-interval '30 minutes'
+ AND NOT EXISTS(SELECT 1 FROM tag_messages m WHERE m.reading_id=r.id)`, v.TagID).Error; err != nil {
+						return err
+					}
+					if err := insert(); err != nil {
+						return err
+					}
+				}
 				out.ReadingID = id
 			}
 		}

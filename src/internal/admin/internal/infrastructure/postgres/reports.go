@@ -29,7 +29,7 @@ func (s Repository) Overview(ctx context.Context, month string) (api.Metrics, er
  count(*) FILTER (WHERE personal_until>now() AND personal_until<=now()+interval '7 days') AS expiring,
  (SELECT count(*) FROM plan_changes WHERE is_trial) AS activated_trials,
  (SELECT count(*) FROM plan_changes h WHERE h.is_trial AND `+convertedTrial+`) AS converted_trials,
- (SELECT count(*) FROM tags) AS tags,(SELECT count(*) FROM tag_readings) AS reads,
+ (SELECT count(*) FROM tags) AS tags,(SELECT count(*) FROM tag_readings WHERE NOT contact_only) AS reads,
  (SELECT count(*) FROM subscription_orders WHERE `+openOrder+`) AS open_pix,
  (SELECT count(*) FROM subscription_orders WHERE `+openOrder+` AND reported_at IS NOT NULL) AS reported_pix,
  (SELECT coalesce(sum(amount_cents),0) FROM subscription_orders WHERE `+openOrder+` AND reported_at IS NOT NULL) AS reported_amount,
@@ -96,7 +96,7 @@ func (s Repository) Details(ctx context.Context, id string) (api.Details, error)
 		return d, api.ErrMissing
 	}
 	if err := db.Raw(`SELECT t.public_id,t.model,t.paused,v.description,
- (SELECT count(*) FROM tag_readings r WHERE r.tag_id=t.id) AS reads
+ (SELECT count(*) FROM tag_readings r WHERE NOT r.contact_only AND r.tag_id=t.id) AS reads
  FROM tags t LEFT JOIN tag_revisions v ON (v.tag_id,v.number)=(t.id,t.current_revision)
  WHERE t.customer_id=? ORDER BY t.issued_at DESC`, id).Scan(&d.Items).Error; err != nil {
 		return d, err

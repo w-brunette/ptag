@@ -17,7 +17,7 @@ O lançamento oferece apenas QR Code digital. A escolha do perfil leva diretamen
 
 ## Piloto digital
 
-A emissão de tags é ilimitada durante os testes. Os dois planos incluem consulta, edição e download em PNG e PDF. Apenas o plano Proteção ativo permite consultar o histórico de leituras e as revisões anteriores. O plano Proteção é ativado manualmente por conta até uma data em UTC. Cada tag possui preferências de avisos de leitura e mensagens. O modo perdido exibe um aviso, recebe mensagens e ativa alertas. O visitante pode compartilhar sua localização ao enviar uma mensagem. Os preços, cotas de edição e pagamentos descritos para etapas comerciais futuras não se aplicam ao piloto.
+O limite por conta é de 10 tags no gratuito e 100 no Proteção, incluindo as pausadas. O Proteção registra até 5.000 leituras por mês UTC na conta. Depois disso, as consultas públicas, os alertas e as mensagens continuam disponíveis. Ao vencer o plano, as tags existentes são preservadas. Os dois planos incluem consulta, edição e download em PNG e PDF. Apenas o plano Proteção ativo permite consultar o histórico de leituras e as revisões anteriores. O plano Proteção é ativado manualmente por conta até uma data em UTC. Cada tag possui preferências de avisos de leitura e mensagens. O modo perdido exibe um aviso, recebe mensagens e ativa alertas. O visitante pode compartilhar sua localização ao enviar uma mensagem. Os preços, cotas de edição e pagamentos descritos para etapas comerciais futuras não se aplicam ao piloto.
 
 ## Controle de retirada
 

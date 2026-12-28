@@ -29,7 +29,7 @@ func (r Repository) Activity(ctx context.Context, owner, publicID string) (repos
  , readings AS (
  SELECT r.tag_id,r.id,r.read_at,`+monthlyReadingRank+` AS position
  FROM owned t JOIN tag_readings r ON r.tag_id=t.id
- WHERE r.read_at >= now()-interval '30 days'
+ WHERE NOT r.contact_only AND r.read_at >= now()-interval '30 days'
  ), events AS (
  SELECT tag_id AS id, 'read' AS kind, read_at AS at, '' AS borrower,id AS reading_id
  FROM readings WHERE position<=?

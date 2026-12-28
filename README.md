@@ -27,7 +27,7 @@ O prazo usa a data de Brasília. O atraso começa no dia seguinte ao prazo e apa
 
 ## Planos do piloto
 
-Ambos os planos permitem criar tags sem limite durante os testes. O gratuito inclui login sem senha, QR em PNG e PDF, consulta, edição e pausa. O controle de retiradas e devoluções, o histórico de leituras e as revisões exigem o plano Proteção ativo. O plano Proteção vale para todas as tags da conta e permite ativar alertas de leitura e mensagens privadas separadamente. O modo perdido liga ambos e exibe um aviso no perfil. Ao desligá-lo, voltam a valer as preferências individuais.
+O limite por conta é de 10 tags no gratuito e 100 no Proteção, incluindo as pausadas. O Proteção registra até 5.000 leituras por mês UTC na conta. Depois disso, as consultas públicas, os alertas e as mensagens continuam disponíveis. O gratuito inclui login sem senha, QR em PNG e PDF, consulta, edição e pausa. O controle de retiradas e devoluções, o histórico de leituras e as revisões exigem o plano Proteção ativo. O plano Proteção vale para todas as tags da conta e permite ativar alertas de leitura e mensagens privadas separadamente. O modo perdido liga ambos e exibe um aviso no perfil. Ao desligá-lo, voltam a valer as preferências individuais.
 
 ### Assinatura por Pix manual
 

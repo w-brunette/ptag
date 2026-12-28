@@ -72,7 +72,7 @@ func (r Repository) Details(ctx context.Context, owner, id string) (repository.D
 	}
 	err = r.DB.WithContext(ctx).Raw(`SELECT read_at AS at,revision,reason FROM (
  SELECT r.id,r.read_at,r.revision,r.reason,`+monthlyReadingRank+` AS position
- FROM tag_readings r WHERE r.tag_id=?
+ FROM tag_readings r WHERE r.tag_id=? AND NOT r.contact_only
  ) history WHERE position<=? ORDER BY read_at DESC,id DESC LIMIT 100`, key, api.MonthlyReadings).Scan(&d.History).Error
 	return d, err
 }
@@ -140,18 +140,30 @@ func (r Repository) Pause(ctx context.Context, owner, id string, paused bool) er
 }
 
 func (r Repository) CreateQR(ctx context.Context, owner, model, key string) (string, error) {
-	db := r.DB.WithContext(ctx)
-	err := db.Exec("INSERT INTO tags(id,customer_id,model) VALUES (?,?,?) ON CONFLICT(id) DO NOTHING", key, owner, model).Error
-	if err != nil {
-		return "", err
-	}
 	var id string
-	result := db.Raw("SELECT public_id FROM tags WHERE id=? AND customer_id=? AND model=?", key, owner, model).Scan(&id)
-	if result.Error != nil {
-		return "", result.Error
-	}
-	if id == "" {
-		return "", api.ErrUnavailable
-	}
-	return id, nil
+	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var limit int
+		if err := tx.Raw("SELECT CASE WHEN personal_until>now() THEN 100 ELSE 10 END FROM customers WHERE id=? FOR NO KEY UPDATE", owner).Scan(&limit).Error; err != nil {
+			return err
+		}
+		// An identical form submission remains valid even at the limit.
+		if err := tx.Raw("SELECT public_id FROM tags WHERE id=? AND customer_id=? AND model=?", key, owner, model).Scan(&id).Error; err != nil || id != "" {
+			return err
+		}
+		var count int
+		if err := tx.Raw("SELECT count(*) FROM tags WHERE customer_id=?", owner).Scan(&count).Error; err != nil {
+			return err
+		}
+		if count >= limit {
+			return api.ErrTagLimit
+		}
+		if err := tx.Raw("INSERT INTO tags(id,customer_id,model) VALUES (?,?,?) ON CONFLICT(id) DO NOTHING RETURNING public_id", key, owner, model).Scan(&id).Error; err != nil {
+			return err
+		}
+		if id == "" {
+			return api.ErrUnavailable
+		}
+		return nil
+	})
+	return id, err
 }

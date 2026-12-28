@@ -158,6 +158,9 @@ func (d Digital) Register(e *echo.Echo) {
 	private.GET("/tags", d.customerPage("list"))
 	private.POST("/nova", func(c echo.Context) error {
 		id, err := d.Tags.IssueQR(c.Request().Context(), owner(c), c.FormValue("modelo"), c.FormValue("pedido"))
+		if errors.Is(err, tags.ErrTagLimit) {
+			return c.String(http.StatusConflict, err.Error())
+		}
 		if errors.Is(err, tags.ErrInvalid) {
 			return echo.ErrBadRequest
 		}
