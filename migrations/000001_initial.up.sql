@@ -64,9 +64,11 @@ CREATE TABLE tag_readings (
     revision integer,
     reason text CHECK (reason IN ('unpublished', 'paused', 'expired')),
     read_at timestamptz NOT NULL,
+    contact_only boolean NOT NULL DEFAULT false,
     CHECK ((revision IS NULL) <> (reason IS NULL)),
     FOREIGN KEY (tag_id, revision) REFERENCES tag_revisions(tag_id, number)
 );
+CREATE INDEX contact_receipts ON tag_readings(tag_id,read_at) WHERE contact_only;
 CREATE INDEX tag_readings_history ON tag_readings(tag_id, read_at DESC);
 
 CREATE TABLE tag_messages (
@@ -160,5 +162,17 @@ CREATE TABLE subscription_orders (
 );
 CREATE UNIQUE INDEX subscription_open ON subscription_orders(customer_id)
     WHERE cancelled_at IS NULL AND payment_id IS NULL;
+
+CREATE TABLE admin_impersonations (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    session_digest bytea UNIQUE REFERENCES customer_sessions(digest) ON DELETE SET NULL,
+    admin_id uuid NOT NULL REFERENCES customers(id),
+    customer_id uuid NOT NULL REFERENCES customers(id),
+    started_at timestamptz NOT NULL DEFAULT now(),
+    expires_at timestamptz NOT NULL,
+    ended_at timestamptz,
+    CHECK (admin_id <> customer_id),
+    CHECK (expires_at > started_at)
+);
 
 COMMIT;

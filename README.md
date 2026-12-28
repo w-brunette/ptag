@@ -242,9 +242,9 @@ migrate -path migrations -database "$DATABASE_URL" version
 migrate create -ext sql -dir migrations -seq nome_da_alteracao
 ```
 
-A versão 1 (`000001_initial.up.sql`) cria as 13 tabelas da aplicação em um banco vazio. A migração inicial é somente de criação e não possui arquivo de reversão. Evite `down` para essa versão, pois a CLI pode remover o registro da versão sem excluir as tabelas.
+A versão 1 (`000001_initial.up.sql`) cria as 14 tabelas da aplicação em um banco vazio. A migração inicial é somente de criação e não possui arquivo de reversão. Evite `down` para essa versão, pois a CLI pode remover o registro da versão sem excluir as tabelas.
 
-Para bancos com o histórico anterior, faça um backup e confira o esquema antes de atualizar. A nova versão 1 corresponde à antiga versão 7. A versão 2 atual registra os acessos administrativos à área de clientes. Se o banco estiver em uma versão anterior à 7, complete primeiro as migrações com os arquivos da revisão anterior. Somente após verificar que o esquema é equivalente, use `migrate -path migrations -database "$DATABASE_URL" force 1` para alinhar o registro sem alterar os dados. Em seguida, aplique as novas migrações com `up`.
+A versão 1 consolidada inclui as antigas migrações 2 (acesso administrativo) e 3 (recibos de contato). Em bancos existentes, faça backup e confira o esquema antes de atualizar. Se faltar alguma dessas alterações, aplique as migrações pendentes com os arquivos da revisão anterior até a versão 3. Somente após confirmar a equivalência com o esquema consolidado, execute `migrate -path migrations -database "$DATABASE_URL" force 1` para alinhar a versão sem apagar dados.
 
 ## Verificar
 
