@@ -98,3 +98,21 @@ scripts/restore.sh ptag-20261227T030000Z.dump ptag_recuperado
 Sem o segundo argumento, o destino é `ptag_verificacao`. O script baixa e verifica o arquivo antes de criar o banco. Se o banco já existe, a operação para sem alterar os dados. A importação usa uma transação única. Se ela falhar, o banco novo permanece para inspeção. O arquivo temporário é removido ao sair.
 
 Confira o total de clientes exibido e os registros esperados. O usuário que restaurou é o proprietário dos objetos. As permissões originais não são importadas. Antes de usar o banco na aplicação, confira os acessos da conta ptag e a versão das migrações. O script não redireciona a aplicação. Descarte o ambiente de ensaio após a conferência, pois os dados restaurados são privados.
+
+## Monitoramento de recursos
+
+O serviço `ptag-resources` registra a cada cinco minutos o uso do disco do PostgreSQL, a memória disponível do servidor, a memória do serviço PTAG e o tamanho do último backup local criptografado. O aviso fica no diário do sistema e a execução termina com erro se o disco chegar a 80%, a memória disponível cair abaixo de 64 MiB ou o backup chegar a 20 MB. Não há notificação externa de alerta. Antes de atingir o limite de 28 MB por anexo, migre o destino para o Drive ou outro armazenamento adequado.
+
+Instale como root após configurar o backup por e-mail.
+
+```bash
+install -m 755 scripts/resources.sh /usr/local/sbin/ptag-resources
+install -m 644 deploy/ptag-resources.{service,timer} /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now ptag-resources.timer
+systemctl start ptag-resources.service
+journalctl -u ptag-resources.service -n 20
+systemctl list-timers 'ptag-*'
+```
+
+Mantenha uma cópia segura da chave privada fora do servidor. Se usar um arquivo separado para as credenciais do SES em `/etc/ptag/backup.env`, atualize-o também ao trocar as credenciais da aplicação.

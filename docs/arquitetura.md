@@ -67,3 +67,11 @@ O [teste de arquitetura](../src/internal/web/boundary_test.go) verifica os limit
 ## Pendências
 
 As etiquetas NFC e a automação do cancelamento e do expurgo previstos na [política de retenção](../src/internal/web/templates/public/retention.html) ainda estão pendentes.
+
+## Fotos das tags
+
+A migração 2 adiciona miniaturas e referências entre revisões da mesma tag. Aplique a migração antes de atualizar o binário. Para voltar ao binário anterior, reverta também a migração 2 com as gravações paradas e espaço para materializar as cópias. A versão antiga não resolve referências.
+
+Novos uploads são processados um por vez por processo. O PTAG corrige a orientação, limita a imagem a 1.280 pixels no lado maior e 150 KiB e gera uma miniatura quadrada de 128 pixels para os cartões. PNGs transparentes que ultrapassam o orçamento passam a JPEG com fundo branco. Cada revisão que mantém uma foto aponta para a revisão original da mesma tag. As imagens anteriores à migração continuam legíveis e não são convertidas em lote.
+
+Para medir a renderização de perfis e o processamento de imagens localmente, execute `go test -run TestPhotoSizes -bench 'Benchmark(PhotoUpload|ProfileHTTP)$' -cpu 1 -benchmem ./src/tags ./src/internal/web`. Esses testes usam dados sintéticos em memória. Não incluem PostgreSQL, rede ou o custo das notificações.
