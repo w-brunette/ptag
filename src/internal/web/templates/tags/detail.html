@@ -2,9 +2,11 @@
 {{template "tags/tabs" .Tag}}
 {{template "tags/qr" .}}
 {{if .Tag.Plan.Active}}
-  {{template "components/activity" .Activity}}
+  <section id="historico" class="panel">
+    {{template "components/activity" .Activity}}
+    {{template "tags/history" .Tag}}
+  </section>
   {{template "tags/messages" .Tag}}
-  {{template "tags/history" .Tag}}
   <section id="revisoes" class="panel">
     <h2>Histórico de alterações do perfil</h2>
     <p>Todas as publicações, mesmo sem leituras. Cada revisão mostra os dados públicos da época. Horário de Brasília.</p>

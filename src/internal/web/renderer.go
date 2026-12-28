@@ -167,6 +167,7 @@ func functions() template.FuncMap {
 		"supportsLoans":   views.SupportsLoans,
 		"shortID":         func(id string) string { return id[:min(8, len(id))] },
 		"brl":             admin.BRL,
+		"readingTime":     func(t time.Time) string { return t.In(views.SaoPaulo).Format("02/01/2006 15:04:05") },
 		"loanTime":        func(t time.Time) string { return t.In(views.SaoPaulo).Format("02/01/2006 15:04") },
 		"localDate":       func(t time.Time) string { return t.In(views.SaoPaulo).Format("02/01/2006") },
 		"localTime":       func(t time.Time) string { return t.In(views.SaoPaulo).Format("02/01/2006 às 15:04") },

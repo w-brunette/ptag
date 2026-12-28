@@ -116,10 +116,13 @@ func TestPersonalPostgres(t *testing.T) {
 		t.Fatal("tipo de tag não selecionado")
 	}
 	inbox := call(owner, base, nil, 200)
-	for _, tab := range []string{"qr", "atividade", "mensagens", "historico", "preferencias"} {
+	for _, tab := range []string{"qr", "historico", "mensagens", "revisoes", "preferencias"} {
 		if !strings.Contains(inbox, `href="#`+tab+`"`) || strings.Count(inbox, `id="`+tab+`"`) != 1 {
 			t.Fatal("aba sem destino único", tab)
 		}
+	}
+	if strings.Contains(inbox, `href="#atividade"`) || !strings.Contains(inbox, `href="#historico">Histórico</a>`) || !strings.Contains(inbox, "Atividades da tag") || !strings.Contains(inbox, "Histórico de leituras") {
+		t.Fatal("histórico e atividades devem compartilhar uma aba")
 	}
 	if !strings.Contains(inbox, "/static/tag-tabs.js") {
 		t.Fatal("navegação por abas ausente")

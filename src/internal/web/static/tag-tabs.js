@@ -50,7 +50,8 @@ if (tabList) {
   });
 
   function syncHash() {
-    const index = tabs.findIndex(tab => tab.hash === location.hash);
+    const hash = location.hash === "#atividade" ? "#historico" : location.hash;
+    const index = tabs.findIndex(tab => tab.hash === hash);
     selectTab(Math.max(0, index));
     if (index >= 0) tabList.scrollIntoView({block: "nearest"});
   }
