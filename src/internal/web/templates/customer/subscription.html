@@ -57,7 +57,10 @@
     <a class="btn btn-primary" href="/minhas/assinatura?plano=plus#renovar">{{if .Checkout.Order.Txid}}Ver pedido Pix{{else if $plus}}Renovar Proteção Plus{{else}}Assinar Proteção Plus{{end}}</a>
   </article>
 </div>
-<p>Antes de pagar, consulte os <a href="/termos-de-uso" target="_blank" rel="noopener">Termos de Uso</a>, incluindo as regras de desistência e encerramento.</p>
+<section class="panel">
+  <h2>Antes de pagar</h2>
+  <p>Consulte os <a href="/termos-de-uso" target="_blank" rel="noopener">Termos de Uso</a>, incluindo as regras de desistência e encerramento.</p>
+</section>
 {{template "customer/checkout" .}}
 <section class="panel">
   <h2>O que acontece se eu não renovar?</h2>
