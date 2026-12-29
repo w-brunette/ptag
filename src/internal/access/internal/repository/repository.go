@@ -34,6 +34,7 @@ type Sessions interface {
 }
 
 type Notice struct {
+	Plus                  bool
 	ID                    int64
 	Kind, Email, PublicID string
 	IsTrial               bool

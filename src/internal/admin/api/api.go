@@ -44,6 +44,7 @@ type Metrics struct {
 func (m Metrics) AwaitingPix() int64 { return m.OpenPix - m.ReportedPix }
 
 type Customer struct {
+	Plus                    bool
 	ID, Email               string
 	Until                   *time.Time
 	Active, Expiring, Trial bool
@@ -61,6 +62,7 @@ type Payment struct {
 	VoidedAt                                              *time.Time
 }
 type Change struct {
+	Plus                    bool
 	IsTrial                 bool
 	Admin                   string
 	ChangedAt               time.Time
@@ -98,8 +100,10 @@ type PaymentInput struct {
 }
 
 const Annual int64 = 5990
+const AnnualPlus int64 = 16900
 
 type Order struct {
+	Plus                    bool
 	Txid, CustomerID, Email string
 	Months                  int
 	AmountCents             int64

@@ -28,6 +28,15 @@ func (d Digital) subscription(c echo.Context) error {
 			if !pay.Enabled {
 				return c.String(503, "Pagamento via Pix indisponível.")
 			}
+			if f.Get("periodo") == "anual" {
+				plan, err := d.Tags.Plan(ctx, id)
+				if err != nil {
+					return err
+				}
+				if plan.Active && plan.Plus {
+					return c.String(409, "Aguarde o fim do Proteção Plus para contratar o Proteção.")
+				}
+			}
 			err = service.Subscribe(ctx, id, f.Get("periodo"))
 		} else {
 			err = service.UpdateOrder(ctx, id, f.Get("pedido"), f.Get("acao"))
@@ -60,5 +69,6 @@ func (d Digital) subscription(c echo.Context) error {
 	if err != nil {
 		return err
 	}
+	pay.Plus = (plan.Active && plan.Plus) || c.QueryParam("plano") == "plus"
 	return c.Render(200, "customer/subscription", views.Subscription{Session: views.SessionFor(c.Get("customer")), Plan: plan, Checkout: pay})
 }

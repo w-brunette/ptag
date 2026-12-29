@@ -359,6 +359,22 @@ func TestAdminPostgres(t *testing.T) {
 		if !strings.Contains(get("/admin/recebimentos"), "R$ 119,80 recebidos") {
 			t.Fatal("total de Pix confirmados incorreto")
 		}
+		if !strings.Contains(request(session, checkout+"?plano=plus", nil, 200), `value="anual-plus"`) {
+			t.Fatal("seleção do Plus")
+		}
+		request(session, checkout, url.Values{"acao": {"assinar"}, "periodo": {"anual-plus"}}, 303)
+		order, err = store.Order(ctx, id)
+		if err != nil || !order.Plus || order.AmountCents != 16900 || !strings.Contains(request(session, checkout, nil, 200), recipient.Payload(order.Txid, 16900)) {
+			t.Fatal(order, err)
+		}
+		confirm.Set("pedido", order.Txid)
+		confirm.Set("referencia", "PIX-03")
+		request(operatorSession, path+"/pix", confirm, 303)
+		plus, err := tags.New(db).Plan(ctx, id)
+		if err != nil || !plus.Active || !plus.Plus || !plus.Until.After(*renewed.Until) {
+			t.Fatal(plus, err)
+		}
+		request(session, checkout, create, 409)
 	})
 	t.Run("AcessoComoCliente", func(t *testing.T) {
 		opID, err := auth.Owner(ctx, operatorSession)

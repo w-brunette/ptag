@@ -31,7 +31,7 @@ func (s Repository) ClaimPlanNotice(ctx context.Context) (repository.Notice, err
 	var notice repository.Notice
 	db := s.db.WithContext(ctx)
 	err := db.Raw(`WITH candidate AS (
- SELECT n.id,c.email,h.new_until,h.is_trial FROM plan_notices n
+ SELECT n.id,c.email,h.new_until,h.plus,h.is_trial FROM plan_notices n
  JOIN plan_changes h ON h.id=n.change_id
  JOIN customers c ON c.id=h.customer_id
  WHERE n.delivered_at IS NULL AND n.attempts<5 AND n.next_attempt<=now()
@@ -40,7 +40,7 @@ func (s Repository) ClaimPlanNotice(ctx context.Context) (repository.Notice, err
  AND NOT EXISTS(SELECT 1 FROM plan_changes later WHERE later.customer_id=h.customer_id AND later.id>h.id)
  ORDER BY n.next_attempt,n.id LIMIT 1 FOR UPDATE OF n SKIP LOCKED
  ) UPDATE plan_notices n SET attempts=attempts+1,next_attempt=now()+interval '1 minute'*(attempts+1)
- FROM candidate WHERE candidate.id=n.id RETURNING n.id,n.kind,candidate.email,candidate.is_trial,candidate.new_until AS until`).Scan(&notice).Error
+ FROM candidate WHERE candidate.id=n.id RETURNING n.id,n.kind,candidate.email,candidate.plus,candidate.is_trial,candidate.new_until AS until`).Scan(&notice).Error
 	return notice, err
 }
 

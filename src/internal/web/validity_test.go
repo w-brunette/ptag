@@ -14,14 +14,14 @@ import (
 func TestPlanValidity(t *testing.T) {
 	until := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
-		active  bool
-		days    int
-		message string
+		active, plus bool
+		days         int
+		message      string
 	}{
-		{true, 8, "Faltam 8 dias"}, {true, 7, "Faltam 7 dias"}, {true, 1, "Vence amanhã"}, {true, 0, "Vence hoje"}, {false, 0, "Plano Proteção vencido"},
+		{true, true, 8, "Faltam 8 dias"}, {true, false, 8, "Faltam 8 dias"}, {true, false, 7, "Faltam 7 dias"}, {true, false, 1, "Vence amanhã"}, {true, false, 0, "Vence hoje"}, {false, false, 0, "Plano Proteção vencido"},
 	} {
 		for _, screen := range []string{"dashboard", "subscription"} {
-			a := views.Subscription{Plan: tags.Plan{Active: tc.active, Until: &until, DaysLeft: tc.days}}
+			a := views.Subscription{Plan: tags.Plan{Active: tc.active, Plus: tc.plus, Until: &until, DaysLeft: tc.days}}
 			var data any = a
 			if screen == "dashboard" {
 				data = views.Dashboard{Subscription: a}
@@ -42,7 +42,10 @@ func TestPlanValidity(t *testing.T) {
 				if tc.active {
 					active = 2
 				}
-				if len(cards) != 3 || strings.Count(body, `class="active-badge"`) != 1 || strings.Count(body, " current-plan") != 1 || !strings.HasPrefix(cards[active], " current-plan") || !strings.Contains(cards[active], `class="active-badge"`) {
+				if tc.active && tc.plus {
+					active = 3
+				}
+				if len(cards) != 4 || strings.Count(body, `class="active-badge"`) != 1 || strings.Count(body, " current-plan") != 1 || !strings.HasPrefix(cards[active], " current-plan") || !strings.Contains(cards[active], `class="active-badge"`) {
 					t.Fatal("apenas o cartão do plano vigente deve ter destaque e selo", tc)
 				}
 			}

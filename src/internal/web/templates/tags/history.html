@@ -1,6 +1,6 @@
 <section>
   <h2>Histórico de leituras</h2>
-  <p>Horário de Brasília · Até 100 registros no total, com as {{monthlyReadings}} leituras mais recentes de cada mês (UTC). A conta registra até 1.000 leituras por mês sem limitar a consulta pública.</p>
+  <p>Horário de Brasília · Até 100 registros no total, com as {{monthlyReadings}} leituras mais recentes de cada mês (UTC). A conta registra até {{if .Plan.Plus}}5.000{{else}}1.000{{end}} leituras por mês sem limitar a consulta pública.</p>
   {{range .History}}
     <div class="event">{{readingTime .At}}
     {{if .Revision}}<a href="/minhas/{{$.PublicID}}/revisoes/{{.Revision}}">Ver revisão {{.Revision}}</a>{{else if eq .Reason "paused"}}Em pausa{{else if eq .Reason "expired"}}Vencida{{else}}Sem publicação{{end}}</div>

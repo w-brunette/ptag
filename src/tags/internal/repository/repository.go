@@ -28,6 +28,7 @@ type Event struct {
 	Reason   string
 }
 type Plan struct {
+	Plus      bool
 	StartedAt *time.Time
 	DaysLeft  int
 	Active    bool

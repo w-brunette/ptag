@@ -26,7 +26,7 @@ func (s Repository) ActivateTrial(ctx context.Context, id string) error {
 		err := tx.Raw(`WITH eligible AS (
  SELECT id,personal_until FROM customers WHERE id=? AND trial_until IS NULL AND (personal_until IS NULL OR personal_until<=now()) FOR UPDATE
  ), activated AS (
- UPDATE customers c SET trial_requested_at=now(), personal_until=now()+interval '168 hours', trial_until=now()+interval '168 hours'
+ UPDATE customers c SET plus=false,trial_requested_at=now(), personal_until=now()+interval '168 hours', trial_until=now()+interval '168 hours'
  FROM eligible p WHERE c.id=p.id RETURNING c.id,p.personal_until AS previous_until,c.personal_until
  )
  INSERT INTO plan_changes(customer_id,admin_id,previous_until,new_until,is_trial)

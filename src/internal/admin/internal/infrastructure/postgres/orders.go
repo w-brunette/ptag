@@ -32,8 +32,8 @@ func (s Repository) Pending(ctx context.Context, status string, limit, offset in
 }
 
 func (s Repository) CreateOrder(ctx context.Context, order api.Order) error {
-	return s.db.WithContext(ctx).Exec(`INSERT INTO subscription_orders(txid,customer_id,months,amount_cents)
- VALUES(?,?,?,?) ON CONFLICT (customer_id) WHERE `+openOrder+` DO NOTHING`, order.Txid, order.CustomerID, order.Months, order.AmountCents).Error
+	return s.db.WithContext(ctx).Exec(`INSERT INTO subscription_orders(txid,customer_id,months,amount_cents,plus)
+ VALUES(?,?,?,?,?) ON CONFLICT (customer_id) WHERE `+openOrder+` DO NOTHING`, order.Txid, order.CustomerID, order.Months, order.AmountCents, order.Plus).Error
 }
 
 func (s Repository) UpdateOrder(ctx context.Context, id, txid, action string) error {

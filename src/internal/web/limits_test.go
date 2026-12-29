@@ -58,4 +58,27 @@ func TestAccountLimitsPostgres(t *testing.T) {
 	if err := db.Raw("SELECT count(*) FROM tag_readings WHERE NOT contact_only").Scan(&n).Error; err != nil || n != 1000 {
 		t.Fatal(n, err)
 	}
+
+	exec("UPDATE customers SET plus=true WHERE id=?", owner)
+	exec("INSERT INTO tags(customer_id,model,paused) SELECT ?,'pet',true FROM generate_series(1,79)", owner)
+	if _, err := svc.IssueQR(ctx, owner, "pet", "hundred"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.IssueQR(ctx, owner, "pet", "overflow"); err != api.ErrTagLimit {
+		t.Fatal(err)
+	}
+	exec(`INSERT INTO tag_readings(tag_id,reason,read_at)
+ SELECT (SELECT id FROM tags WHERE paused LIMIT 1),'paused',now() FROM generate_series(1,3999)`)
+	for i := 0; i < 2; i++ {
+		if _, err := svc.Read(ctx, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Raw("SELECT count(*) FROM tag_readings WHERE NOT contact_only").Scan(&n).Error; err != nil || n != 5000 {
+		t.Fatal(n, err)
+	}
+	exec("UPDATE customers SET personal_until=now()-interval '1 day' WHERE id=?", owner)
+	if _, err := svc.IssueQR(ctx, owner, "pet", "expired"); err != api.ErrTagLimit {
+		t.Fatal(err)
+	}
 }

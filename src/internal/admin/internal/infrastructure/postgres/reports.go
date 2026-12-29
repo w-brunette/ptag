@@ -16,7 +16,7 @@ func New(db *gorm.DB, adminEmail string) Repository {
 	return Repository{db: db, adminEmail: adminEmail}
 }
 
-const customerFields = `c.id,c.email,c.personal_until AS until,
+const customerFields = `c.id,c.email,c.plus,c.personal_until AS until,
  coalesce(c.personal_until>now(),false) AS active,
  coalesce(c.personal_until>now() AND c.trial_until=c.personal_until,false) AS trial,
  coalesce(c.personal_until>now() AND c.personal_until<=now()+interval '7 days',false) AS expiring,
@@ -104,7 +104,7 @@ func (s Repository) Details(ctx context.Context, id string) (api.Details, error)
 	if err := db.Raw(paymentFields+" WHERE p.customer_id=? ORDER BY p.paid_on DESC,p.id DESC LIMIT 25", id).Scan(&d.Payments).Error; err != nil {
 		return d, err
 	}
-	err := db.Raw(`SELECT c.email AS admin,h.is_trial,h.changed_at,h.previous_until,h.new_until FROM plan_changes h
+	err := db.Raw(`SELECT c.email AS admin,h.is_trial,h.plus,h.changed_at,h.previous_until,h.new_until FROM plan_changes h
  JOIN customers c ON c.id=h.admin_id WHERE h.customer_id=? ORDER BY h.id DESC LIMIT 25`, id).Scan(&d.Changes).Error
 	return d, err
 }

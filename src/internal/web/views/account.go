@@ -43,6 +43,7 @@ type Auth struct {
 }
 
 type Checkout struct {
+	Plus            bool
 	Enabled         bool
 	Order           admin.Order
 	Code, Recipient string

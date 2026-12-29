@@ -2,6 +2,8 @@
 <h1>Meu plano</h1>
 <p>O plano escolhido vale para todas as tags da sua conta.</p>
 {{template "customer/trial" .}}
+{{$base := and .Plan.Active (not .Plan.Plus)}}
+{{$plus := and .Plan.Active .Plan.Plus}}
 <div class="plan-comparison">
   <article class="plan-card{{if not .Plan.Active}} current-plan{{end}}">
     <header>
@@ -16,10 +18,10 @@
     </ul>
     {{if not .Plan.Active}}<a class="btn btn-outline-primary" href="/minhas">Continuar gratuitamente</a>{{end}}
   </article>
-  <article class="plan-card{{if .Plan.Active}} current-plan{{end}}">
+  <article class="plan-card{{if $base}} current-plan{{end}}">
     <header>
       <h2>Plano Proteção</h2>
-      {{if .Plan.Active}}{{template "components/active-badge"}}{{else}}{{template "components/paid-lock"}}{{end}}
+      {{if $base}}{{template "components/active-badge"}}{{else}}{{template "components/paid-lock"}}{{end}}
     </header>
     <div class="plan-price"><strong>{{brl annual}}</strong> <span>por ano</span></div>
     <ul>
@@ -30,12 +32,26 @@
       <li>Modo perdido e alertas de leitura por e-mail</li>
       <li>Até 12 mensagens privadas por tag ao mês com localização opcional</li>
     </ul>
-    {{if .Plan.Active}}
+    {{if $base}}
       {{template "customer/plan-validity" .}}
-    {{else}}
+    {{else if not .Plan.Plus}}
       {{with .Plan.Until}}<p>Plano Proteção vencido em {{localTime .}} (Brasília).</p>{{end}}
     {{end}}
-    <a class="btn btn-primary" href="#renovar">{{if .Checkout.Order.Txid}}Ver pedido Pix{{else if .TrialUntil}}Assinar Proteção{{else if .Plan.Until}}Renovar plano{{else}}Assinar Proteção{{end}}</a>
+    {{if not $plus}}<a class="btn btn-primary" href="/minhas/assinatura?plano=protecao#renovar">{{if .Checkout.Order.Txid}}Ver pedido Pix{{else if .TrialUntil}}Assinar Proteção{{else if .Plan.Until}}Renovar plano{{else}}Assinar Proteção{{end}}</a>{{end}}
+  </article>
+  <article class="plan-card{{if $plus}} current-plan{{end}}">
+    <header>
+      <h2>Plano Proteção Plus</h2>
+      {{if $plus}}{{template "components/active-badge"}}{{end}}
+    </header>
+    <div class="plan-price"><strong>{{brl annualPlus}}</strong> <span>por ano</span></div>
+    <ul>
+      <li>Todos os recursos do Proteção</li>
+      <li>Até 100 tags, incluindo as pausadas</li>
+      <li>Até 5.000 leituras registradas por mês (UTC) por conta</li>
+    </ul>
+    {{if .Plan.Plus}}{{template "customer/plan-validity" .}}{{end}}
+    <a class="btn btn-primary" href="/minhas/assinatura?plano=plus#renovar">{{if .Checkout.Order.Txid}}Ver pedido Pix{{else if $plus}}Renovar Proteção Plus{{else}}Assinar Proteção Plus{{end}}</a>
   </article>
 </div>
 <p>Antes de pagar, consulte os <a href="/termos-de-uso" target="_blank" rel="noopener">Termos de Uso</a>, incluindo as regras de desistência e encerramento.</p>

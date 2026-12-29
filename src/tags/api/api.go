@@ -9,7 +9,7 @@ import (
 )
 
 var (
-	ErrTagLimit     = errors.New("Limite de tags atingido. O gratuito inclui 3 tags e o Proteção, 20. Tags pausadas também contam.")
+	ErrTagLimit     = errors.New("Limite de tags atingido. O gratuito inclui 3 tags, o Proteção, 20 e o Proteção Plus, 100. Tags pausadas também contam.")
 	ErrUnavailable  = errors.New("profile unavailable")
 	ErrInvalid      = errors.New("Confira a descrição, os campos e os tipos de dados.")
 	ErrPublicFields = errors.New("O plano grátis permite mostrar apenas um campo adicional por tag. Para mostrar mais, assine o plano Proteção.")
@@ -19,6 +19,7 @@ var (
 
 const MonthlyReadings = 50
 const AccountMonthlyReadings = 1000
+const PlusMonthlyReadings = 5000
 
 var uuid = regexp.MustCompile("(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
 
@@ -87,6 +88,7 @@ type Event struct {
 }
 
 type Plan struct {
+	Plus      bool
 	StartedAt *time.Time
 	DaysLeft  int
 	Active    bool

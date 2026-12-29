@@ -387,8 +387,8 @@ form[aria-busy="true"] button { cursor:progress; opacity:.7; }
 }
 .plan-comparison {
   display:grid; gap:1rem; margin:1.5rem 0;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  @media(max-width:760px) { grid-template-columns:1fr; }
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  @media(max-width:960px) { grid-template-columns:1fr; }
 }
 .plan-card {
   display:flex; flex-direction:column; padding:clamp(1rem,3vw,1.5rem);

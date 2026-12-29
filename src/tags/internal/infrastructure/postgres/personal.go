@@ -14,7 +14,7 @@ func (r Repository) Plan(ctx context.Context, owner string) (repository.Plan, er
 	var plan repository.Plan
 	// Use the database clock for both access and the calendar countdown. A renewal
 	// preserves the original activation date. Legacy grants may have no history.
-	err := r.DB.WithContext(ctx).Raw(`SELECT personal_until AS until,
+	err := r.DB.WithContext(ctx).Raw(`SELECT plus, personal_until AS until,
    coalesce(personal_until>now(),false) AS active,
    greatest(0, (personal_until AT TIME ZONE 'America/Sao_Paulo')::date -
                (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS days_left,
@@ -72,17 +72,25 @@ func (r Repository) Record(ctx context.Context, v repository.Reading) (repositor
 	var out repository.Receipt
 	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// Serialize the shared monthly quota across all tags of the owner.
-		var owner string
-		if err := tx.Raw(`SELECT c.id FROM customers c JOIN tags t ON t.customer_id=c.id
- WHERE t.id=? AND c.personal_until>now() FOR NO KEY UPDATE OF c`, v.TagID).Scan(&owner).Error; err != nil || owner == "" {
+		var account struct {
+			ID   string
+			Plus bool
+		}
+		if err := tx.Raw(`SELECT c.id,c.plus FROM customers c JOIN tags t ON t.customer_id=c.id
+ WHERE t.id=? AND c.personal_until>now() FOR NO KEY UPDATE OF c`, v.TagID).Scan(&account).Error; err != nil || account.ID == "" {
 			return err
+		}
+		owner := account.ID
+		limit := api.AccountMonthlyReadings
+		if account.Plus {
+			limit = api.PlusMonthlyReadings
 		}
 		at := v.At.UTC()
 		start := time.Date(at.Year(), at.Month(), 1, 0, 0, 0, 0, time.UTC)
 		var full bool
 		if err := tx.Raw(`SELECT count(*)>=? FROM tags t JOIN tag_readings r ON r.tag_id=t.id
  WHERE t.customer_id=? AND NOT r.contact_only
- AND r.read_at>=? AND r.read_at<?`, api.AccountMonthlyReadings, owner, start, start.AddDate(0, 1, 0)).Scan(&full).Error; err != nil {
+ AND r.read_at>=? AND r.read_at<?`, limit, owner, start, start.AddDate(0, 1, 0)).Scan(&full).Error; err != nil {
 			return err
 		}
 		var id string

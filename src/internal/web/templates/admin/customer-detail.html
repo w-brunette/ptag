@@ -56,7 +56,7 @@
   <h2>Histórico da assinatura</h2>
   {{range .Changes}}
     <div class="admin-line">
-      <div><strong>{{if .IsTrial}}Teste grátis · {{end}}{{with .NewUntil}}Proteção até {{.UTC.Format "02/01/2006 às 15:04"}} UTC{{else}}Retorno ao gratuito{{end}}</strong>
+      <div><strong>{{if .IsTrial}}Teste grátis · {{end}}{{if .NewUntil}}Proteção{{if .Plus}} Plus{{end}} até {{.NewUntil.UTC.Format "02/01/2006 às 15:04"}} UTC{{else}}Retorno ao gratuito{{end}}</strong>
       {{with .PreviousUntil}}Vencimento anterior em {{.UTC.Format "02/01/2006"}} UTC{{end}}</div>
       <small>{{.Admin}} · {{loanTime .ChangedAt}} (Brasília)</small>
     </div>

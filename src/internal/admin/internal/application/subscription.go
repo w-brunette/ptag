@@ -19,10 +19,13 @@ func (s Service) Pending(ctx context.Context, status string, limit, offset int) 
 }
 
 func (s Service) Subscribe(ctx context.Context, id, period string) error {
-	if period != "anual" {
+	price := api.Annual
+	if period == "anual-plus" {
+		price = api.AnnualPlus
+	} else if period != "anual" {
 		return api.ErrInvalid
 	}
-	return s.orders.CreateOrder(ctx, api.Order{Txid: rand.Text()[:24], CustomerID: id, Months: 12, AmountCents: api.Annual})
+	return s.orders.CreateOrder(ctx, api.Order{Txid: rand.Text()[:24], CustomerID: id, Months: 12, AmountCents: price, Plus: period == "anual-plus"})
 }
 
 func (s Service) UpdateOrder(ctx context.Context, id, txid, action string) error {
@@ -40,6 +43,10 @@ func (s Service) ConfirmPix(ctx context.Context, actor, id string, in api.PixCon
 		if err != nil {
 			return err
 		}
+		if c.Active && c.Plus && !o.Plus {
+			return api.ErrConflict
+		}
+		c.Plus = o.Plus
 		date, err := tx.RenewalDate(id, o.Months)
 		if err != nil {
 			return err

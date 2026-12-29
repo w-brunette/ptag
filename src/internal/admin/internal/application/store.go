@@ -69,6 +69,9 @@ func (s Service) SetPlan(ctx context.Context, actor, id, previous, date string, 
 		if !domain.CanChangePlan(c.Until, previous, until, time.Now()) {
 			return api.ErrConflict
 		}
+		if !c.Active {
+			c.Plus = false
+		}
 		return tx.SavePlan(actor, c, until, notify)
 	})
 }

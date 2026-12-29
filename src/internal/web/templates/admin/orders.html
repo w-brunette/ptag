@@ -8,7 +8,7 @@
 {{range .Orders}}
 <section class="admin-panel" id="pedido-{{.Txid}}">
   <a href="/admin/clientes/{{.CustomerID}}">{{.Email}}</a>
-  <h2>Proteção {{if eq .Months 12}}anual{{else}}mensal{{end}} · {{brl .AmountCents}}</h2>
+  <h2>Proteção{{if .Plus}} Plus{{end}} {{if eq .Months 12}}anual{{else}}mensal{{end}} · {{brl .AmountCents}}</h2>
   <p>Pedido <strong>{{.Txid}}</strong> · {{loanTime .CreatedAt}} (Brasília)</p>
   <p>{{with .ReportedAt}}<span class="plan-badge soon">Conferir Pix</span> Informado em {{loanTime .}} (Brasília){{else}}<span class="plan-badge">Aguardando pagamento</span>{{end}}</p>
   <details><summary>Conferir recebimento</summary>

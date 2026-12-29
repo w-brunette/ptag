@@ -29,7 +29,7 @@ func (s billingTx) LockOrder(id, txid string) (api.Order, error) {
 
 func (s billingTx) LockCustomer(id string) (api.Customer, error) {
 	var c api.Customer
-	err := s.db.Raw("SELECT id, personal_until AS until FROM customers WHERE id=? FOR UPDATE", id).Scan(&c).Error
+	err := s.db.Raw("SELECT id, plus, coalesce(personal_until>now(),false) AS active, personal_until AS until FROM customers WHERE id=? FOR UPDATE", id).Scan(&c).Error
 	if err == nil && c.ID == "" {
 		return c, api.ErrMissing
 	}
@@ -53,11 +53,11 @@ func (s billingTx) SettleOrder(txid string, payment int64) error {
 
 func (s billingTx) SavePlan(actor string, c api.Customer, until *time.Time, notify bool) error {
 	tx, id := s.db, c.ID
-	if err := tx.Exec("UPDATE customers SET personal_until=?,trial_requested_at=CASE WHEN trial_until IS NOT NULL THEN trial_requested_at END WHERE id=?", until, id).Error; err != nil {
+	if err := tx.Exec("UPDATE customers SET personal_until=?,plus=?,trial_requested_at=CASE WHEN trial_until IS NOT NULL THEN trial_requested_at END WHERE id=?", until, c.Plus && until != nil, id).Error; err != nil {
 		return err
 	}
 	var change int64
-	if err := tx.Raw("INSERT INTO plan_changes(customer_id,admin_id,previous_until,new_until) VALUES(?,?,?,?) RETURNING id", id, actor, c.Until, until).Scan(&change).Error; err != nil {
+	if err := tx.Raw("INSERT INTO plan_changes(customer_id,admin_id,previous_until,new_until,plus) VALUES(?,?,?,?,?) RETURNING id", id, actor, c.Until, until, c.Plus).Scan(&change).Error; err != nil {
 		return err
 	}
 	if !notify {

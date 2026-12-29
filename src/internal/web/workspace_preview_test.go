@@ -20,6 +20,8 @@ func TestWorkspaceNavigation(t *testing.T) {
 	}{
 		{"gratuito", "customer/subscription", views.Subscription{}, views.Session{},
 			[]string{"Meu plano", "Plano gratuito", "R$ 0", "Ativo", "Sem vencimento", "Plano Proteção", "Proteção anual · R$ 59,90", `value="anual"`}, "Renovar assinatura"},
+		{"plus", "customer/subscription", views.Subscription{Plan: tags.Plan{Plus: true, Active: true}, Checkout: views.Checkout{Plus: true, Enabled: true}}, views.Session{},
+			[]string{"Proteção Plus anual · R$ 169,00", "Até 100 tags", "5.000 leituras", `value="anual-plus"`, "Gerar QR Code Pix do Plus"}, `value="anual"`},
 		{"tags", "tags/list", views.TagList{Items: []tags.Item{{PublicID: "12345678", Model: "produto", Description: "Furadeira", Revision: 2, HasPhoto: true}}}, views.Session{SignedIn: true},
 			[]string{"Minhas tags", "Retiradas", "Meu plano", `href="/minhas/12345678">QR Code`, `id="tag-filter"`, `src="/minhas/12345678/foto"`}, "Painel administrativo"},
 		{"protecao", "tags/list", views.TagList{}, views.Session{SignedIn: true, ProtectionActive: true}, []string{"Minhas tags"}, `class="plan-link"`},

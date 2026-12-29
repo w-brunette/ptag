@@ -1,5 +1,5 @@
-{{if .Trial}}<span class="plan-badge soon">Proteção · em teste</span>
-{{else if .Expiring}}<span class="plan-badge soon">Proteção · vencendo</span>
-{{else if .Active}}<span class="plan-badge active">Proteção</span>
-{{else if .Until}}<span class="plan-badge">Gratuito · Proteção vencida</span>
+{{if .Trial}}<span class="plan-badge soon">Proteção{{if .Plus}} Plus{{end}} · em teste</span>
+{{else if .Expiring}}<span class="plan-badge soon">Proteção{{if .Plus}} Plus{{end}} · vencendo</span>
+{{else if .Active}}<span class="plan-badge active">Proteção{{if .Plus}} Plus{{end}}</span>
+{{else if .Until}}<span class="plan-badge">Gratuito · Proteção{{if .Plus}} Plus{{end}} vencida</span>
 {{else}}<span class="plan-badge">Gratuito</span>{{end}}

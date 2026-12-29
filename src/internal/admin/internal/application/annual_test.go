@@ -30,4 +30,11 @@ func TestAnnualSubscription(t *testing.T) {
 	if len(orders.created) != 1 || orders.created[0].Months != 12 || orders.created[0].AmountCents != 5990 {
 		t.Fatal(orders.created)
 	}
+
+	if err := service.Subscribe(t.Context(), "owner", "anual-plus"); err != nil {
+		t.Fatal(err)
+	}
+	if len(orders.created) != 2 || orders.created[0].Plus || !orders.created[1].Plus || orders.created[1].Months != 12 || orders.created[1].AmountCents != 16900 {
+		t.Fatal(orders.created)
+	}
 }

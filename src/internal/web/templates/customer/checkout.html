@@ -1,7 +1,7 @@
 {{with .Checkout}}
 <section id="renovar" class="panel">
   {{if .Order.Txid}}
-    <h2>Pedido Pix · {{if eq .Order.Months 12}}Anual{{else}}Mensal{{end}} · {{brl .Order.AmountCents}}</h2>
+    <h2>Pedido Pix · Proteção{{if .Order.Plus}} Plus{{end}} · {{if eq .Order.Months 12}}Anual{{else}}Mensal{{end}} · {{brl .Order.AmountCents}}</h2>
     <small>Pedido {{.Order.Txid}}</small>
     {{if .Order.ReportedAt}}
       <p role="status" class="notice">Pagamento informado. Aguarde a conferência da equipe PTAG. Não pague novamente.</p>
@@ -28,15 +28,15 @@
       </form>
     {{end}}
   {{else}}
-    <h2>{{if $.Plan.Until}}Renovar assinatura{{else}}Assinar o plano Proteção{{end}}</h2>
-    {{if $.Plan.Active}}<p>Ao renovar, o novo período começa quando o atual terminar.</p>{{end}}
+    <h2>{{if and .Plus (not $.Plan.Plus)}}Assinar Proteção Plus{{else if $.Plan.Until}}Renovar assinatura{{else}}Assinar o plano Proteção{{end}}</h2>
+    {{if and $.Plan.Active .Plus (not $.Plan.Plus)}}<p>O Plus será liberado após a conferência do Pix. Os 12 meses serão somados ao período atual.</p>{{else if $.Plan.Active}}<p>Ao renovar, o novo período começa quando o atual terminar.</p>{{end}}
     <form method="post" action="/minhas/assinatura{{with $.ActingID}}?como={{.}}{{end}}">
-      <input type="hidden" name="periodo" value="anual">
-      <p>Proteção anual · {{brl annual}} em um único pagamento por 12 meses.</p>
+      <input type="hidden" name="periodo" value="{{if .Plus}}anual-plus{{else}}anual{{end}}">
+      <p>{{if .Plus}}Proteção Plus anual · {{brl annualPlus}}{{else}}Proteção anual · {{brl annual}}{{end}} em um único pagamento por 12 meses.</p>
       {{if .Enabled}}
         <p><strong>Etapa 1 de 2 · Gere o QR Code Pix</strong><br>Na etapa 2, pague pelo app do banco e volte aqui para confirmar que fez o Pix.</p>
       {{end}}
-      <button class="btn btn-primary" name="acao" value="assinar"{{if not .Enabled}} disabled aria-describedby="pix-unavailable"{{end}}>{{if and $.Plan.Until (not $.TrialUntil)}}Renovar com Pix{{else}}Gerar QR Code Pix{{end}}</button>
+      <button class="btn btn-primary" name="acao" value="assinar"{{if not .Enabled}} disabled aria-describedby="pix-unavailable"{{end}}>{{if .Plus}}Gerar QR Code Pix do Plus{{else if and $.Plan.Until (not $.TrialUntil)}}Renovar com Pix{{else}}Gerar QR Code Pix{{end}}</button>
       {{if not .Enabled}}<p id="pix-unavailable" role="status" class="notice">Pagamento via Pix indisponível. A PTAG ainda não habilitou o recebimento. Seu plano atual continua disponível.</p>{{end}}
     </form>
   {{end}}
