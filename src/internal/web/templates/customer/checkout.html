@@ -14,6 +14,7 @@
       </details>
     {{else}}
       {{if .Enabled}}
+        <p class="notice"><strong>Etapa 2 de 2 · Confirme que fez o Pix</strong><br>Depois de pagar no app do banco, volte aqui e toque em “Confirmo que fiz o Pix” abaixo do código.</p>
         <p>Use o aplicativo do banco para ler o QR Code ou colar o código. Confira o recebedor <strong>{{.Recipient}}</strong> e o valor antes de pagar.</p>
         <img class="qr" src="{{.QR}}" alt="QR Code Pix de {{brl .Order.AmountCents}}">
         <label>Pix Copia e Cola<textarea id="pix-code" readonly rows="4">{{.Code}}</textarea></label>
@@ -22,7 +23,7 @@
       {{else}}<p>Pix temporariamente indisponível.</p>{{end}}
       <form method="post" action="/minhas/assinatura{{with $.ActingID}}?como={{.}}{{end}}">
         <input type="hidden" name="pedido" value="{{.Order.Txid}}">
-        <button class="btn btn-primary" name="acao" value="informar">Já paguei · avisar a equipe</button>
+        <button class="btn btn-primary" name="acao" value="informar">Confirmo que fiz o Pix</button>
         <button class="btn btn-outline-primary" name="acao" value="cancelar">Ainda não paguei · cancelar pedido</button>
       </form>
     {{end}}
@@ -32,6 +33,9 @@
     <form method="post" action="/minhas/assinatura{{with $.ActingID}}?como={{.}}{{end}}">
       <input type="hidden" name="periodo" value="anual">
       <p>Proteção anual · {{brl annual}} em um único pagamento por 12 meses.</p>
+      {{if .Enabled}}
+        <p><strong>Etapa 1 de 2 · Gere o QR Code Pix</strong><br>Na etapa 2, pague pelo app do banco e volte aqui para confirmar que fez o Pix.</p>
+      {{end}}
       <button class="btn btn-primary" name="acao" value="assinar"{{if not .Enabled}} disabled aria-describedby="pix-unavailable"{{end}}>{{if and $.Plan.Until (not $.TrialUntil)}}Renovar com Pix{{else}}Gerar QR Code Pix{{end}}</button>
       {{if not .Enabled}}<p id="pix-unavailable" role="status" class="notice">Pagamento via Pix indisponível. A PTAG ainda não habilitou o recebimento. Seu plano atual continua disponível.</p>{{end}}
     </form>
