@@ -63,6 +63,17 @@ function fieldValue(input) {
   return input.type === 'tel' && !input.value.startsWith('+') ? '+55 ' + input.value : input.value;
 }
 
+function updateVisibility() {
+  if (!document.querySelector('#public-limit')) return;
+  const selected = fields.querySelector('input[type=checkbox]:checked');
+  for (const box of fields.querySelectorAll('input[type=checkbox]')) {
+    box.disabled = !!selected && box !== selected;
+    if (box.disabled) box.checked = false;
+  }
+}
+
+fields.addEventListener('change', updateVisibility);
+
 function addField(name = '', kind = 'text', initial = '') {
   const field = document.querySelector('#field').content.firstElementChild.cloneNode(true);
   const label = field.querySelector('.label');
@@ -90,6 +101,7 @@ function addField(name = '', kind = 'text', initial = '') {
   type.onchange();
   field.querySelector('.remove').onclick = () => {
     field.remove();
+    updateVisibility();
     document.querySelector('#add').focus();
   };
   fields.append(field);
@@ -104,7 +116,11 @@ if (Number(fields.dataset.revision)) {
   }
 } else if (fields.dataset.model === 'pet') addField('Telefone', 'phone');
 else if (fields.dataset.model === 'produto') addField('Número de série');
-document.querySelector('#add').onclick = () => addField();
+updateVisibility();
+document.querySelector('#add').onclick = () => {
+  addField();
+  updateVisibility();
+};
 
 draft.onsubmit = event => {
   event.preventDefault();

@@ -1,6 +1,6 @@
 Lancei o PTAG e estou em dúvida sobre qual uso destacar na página inicial
 
-Criei o PTAG pra identificar objetos com etiquetas de QR Code. Dá pra cadastrar até 10 tags grátis e imprimir as etiquetas em casa.
+Criei o PTAG pra identificar objetos com etiquetas de QR Code. Dá pra cadastrar até 3 tags grátis e imprimir as etiquetas em casa.
 
 No plano Proteção, a mesma etiqueta resolve dois problemas bem diferentes.
 

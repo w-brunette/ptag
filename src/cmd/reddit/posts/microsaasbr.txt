@@ -1,6 +1,6 @@
 Como mostrar o valor de uma etiqueta de QR Code antes de alguém perder alguma coisa?
 
-Lancei o PTAG e estou tentando responder a essa pergunta. A parte grátis é fácil de demonstrar. Você cria até 10 etiquetas, imprime e cola. Se trocar de telefone, é só editar o contato no perfil. O QR Code continua o mesmo.
+Lancei o PTAG e estou tentando responder a essa pergunta. A parte grátis é fácil de demonstrar. Você cria até 3 etiquetas, imprime e cola. Se trocar de telefone, é só editar o contato no perfil. O QR Code continua o mesmo.
 
 Já o modo perdido é mais difícil de demonstrar. É aí que entram os alertas de leitura por e-mail e a opção de receber uma mensagem privada de quem encontrou o objeto.
 

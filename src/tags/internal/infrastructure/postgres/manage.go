@@ -171,7 +171,7 @@ func (r Repository) CreateQR(ctx context.Context, owner, model, key string) (str
 	var id string
 	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var limit int
-		if err := tx.Raw("SELECT CASE WHEN personal_until>now() THEN 100 ELSE 10 END FROM customers WHERE id=? FOR NO KEY UPDATE", owner).Scan(&limit).Error; err != nil {
+		if err := tx.Raw("SELECT CASE WHEN personal_until>now() THEN 20 ELSE 3 END FROM customers WHERE id=? FOR NO KEY UPDATE", owner).Scan(&limit).Error; err != nil {
 			return err
 		}
 		// An identical form submission remains valid even at the limit.

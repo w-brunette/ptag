@@ -11,7 +11,7 @@ Com o PTAG, você cria uma etiqueta com QR Code, imprime e prende na mochila. Qu
 
 🐶 Também dá pra usar na coleira do seu pet ou na mala de viagem.
 
-✅ Você pode criar até 10 etiquetas grátis.
+✅ Você pode criar até 3 etiquetas grátis.
 
 No *Proteção*, dá pra ativar o modo perdido e receber mensagens privadas de quem encontrar o item. Também dá pra registrar pra quem você emprestou uma ferramenta e quando ela voltou.
 
@@ -28,7 +28,7 @@ Minha meta é chegar aos primeiros 1.000 clientes. Se puderem criar uma etiqueta
 
 Foi pensando em situações assim que criei o PTAG. Você imprime uma etiqueta com QR Code e escolhe quais informações aparecem quando alguém lê o código. Se o telefone mudar, basta atualizar o perfil. A etiqueta continua valendo.
 
-No plano gratuito, você pode cadastrar até 10 tags e baixar as etiquetas em PDF. Quem lê o código abre o perfil no navegador, sem precisar de conta ou aplicativo.
+No plano gratuito, você pode cadastrar até 3 tags e baixar as etiquetas em PDF. Quem lê o código abre o perfil no navegador, sem precisar de conta ou aplicativo.
 
 Prefere manter seu telefone em privado? Com o plano Proteção, quem encontrar a mala pode enviar uma mensagem pela etiqueta e, se quiser, compartilhar a localização naquele momento.
 

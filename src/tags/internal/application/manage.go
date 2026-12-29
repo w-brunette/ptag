@@ -72,6 +72,15 @@ func (m Manager) Publish(ctx context.Context, owner, id string, edit repository.
 		}
 		return api.ErrInvalid
 	}
+	if len(edit.Profile.PublicFields()) > 1 {
+		plan, err := m.repo.Plan(ctx, owner)
+		if err != nil {
+			return err
+		}
+		if !plan.Active {
+			return api.ErrPublicFields
+		}
+	}
 	if !edit.KeepPhoto && len(edit.Profile.Photo) > 0 {
 		photo, thumb, err := m.preparePhoto(ctx, edit.Profile.Photo)
 		if err != nil {

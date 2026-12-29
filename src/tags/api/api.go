@@ -9,15 +9,16 @@ import (
 )
 
 var (
-	ErrTagLimit    = errors.New("Limite de tags atingido. O gratuito inclui 10 tags e o Proteção, 100. Tags pausadas também contam.")
-	ErrUnavailable = errors.New("profile unavailable")
-	ErrInvalid     = errors.New("Confira a descrição, os campos e os tipos de dados.")
-	ErrPhoto       = errors.New("Use PNG ou JPEG de até 5 MB e 32 megapixels.")
-	ErrConflict    = errors.New("O perfil mudou. Reabra o cadastro para conferir a versão mais recente.")
+	ErrTagLimit     = errors.New("Limite de tags atingido. O gratuito inclui 3 tags e o Proteção, 20. Tags pausadas também contam.")
+	ErrUnavailable  = errors.New("profile unavailable")
+	ErrInvalid      = errors.New("Confira a descrição, os campos e os tipos de dados.")
+	ErrPublicFields = errors.New("O plano grátis permite mostrar apenas um campo adicional por tag. Para mostrar mais, assine o plano Proteção.")
+	ErrPhoto        = errors.New("Use PNG ou JPEG de até 5 MB e 32 megapixels.")
+	ErrConflict     = errors.New("O perfil mudou. Reabra o cadastro para conferir a versão mais recente.")
 )
 
 const MonthlyReadings = 50
-const AccountMonthlyReadings = 5000
+const AccountMonthlyReadings = 1000
 
 var uuid = regexp.MustCompile("(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
 

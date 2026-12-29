@@ -96,7 +96,7 @@ func (d Digital) publish(c echo.Context) error {
 	if errors.Is(err, tags.ErrConflict) {
 		return c.String(409, err.Error())
 	}
-	if errors.Is(err, tags.ErrInvalid) || errors.Is(err, tags.ErrPhoto) {
+	if errors.Is(err, tags.ErrPublicFields) || errors.Is(err, tags.ErrInvalid) || errors.Is(err, tags.ErrPhoto) {
 		return c.String(400, err.Error())
 	}
 	if err != nil {

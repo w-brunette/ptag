@@ -6,7 +6,7 @@ Criei o PTAG pensando em situações assim. Você imprime uma etiqueta com QR Co
 
 Quem escaneia a etiqueta vê apenas o perfil público do item. Os dados da retirada ficam na área privada.
 
-Dá pra criar até 10 etiquetas grátis. O controle de retiradas faz parte do plano Proteção. Em “Meu plano”, dá pra ativar um teste de 7 dias sem cobrança automática.
+Dá pra criar até 3 etiquetas grátis. O controle de retiradas faz parte do plano Proteção. Em “Meu plano”, dá pra ativar um teste de 7 dias sem cobrança automática.
 
 https://ptag.wevb.com.br/
 

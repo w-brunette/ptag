@@ -20,19 +20,19 @@ func TestAccountLimitsPostgres(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	exec("INSERT INTO tags(customer_id,model,paused) SELECT ?,'pet',true FROM generate_series(1,9)", owner)
-	id, err := svc.IssueQR(ctx, owner, "pet", "ten")
+	exec("INSERT INTO tags(customer_id,model,paused) SELECT ?,'pet',true FROM generate_series(1,2)", owner)
+	id, err := svc.IssueQR(ctx, owner, "pet", "third")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if retry, err := svc.IssueQR(ctx, owner, "pet", "ten"); err != nil || retry != id {
+	if retry, err := svc.IssueQR(ctx, owner, "pet", "third"); err != nil || retry != id {
 		t.Fatal(retry, err)
 	}
 	if _, err := svc.IssueQR(ctx, owner, "pet", "next"); err != api.ErrTagLimit {
 		t.Fatal(err)
 	}
 	exec("UPDATE customers SET personal_until=now()+interval '1 day'")
-	exec("INSERT INTO tags(customer_id,model) SELECT ?,'pet' FROM generate_series(1,89)", owner)
+	exec("INSERT INTO tags(customer_id,model) SELECT ?,'pet' FROM generate_series(1,16)", owner)
 	if _, err := svc.IssueQR(ctx, owner, "pet", "next"); err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func TestAccountLimitsPostgres(t *testing.T) {
 	exec("INSERT INTO tag_revisions(tag_id,number,description) SELECT id,1,'Pet' FROM tags WHERE public_id=?", id)
 	exec("UPDATE tags SET current_revision=1,lost=true,access_until=now()+interval '1 day' WHERE public_id=?", id)
 	exec(`INSERT INTO tag_readings(tag_id,reason,read_at)
- SELECT (SELECT id FROM tags WHERE paused LIMIT 1),'paused',now() FROM generate_series(1,4999)`)
+ SELECT (SELECT id FROM tags WHERE paused LIMIT 1),'paused',now() FROM generate_series(1,999)`)
 	for i := 0; i < 2; i++ {
 		p, err := svc.Read(ctx, id)
 		if err != nil || !p.Lost || p.ReadingID == "" {
@@ -55,7 +55,7 @@ func TestAccountLimitsPostgres(t *testing.T) {
 		}
 	}
 	var n int
-	if err := db.Raw("SELECT count(*) FROM tag_readings WHERE NOT contact_only").Scan(&n).Error; err != nil || n != 5000 {
+	if err := db.Raw("SELECT count(*) FROM tag_readings WHERE NOT contact_only").Scan(&n).Error; err != nil || n != 1000 {
 		t.Fatal(n, err)
 	}
 }

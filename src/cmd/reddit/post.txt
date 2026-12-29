@@ -2,7 +2,7 @@ Se alguém achasse sua mochila hoje, como faria pra te avisar?
 
 Criei o PTAG pra facilitar esse contato. Você escolhe o que deixar visível, imprime uma etiqueta com QR Code e prende na mochila. Quem encontrar abre o perfil pelo celular, sem instalar nada.
 
-Dá pra criar até 10 etiquetas grátis e atualizar os dados sem trocar o QR Code.
+Dá pra criar até 3 etiquetas grátis e atualizar os dados sem trocar o QR Code.
 
 Se preferir manter seu telefone em privado, o plano Proteção permite receber mensagens pela própria etiqueta. Em “Meu plano”, você pode testar o Proteção por 7 dias, sem cobrança automática.
 

@@ -38,6 +38,9 @@ func (r Reader) Read(ctx context.Context, publicID string) (Profile, error) {
 		profile.Photo = rev.Photo
 		for _, f := range rev.PublicFields() {
 			profile.Fields = append(profile.Fields, Field{f.Label, f.Kind, f.Value})
+			if !tag.ProtectionActive {
+				break
+			}
 		}
 	}
 	profile.PublicID = publicID
