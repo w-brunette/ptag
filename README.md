@@ -9,7 +9,7 @@ Com o banco migrado e o servidor ativo, abra a [página inicial](http://127.0.0.
 1. Escolha pet, produto ou outro perfil e informe o e-mail. Use dados fictícios no teste local.
 2. Sem `SES_FROM` e sem `SMTP_ADDR`, abra o link privado impresso no terminal ou no console de depuração do VS Code. Ele é válido por 15 minutos e só pode ser usado uma vez. No primeiro acesso, preencha seu nome e clique em **Criar conta e continuar**. Para uma conta existente, confirme a emissão em **Criar QR Code**.
 3. Preencha o perfil, marque os campos públicos e selecione **Ver prévia da consulta** e **Publicar perfil**. O caminho avulso `/cadastro` continua sendo apenas uma demonstração.
-4. Baixe o PNG ou o PDF A4 com 12 cópias do mesmo QR Code. Imprima a 100% e teste com o celular. Abra o link público. Com o plano Proteção ativo, recarregue **Minhas tags** e abra o histórico da tag. Edite o perfil e consulte a revisão da primeira leitura para comparar.
+4. Baixe o PNG ou, com o Proteção ou Proteção Plus ativo, o PDF A4 com 12 cópias do mesmo QR Code. Imprima a 100% e teste com o celular. Abra o link público. Com o plano Proteção ativo, recarregue **Minhas tags** e abra o histórico da tag. Edite o perfil e consulte a revisão da primeira leitura para comparar.
 5. Em **Minhas tags**, selecione **Criar outro QR Code** e escolha o modelo. O segundo perfil terá QR Code e histórico próprios na mesma conta.
 6. Use **Sair** e depois [Entrar ou criar conta](http://127.0.0.1:8080/entrar). Abra o link para acessar a **Visão geral**. No primeiro acesso, informe o nome para concluir o cadastro. Contas antigas podem adicionar o nome em **Minhas tags**. O nome aparece na navegação privada e na página inicial durante a sessão. A sessão dura 24 horas. O atalho **Histórico** abre a assinatura para contas gratuitas.
 
@@ -27,7 +27,7 @@ O prazo usa a data de Brasília. O atraso começa no dia seguinte ao prazo e apa
 
 ## Planos do piloto
 
-O limite por conta é de 3 tags no gratuito e 20 no Proteção, incluindo as pausadas. O Proteção registra até 1.000 leituras por mês UTC na conta. Depois disso, as consultas públicas, os alertas e as mensagens continuam disponíveis. O gratuito inclui login sem senha, QR em PNG e PDF, consulta, edição e pausa. O controle de retiradas e devoluções, o histórico de leituras e as revisões exigem o plano Proteção ativo. O plano Proteção vale para todas as tags da conta e permite ativar alertas de leitura e mensagens privadas separadamente. O modo perdido liga ambos e exibe um aviso no perfil. Ao desligá-lo, voltam a valer as preferências individuais.
+O limite por conta é de 3 tags no gratuito e 20 no Proteção, incluindo as pausadas. O Proteção registra até 1.000 leituras por mês UTC na conta. Depois disso, as consultas públicas, os alertas e as mensagens continuam disponíveis. O gratuito inclui login sem senha, QR em PNG, consulta, edição e pausa. O Proteção inclui etiquetas em PDF e até 10 campos dinâmicos por tag. O Proteção Plus inclui os mesmos recursos com até 100 tags e 5.000 leituras mensais por conta. O controle de retiradas e devoluções, o histórico de leituras e as revisões exigem o plano Proteção ativo. O plano Proteção vale para todas as tags da conta e permite ativar alertas de leitura e mensagens privadas separadamente. O modo perdido liga ambos e exibe um aviso no perfil. Ao desligá-lo, voltam a valer as preferências individuais.
 
 ### Assinatura por Pix manual
 

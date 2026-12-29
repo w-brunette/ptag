@@ -64,6 +64,7 @@ function fieldValue(input) {
 }
 
 function updateVisibility() {
+  document.querySelector('#add').disabled = fields.children.length >= Number(fields.dataset.limit);
   if (!document.querySelector('#public-limit')) return;
   const selected = fields.querySelector('input[type=checkbox]:checked');
   for (const box of fields.querySelectorAll('input[type=checkbox]')) {

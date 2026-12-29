@@ -45,14 +45,19 @@ func (d Digital) details(c echo.Context) error {
 }
 func (d Digital) qr(c echo.Context) error {
 	id := c.Param("id")
-	if _, err := d.Tags.Details(c.Request().Context(), owner(c), id); err != nil {
+	tag, err := d.Tags.Details(c.Request().Context(), owner(c), id)
+	if err != nil {
 		return err
+	}
+	pdf := strings.HasSuffix(c.Path(), "/etiquetas.pdf")
+	if pdf && !tag.Plan.Active {
+		return c.String(http.StatusForbidden, "As etiquetas em PDF estão disponíveis nos planos Proteção e Proteção Plus.")
 	}
 	png, err := d.Documents.QRCode(d.Origin+"/t/"+id, 768)
 	if err != nil {
 		return err
 	}
-	if strings.HasSuffix(c.Path(), "/etiquetas.pdf") {
+	if pdf {
 		data, err := d.Documents.LabelSheet(png, id)
 		if err != nil {
 			return err
@@ -96,7 +101,7 @@ func (d Digital) publish(c echo.Context) error {
 	if errors.Is(err, tags.ErrConflict) {
 		return c.String(409, err.Error())
 	}
-	if errors.Is(err, tags.ErrPublicFields) || errors.Is(err, tags.ErrInvalid) || errors.Is(err, tags.ErrPhoto) {
+	if errors.Is(err, tags.ErrFieldLimit) || errors.Is(err, tags.ErrPublicFields) || errors.Is(err, tags.ErrInvalid) || errors.Is(err, tags.ErrPhoto) {
 		return c.String(400, err.Error())
 	}
 	if err != nil {

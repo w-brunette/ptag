@@ -25,11 +25,11 @@
     </section>
     <h2>Informações adicionais</h2>
     {{if .Tag.Plan.Active}}
-      <p>Escolha quais campos mostrar na consulta pública.</p>
+      <p>Adicione até 10 campos dinâmicos por tag e escolha quais mostrar na consulta pública.</p>
     {{else}}
       <p id="public-limit">No plano grátis, você pode mostrar um campo adicional por tag na consulta pública. Desmarque o campo atual para escolher outro ou <a href="/minhas/assinatura" target="_blank" rel="noopener">assine o plano Proteção{{template "components/paid-lock"}}</a> para mostrar mais.</p>
     {{end}}
-    <div id="fields" data-model="{{.Model}}" data-fields="{{.Tag.Current.Fields | json}}" data-revision="{{.Tag.Revision}}" data-id="{{.Tag.PublicID}}"></div>
+    <div id="fields" data-limit="10" data-model="{{.Model}}" data-fields="{{.Tag.Current.Fields | json}}" data-revision="{{.Tag.Revision}}" data-id="{{.Tag.PublicID}}"></div>
     <button type="button" class="btn btn-outline-primary" id="add">+ Adicionar campo</button>
     <button type="submit" class="btn btn-primary">Ver prévia da consulta</button>
   </form>

@@ -113,6 +113,7 @@ func (r Repository) Save(ctx context.Context, owner, id string, edit repository.
 			return api.ErrConflict
 		}
 		next := edit.Profile
+		maxFields := api.MaxFields
 		if item.Revision > 0 {
 			old, err := repo.Revision(ctx, key, item.Revision)
 			if err != nil {
@@ -121,9 +122,14 @@ func (r Repository) Save(ctx context.Context, owner, id string, edit repository.
 			if edit.KeepPhoto {
 				next.Photo = old.Photo
 			}
+			// Existing profiles can keep their fields without adding more above the limit.
+			maxFields = max(maxFields, len(old.Fields))
 			if next.Equal(old) {
 				return nil
 			}
+		}
+		if len(next.Fields) > maxFields {
+			return api.ErrFieldLimit
 		}
 		fields, err := json.Marshal(next.Fields)
 		if err != nil {

@@ -126,3 +126,16 @@ func TestDashboardPendingLoans(t *testing.T) {
 		t.Fatal("seção vazia de pendências")
 	}
 }
+
+func TestLabelDownloadsByPlan(t *testing.T) {
+	for _, plan := range []tags.Plan{{}, {Active: true}, {Active: true, Plus: true}, {Plus: true}} {
+		var b strings.Builder
+		data := views.NewDetail(tags.Details{Plan: plan, Item: tags.Item{PublicID: "12345678", Model: "produto"}}, "", tags.Activity{})
+		if err := pages.execute(&b, "tags/detail", data, views.Session{}); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(b.String(), "/etiquetas.pdf") != plan.Active || !strings.Contains(b.String(), "/qr.png?download=1") {
+			t.Fatal(plan)
+		}
+	}
+}

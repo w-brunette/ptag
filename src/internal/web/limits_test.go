@@ -82,3 +82,30 @@ func TestAccountLimitsPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestDynamicFieldsPostgres(t *testing.T) {
+	db := testDB(t)
+	svc := tags.New(db)
+	ctx := t.Context()
+	var owner string
+	if err := db.Raw("INSERT INTO customers(email,personal_until) VALUES ('fields@example.org',now()+interval '1 year') RETURNING id").Scan(&owner).Error; err != nil {
+		t.Fatal(err)
+	}
+	id, err := svc.IssueQR(ctx, owner, "pet", "fields")
+	if err != nil {
+		t.Fatal(err)
+	}
+	edit := api.Edit{Profile: api.Revision{Description: "Ficha"}}
+	field := api.Field{Label: "Nome", Kind: "text", Value: "Lua", Public: true}
+	for range 10 {
+		edit.Profile.Fields = append(edit.Profile.Fields, field)
+	}
+	if err := svc.Publish(ctx, owner, id, edit); err != nil {
+		t.Fatal(err)
+	}
+	edit.Base = 1
+	edit.Profile.Fields = append(edit.Profile.Fields, field)
+	if err := svc.Publish(ctx, owner, id, edit); err != api.ErrFieldLimit {
+		t.Fatal(err)
+	}
+}

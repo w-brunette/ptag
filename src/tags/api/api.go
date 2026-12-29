@@ -12,11 +12,13 @@ var (
 	ErrTagLimit     = errors.New("Limite de tags atingido. O gratuito inclui 3 tags, o Proteção, 20 e o Proteção Plus, 100. Tags pausadas também contam.")
 	ErrUnavailable  = errors.New("profile unavailable")
 	ErrInvalid      = errors.New("Confira a descrição, os campos e os tipos de dados.")
+	ErrFieldLimit   = errors.New("Cada tag permite até 10 campos dinâmicos.")
 	ErrPublicFields = errors.New("O plano grátis permite mostrar apenas um campo adicional por tag. Para mostrar mais, assine o plano Proteção.")
 	ErrPhoto        = errors.New("Use PNG ou JPEG de até 5 MB e 32 megapixels.")
 	ErrConflict     = errors.New("O perfil mudou. Reabra o cadastro para conferir a versão mais recente.")
 )
 
+const MaxFields = 10
 const MonthlyReadings = 50
 const AccountMonthlyReadings = 1000
 const PlusMonthlyReadings = 5000

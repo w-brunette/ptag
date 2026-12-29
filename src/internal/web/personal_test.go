@@ -74,9 +74,8 @@ func TestPersonalPostgres(t *testing.T) {
 		}
 		return w.Body.String()
 	}
-	if !strings.HasPrefix(call(owner, base+"/etiquetas.pdf", nil, 200), "%PDF") {
-		t.Fatal("PDF ausente")
-	}
+	call(owner, base+"/etiquetas.pdf", nil, 403)
+	call(owner, base+"/qr.png", nil, 200)
 	call(other, base+"/etiquetas.pdf", nil, 404)
 	lost := url.Values{"perdido": {"sim"}}
 	call(owner, base+"/preferencias", lost, 404)
@@ -84,6 +83,9 @@ func TestPersonalPostgres(t *testing.T) {
 		t.Fatal("contato gratuito")
 	}
 	sql("UPDATE customers SET personal_until=now()+interval '1 year'")
+	if !strings.HasPrefix(call(owner, base+"/etiquetas.pdf", nil, 200), "%PDF") {
+		t.Fatal("PDF ausente")
+	}
 	if !strings.Contains(call(owner, "/minhas", nil, 200), "Plano Proteção") {
 		t.Fatal("plano não exibido")
 	}
@@ -227,7 +229,7 @@ func TestPersonalPostgres(t *testing.T) {
 	if ok, err := alerts.Next(ctx); err != nil || ok || sent != 2 {
 		t.Fatal("alerta enviado com plano vencido", err)
 	}
-	call(owner, base+"/etiquetas.pdf", nil, 200)
+	call(owner, base+"/etiquetas.pdf", nil, 403)
 	sql("UPDATE customers SET personal_until=now()+interval '1 month'")
 	restored := call(owner, base, nil, 200)
 	call(owner, base+"/revisoes/1", nil, 200)
